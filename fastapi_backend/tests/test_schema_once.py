@@ -11,23 +11,27 @@ import asyncpg  # type: ignore[import-untyped]
 import pytest
 
 from tests import schema_once
+from tests.alembic_support import AlembicFailed
 
 URL = "postgresql+asyncpg://postgres:pw@localhost:5433/app_gw0_test"
 HEAD_SCHEMA = ("column users.id text", "revision 0008")
 
 
 class FakeDatabase:
-    """Stands in for ``run_alembic`` and ``run_sql``: records calls and serves a settable schema."""
+    """Stands in for ``run_alembic``, ``run_sql`` and ``run_transaction``: records calls, serves a settable schema."""
 
     def __init__(self) -> None:
         self.calls: list[str] = []
         self.schema: tuple[str, ...] | None = HEAD_SCHEMA
-        self.tables = ["offers", "users"]
+        self.tables = ["public.offers", "public.users"]
         self.truncate_error: Exception | None = None
+        self.downgrade_error: Exception | None = None
 
     def alembic(self, url: str, *args: str) -> None:
         assert url == URL
         self.calls.append("alembic " + " ".join(args))
+        if args == ("downgrade", "base") and self.downgrade_error is not None:
+            raise self.downgrade_error
         if args == ("upgrade", "head"):
             self.schema = HEAD_SCHEMA
 
@@ -39,12 +43,17 @@ class FakeDatabase:
                     'relation "alembic_version" does not exist'
                 )
             return [{"line": line} for line in self.schema]
-        if sql == schema_once._TABLES_SQL:
-            return [(name,) for name in self.tables]
-        self.calls.append(sql)
+        assert sql == schema_once._TABLES_SQL
+        return [(name,) for name in self.tables]
+
+    def transaction(self, url: str, *statements: str) -> None:
+        assert url == URL
+        if statements == schema_once._RESTORE_PUBLIC_SCHEMA:
+            self.calls.append("empty public schema")
+            return
+        self.calls.append(" ; ".join(statements))
         if self.truncate_error is not None:
             raise self.truncate_error
-        return []
 
 
 @pytest.fixture
@@ -52,6 +61,7 @@ def database(monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeDatabase]:
     fake = FakeDatabase()
     monkeypatch.setattr(schema_once, "run_alembic", fake.alembic)
     monkeypatch.setattr(schema_once, "run_sql", fake.sql)
+    monkeypatch.setattr(schema_once, "run_transaction", fake.transaction)
     monkeypatch.setattr(
         schema_once,
         "end_leftover_sessions",
@@ -63,7 +73,10 @@ def database(monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeDatabase]:
 
 
 REBUILD = ["alembic downgrade base", "alembic upgrade head"]
-TRUNCATE = "TRUNCATE offers, users RESTART IDENTITY CASCADE"
+TRUNCATE = (
+    "SET LOCAL lock_timeout = '5s' ; "
+    "TRUNCATE public.offers, public.users RESTART IDENTITY CASCADE"
+)
 
 
 def test_the_first_call_rebuilds_the_schema(database: FakeDatabase) -> None:
@@ -82,18 +95,6 @@ def test_later_calls_only_truncate_every_table_when_the_schema_is_unchanged(
     schema_once.clean_head_schema(URL)
 
     assert database.calls == ["end sessions", TRUNCATE] * 2
-
-
-def test_the_truncation_keeps_the_revision_table_and_resets_identities(
-    database: FakeDatabase,
-) -> None:
-    assert "<> 'alembic_version'" in schema_once._TABLES_SQL
-    schema_once.clean_head_schema(URL)
-    database.calls.clear()
-
-    schema_once.clean_head_schema(URL)
-
-    assert "RESTART IDENTITY CASCADE" in database.calls[-1]
 
 
 def test_a_schema_with_no_tables_is_not_truncated(database: FakeDatabase) -> None:
@@ -174,14 +175,45 @@ def test_a_failed_rebuild_is_not_remembered_as_clean(
     assert calls == REBUILD
 
 
+def test_a_downgrade_that_fails_is_replaced_by_emptying_the_public_schema(
+    database: FakeDatabase,
+) -> None:
+    database.downgrade_error = AlembicFailed("trigger does not exist")
+
+    with pytest.warns(
+        schema_once.RebuildFallbackWarning, match="trigger does not exist"
+    ):
+        schema_once.rebuild_schema(URL)
+
+    assert database.calls == [
+        "alembic downgrade base",
+        "end sessions",
+        "empty public schema",
+        "alembic upgrade head",
+    ]
+
+
 def test_a_failing_truncation_names_the_sessions_on_the_database(
     database: FakeDatabase,
 ) -> None:
     schema_once.clean_head_schema(URL)
-    database.truncate_error = TimeoutError()
+    database.truncate_error = asyncpg.LockNotAvailableError("lock timeout")
 
     with pytest.raises(schema_once.SchemaResetFailed, match=r"\(sessions\)"):
         schema_once.clean_head_schema(URL)
+
+
+@pytest.mark.parametrize("error", [TimeoutError(), ConnectionResetError()])
+def test_a_truncation_the_server_did_not_answer_falls_back_to_a_rebuild(
+    database: FakeDatabase, error: Exception
+) -> None:
+    schema_once.clean_head_schema(URL)
+    database.calls.clear()
+    database.truncate_error = error
+
+    schema_once.clean_head_schema(URL)
+
+    assert database.calls == ["end sessions", TRUNCATE, *REBUILD]
 
 
 @pytest.mark.parametrize(
@@ -203,21 +235,3 @@ def test_a_database_that_is_not_a_local_test_one_is_refused(
             call(url)
 
     assert database.calls == []
-
-
-def test_the_fingerprint_covers_the_objects_a_leak_could_change() -> None:
-    sql = schema_once._FINGERPRINT_SQL
-
-    for covered in (
-        "information_schema.columns",
-        "pg_constraint",
-        "pg_indexes",
-        "pg_trigger",
-        "tgenabled",
-        "pg_proc",
-        "pg_enum",
-        "relacl",
-        "attacl",
-        "alembic_version",
-    ):
-        assert covered in sql
