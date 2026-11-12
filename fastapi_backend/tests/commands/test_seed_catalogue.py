@@ -41,7 +41,7 @@ from commands.seed_data import (
     steps_for,
 )
 from commands.seed_data_offers import OFFERS
-from tests.alembic_support import run_alembic
+from tests.schema_once import clean_head_schema
 
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
 FIXTURES_TS = (
@@ -370,13 +370,9 @@ def run[T](coroutine: Awaitable[T]) -> T:
     return asyncio.run(wrapped())
 
 
-def _migrate_to_head(url: str) -> None:
-    run_alembic(url, "upgrade", "head")
-
-
 @pytest.fixture(scope="module")
 def migrated_url() -> str:
-    """The per-worker ``*_test`` database URL, migrated to head once for this module."""
+    """The per-worker ``*_test`` database URL, at head and empty."""
     if TEST_DATABASE_URL is None:
         pytest.skip("TEST_DATABASE_URL is not set")
     target = make_url(TEST_DATABASE_URL)
@@ -384,7 +380,7 @@ def migrated_url() -> str:
         pytest.fail("refusing to wipe a non-test database")
     if target.host not in LOCAL_HOSTS:
         pytest.fail("refusing to wipe a non-local database")
-    _migrate_to_head(TEST_DATABASE_URL)
+    clean_head_schema(TEST_DATABASE_URL)
     return TEST_DATABASE_URL
 
 

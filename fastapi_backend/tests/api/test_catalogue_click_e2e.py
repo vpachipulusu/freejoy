@@ -30,9 +30,9 @@ from app.core.rate_limit import (
 from app.main import create_app
 from app.repositories.admin_merchants import AdminMerchantRepository
 from commands.prune_click_events import prune_click_events
-from tests.alembic_support import run_alembic
 from tests.api.test_catalogue_e2e import add_category, add_merchant, add_offer, insert
 from tests.fakes import FakeRateLimiter, ScriptedRateLimiter, as_limiter
+from tests.schema_once import clean_head_schema
 
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL")
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
@@ -57,10 +57,6 @@ CLICK_COLUMNS = {
 }
 
 
-def _migrate(url: str, *args: str) -> None:
-    run_alembic(url, *args)
-
-
 @pytest.fixture(scope="module")
 def database_url() -> Iterator[str]:
     assert TEST_DATABASE_URL is not None
@@ -69,8 +65,7 @@ def database_url() -> Iterator[str]:
         "refusing to rebuild a database whose name does not end in _test"
     )
     assert target.host in LOCAL_HOSTS, "refusing to rebuild a non-local database"
-    _migrate(TEST_DATABASE_URL, "downgrade", "base")
-    _migrate(TEST_DATABASE_URL, "upgrade", "head")
+    clean_head_schema(TEST_DATABASE_URL)
     yield TEST_DATABASE_URL
 
 

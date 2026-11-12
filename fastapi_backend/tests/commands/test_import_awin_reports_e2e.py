@@ -31,9 +31,9 @@ from app.services.network_report_run import (
 )
 from commands.import_awin_reports import database_units
 from tests._subprocess_support import BACKEND_ROOT, inherited_environment
-from tests.alembic_support import run_alembic
 from tests.awin_report_samples import NOW, raw_row, raw_rows
 from tests.fakes_awin import FakeAwinClient
+from tests.schema_once import clean_head_schema
 
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL")
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
@@ -45,18 +45,13 @@ pytestmark = pytest.mark.skipif(
 )
 
 
-def _migrate(url: str, *args: str) -> None:
-    run_alembic(url, *args)
-
-
 @pytest.fixture(scope="module")
 def database_url() -> Iterator[str]:
     assert TEST_DATABASE_URL is not None
     target = make_url(TEST_DATABASE_URL)
     assert (target.database or "").endswith("_test"), "database must end in _test"
     assert target.host in LOCAL_HOSTS, "refusing to rebuild a non-local database"
-    _migrate(TEST_DATABASE_URL, "downgrade", "base")
-    _migrate(TEST_DATABASE_URL, "upgrade", "head")
+    clean_head_schema(TEST_DATABASE_URL)
     yield TEST_DATABASE_URL
 
 

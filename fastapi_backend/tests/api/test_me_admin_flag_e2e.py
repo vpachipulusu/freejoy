@@ -25,7 +25,7 @@ from app.core.database import DefaultSessionProvider, build_engine
 from app.core.firebase import VerifiedIdentity
 from app.core.ids import new_id
 from app.main import create_app
-from tests.api.test_admin_users_e2e import _migrate
+from tests.schema_once import clean_head_schema
 
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL")
 KEY = "test-only-internal-service-key-not-for-deployment"
@@ -42,8 +42,7 @@ def database_url() -> Iterator[str]:
     target = make_url(TEST_DATABASE_URL)
     assert (target.database or "").endswith("_test")
     assert target.host in LOCAL_HOSTS
-    _migrate(TEST_DATABASE_URL, "downgrade", "base")
-    _migrate(TEST_DATABASE_URL, "upgrade", "head")
+    clean_head_schema(TEST_DATABASE_URL)
     yield TEST_DATABASE_URL
 
 

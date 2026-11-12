@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 import tests.api.partner.submissions_support as sub
 import tests.catalogue_e2e_support as support
+from tests.alembic_support import run_alembic
 from tests.api.partner.submissions_support import (
     OFFERS,
     PARTNER_OFFERS,
@@ -339,12 +340,12 @@ async def test_the_migration_functions_pin_their_search_path_run_with_invoker_ri
         assert row.prosecdef is False, row.proname
         assert row.proconfig == ["search_path=pg_catalog, public"], row.proname
 
-    support._migrate(database_url, "downgrade", "0007")
+    run_alembic(database_url, "downgrade", "0007")
     try:
         assert await _function_names_present(engine, names) == []
         assert await _trigger_names(engine) == []
     finally:
-        support._migrate(database_url, "upgrade", "head")
+        run_alembic(database_url, "upgrade", "head")
     assert sorted(await _function_names_present(engine, names)) == sorted(names)
     assert len(await _trigger_names(engine)) == 8
 

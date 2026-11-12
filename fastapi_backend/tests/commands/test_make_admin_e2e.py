@@ -25,7 +25,7 @@ from app.repositories.audit import AuditRepository
 from app.services.audit import AuditService
 from commands import make_admin as command
 from commands.make_admin import MakeAdminResult, Options, Outcome, make_admin
-from tests.alembic_support import run_alembic
+from tests.schema_once import clean_head_schema
 
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL")
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
@@ -36,18 +36,13 @@ pytestmark = pytest.mark.skipif(
 )
 
 
-def _migrate(url: str, *args: str) -> None:
-    run_alembic(url, *args)
-
-
 @pytest.fixture(scope="module")
 def database_url() -> Iterator[str]:
     assert TEST_DATABASE_URL is not None
     target = make_url(TEST_DATABASE_URL)
     assert (target.database or "").endswith("_test"), "database must end in _test"
     assert target.host in LOCAL_HOSTS, "refusing to rebuild a non-local database"
-    _migrate(TEST_DATABASE_URL, "downgrade", "base")
-    _migrate(TEST_DATABASE_URL, "upgrade", "head")
+    clean_head_schema(TEST_DATABASE_URL)
     yield TEST_DATABASE_URL
 
 

@@ -123,9 +123,9 @@ def _run(coroutine: Coroutine[Any, Any, Any]) -> Any:
         pool.shutdown(wait=False)
 
 
-async def _fetch(url: str, sql: str, *params: object) -> list[asyncpg.Record]:
+async def _connect(url: str) -> asyncpg.Connection:
     target = make_url(url)
-    connection = await asyncpg.connect(
+    return await asyncpg.connect(
         host=target.host,
         port=target.port or 5432,
         user=target.username,
@@ -134,13 +134,41 @@ async def _fetch(url: str, sql: str, *params: object) -> list[asyncpg.Record]:
         timeout=_CONNECT_TIMEOUT_SECONDS,
         server_settings={"application_name": _FIXTURE_APPLICATION_NAME},
     )
+
+
+async def _close(connection: asyncpg.Connection) -> None:
+    try:
+        await asyncio.wait_for(connection.close(), _CLOSE_TIMEOUT_SECONDS)
+    except Exception:  # noqa: BLE001  (a close that hangs or fails must not hide the result: drop the socket)
+        connection.terminate()
+
+
+async def _fetch(url: str, sql: str, *params: object) -> list[asyncpg.Record]:
+    connection = await _connect(url)
     try:
         return await connection.fetch(sql, *params, timeout=_QUERY_TIMEOUT_SECONDS)
     finally:
-        try:
-            await asyncio.wait_for(connection.close(), _CLOSE_TIMEOUT_SECONDS)
-        except Exception:  # noqa: BLE001  (a close that hangs or fails must not hide the result: drop the socket)
-            connection.terminate()
+        await _close(connection)
+
+
+async def _transaction(url: str, statements: tuple[str, ...]) -> None:
+    connection = await _connect(url)
+    try:
+        async with connection.transaction():
+            for statement in statements:
+                await connection.execute(statement, timeout=_QUERY_TIMEOUT_SECONDS)
+    finally:
+        await _close(connection)
+
+
+def run_sql(url: str, sql: str, *params: object) -> list[asyncpg.Record]:
+    """Run one statement on its own short-lived connection, within the same client-side limits as the checks."""
+    return list(_run(_fetch(url, sql, *params)))
+
+
+def run_transaction(url: str, *statements: str) -> None:
+    """Run the statements in order in one transaction (so ``SET LOCAL`` applies to the ones after it), bounded."""
+    _run(_transaction(url, statements))
 
 
 def _clock(value: Any) -> str:

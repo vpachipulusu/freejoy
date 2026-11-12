@@ -46,8 +46,9 @@ def database_url() -> Iterator[str]:
     _migrate(TEST_DATABASE_URL, "downgrade", "base")
     _migrate(TEST_DATABASE_URL, "upgrade", "0005")
     yield TEST_DATABASE_URL
-    # Leave the schema at head for the suites that follow.
-    _migrate(TEST_DATABASE_URL, "downgrade", "base")
+    # Leave the schema at head for the suites that follow. Every test ends at 0005 or 0006, so one upgrade is
+    # enough; a module that starts with clean_head_schema checks the result against its fingerprint of head and
+    # rebuilds if the round trip left anything different (tests/schema_once.py). Rows stay, and it truncates them.
     _migrate(TEST_DATABASE_URL, "upgrade", "head")
 
 
