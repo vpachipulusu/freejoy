@@ -23,17 +23,13 @@ from app.api.v1.admin_subscriptions import stripe_admin
 from app.core.database import DefaultSessionProvider, build_engine
 from app.core.firebase import VerifiedIdentity
 from app.main import create_app
-from tests.alembic_support import run_alembic
 from tests.api.admin_subscriptions.support import (
     KEY,
     LOCAL_HOSTS,
     TEST_DATABASE_URL,
 )
 from tests.fakes_admin_subscriptions import FakeStripeAdmin
-
-
-def _migrate(url: str, *args: str) -> None:
-    run_alembic(url, *args)
+from tests.schema_once import clean_head_schema
 
 
 @pytest.fixture(scope="module")
@@ -44,8 +40,7 @@ def database_url() -> Iterator[str]:
         "refusing to rebuild a database whose name does not end in _test"
     )
     assert target.host in LOCAL_HOSTS, "refusing to rebuild a non-local database"
-    _migrate(TEST_DATABASE_URL, "downgrade", "base")
-    _migrate(TEST_DATABASE_URL, "upgrade", "head")
+    clean_head_schema(TEST_DATABASE_URL)
     yield TEST_DATABASE_URL
 
 

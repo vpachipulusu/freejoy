@@ -34,7 +34,6 @@ from app.core.ids import new_id
 from app.core.partner_keys import generate_key
 from app.partner.clicks_store import PartnerClickStore
 from app.partner.keys import PartnerKeyStore
-from tests.alembic_support import run_alembic
 from tests.api.test_catalogue_e2e import add_category, add_offer
 from tests.partner_role_support import (
     DEFAULT_CONNECTION_LIMIT,
@@ -45,6 +44,7 @@ from tests.partner_role_support import (
     role_url,
     script_body,
 )
+from tests.schema_once import mark_schema_dirty, rebuild_schema
 
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL")
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
@@ -128,10 +128,6 @@ pytestmark = pytest.mark.skipif(
 )
 
 
-def _migrate(url: str, *args: str) -> None:
-    run_alembic(url, *args)
-
-
 @pytest.fixture(scope="module")
 def database_url() -> Iterator[str]:
     assert TEST_DATABASE_URL is not None
@@ -140,9 +136,13 @@ def database_url() -> Iterator[str]:
         "refusing to rebuild a database whose name does not end in _test"
     )
     assert target.host in LOCAL_HOSTS, "refusing to rebuild a non-local database"
-    _migrate(TEST_DATABASE_URL, "downgrade", "base")
-    _migrate(TEST_DATABASE_URL, "upgrade", "head")
+    rebuild_schema(
+        TEST_DATABASE_URL
+    )  # kept: this module is about the role, its grants and the triggers
     yield TEST_DATABASE_URL
+    mark_schema_dirty(
+        TEST_DATABASE_URL
+    )  # grants and triggers are not tables: the next module rebuilds
 
 
 @pytest.fixture(scope="module")

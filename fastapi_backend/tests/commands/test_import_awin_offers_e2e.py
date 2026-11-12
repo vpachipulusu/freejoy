@@ -38,6 +38,7 @@ from tests._subprocess_support import BACKEND_ROOT, inherited_environment
 from tests.alembic_support import run_alembic
 from tests.awin_samples import CODE, PUBLISHER_ID, raw_item, raw_page, tracking_for
 from tests.fakes_awin import FakeAwinClient
+from tests.schema_once import clean_head_schema
 
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL")
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
@@ -51,18 +52,13 @@ pytestmark = pytest.mark.skipif(
 )
 
 
-def _migrate(url: str, *args: str) -> None:
-    run_alembic(url, *args)
-
-
 @pytest.fixture(scope="module")
 def database_url() -> Iterator[str]:
     assert TEST_DATABASE_URL is not None
     target = make_url(TEST_DATABASE_URL)
     assert (target.database or "").endswith("_test"), "database must end in _test"
     assert target.host in LOCAL_HOSTS, "refusing to rebuild a non-local database"
-    _migrate(TEST_DATABASE_URL, "downgrade", "base")
-    _migrate(TEST_DATABASE_URL, "upgrade", "head")
+    clean_head_schema(TEST_DATABASE_URL)
     yield TEST_DATABASE_URL
 
 
@@ -216,7 +212,7 @@ async def test_the_downgrade_drops_only_the_provenance_tables(
     await run(engine, [raw_item(1)])
     await engine.dispose()
 
-    await asyncio.to_thread(_migrate, database_url, "downgrade", "0003")
+    await asyncio.to_thread(run_alembic, database_url, "downgrade", "0003")
     try:
         tables = {
             r[0]
@@ -228,7 +224,7 @@ async def test_the_downgrade_drops_only_the_provenance_tables(
         assert not {"offer_imports", "merchant_imports"} & tables
         assert await scalar(engine, "SELECT count(*) FROM offers") == 1
     finally:
-        await asyncio.to_thread(_migrate, database_url, "upgrade", "head")
+        await asyncio.to_thread(run_alembic, database_url, "upgrade", "head")
 
 
 # --- creating and idempotency --------------------------------------------------------------

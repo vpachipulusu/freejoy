@@ -143,6 +143,11 @@ async def _fetch(url: str, sql: str, *params: object) -> list[asyncpg.Record]:
             connection.terminate()
 
 
+def run_sql(url: str, sql: str, *params: object) -> list[asyncpg.Record]:
+    """Run one statement on its own short-lived connection, within the same client-side limits as the checks."""
+    return list(_run(_fetch(url, sql, *params)))
+
+
 def _clock(value: Any) -> str:
     return f"{value:%H:%M:%S}" if value is not None else "-"
 

@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.core.database import build_engine
 from app.core.ids import new_id
-from tests.alembic_support import run_alembic
+from tests.schema_once import rebuild_schema
 
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL")
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
@@ -32,18 +32,15 @@ pytestmark = pytest.mark.skipif(
 )
 
 
-def _migrate(url: str, *args: str) -> None:
-    run_alembic(url, *args)
-
-
 @pytest.fixture(scope="module")
 def database_url() -> Iterator[str]:
     assert TEST_DATABASE_URL is not None
     target = make_url(TEST_DATABASE_URL)
     assert (target.database or "").endswith("_test")
     assert target.host in LOCAL_HOSTS
-    _migrate(TEST_DATABASE_URL, "downgrade", "base")
-    _migrate(TEST_DATABASE_URL, "upgrade", "head")
+    rebuild_schema(
+        TEST_DATABASE_URL
+    )  # kept: this module is about the schema objects the migrations create
     yield TEST_DATABASE_URL
 
 
