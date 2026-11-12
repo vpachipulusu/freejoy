@@ -55,10 +55,11 @@ def test_a_reset_empties_every_table_and_leaves_the_schema_as_a_rebuild_made_it(
     assert f"revision {PLATFORM_HEAD}" in rebuilt
 
 
-def test_a_dropped_trigger_is_repaired_by_the_next_call(url: str) -> None:
+def test_a_disabled_trigger_is_repaired_by_the_next_call(url: str) -> None:
     clean_head_schema(url)
     healthy = schema_once.schema_fingerprint(url)
-    run_sql(url, "DROP TRIGGER trg_offers_update_guard ON offers")
+    # disabled, not dropped: the 0008 downgrade drops the trigger by name, so a missing one would stop any rebuild
+    run_sql(url, "ALTER TABLE offers DISABLE TRIGGER trg_offers_update_guard")
     assert schema_once.schema_fingerprint(url) != healthy
 
     clean_head_schema(url)

@@ -52,7 +52,7 @@ SELECT line FROM (
   UNION ALL
   SELECT 'index ' || indexdef FROM pg_indexes WHERE schemaname = 'public'
   UNION ALL
-  SELECT 'trigger ' || tgrelid::regclass::text || ' ' || tgenabled || ' ' || pg_get_triggerdef(oid)
+  SELECT 'trigger ' || tgrelid::regclass::text || ' ' || tgenabled::text || ' ' || pg_get_triggerdef(oid)
     FROM pg_trigger WHERE NOT tgisinternal
   UNION ALL
   SELECT 'function ' || p.oid::regprocedure::text || ' ' || md5(p.prosrc)
@@ -62,7 +62,7 @@ SELECT line FROM (
            (SELECT string_agg(e.enumlabel, ',' ORDER BY e.enumsortorder) FROM pg_enum e WHERE e.enumtypid = t.oid), '')
     FROM pg_type t WHERE t.typnamespace = 'public'::regnamespace AND t.typtype = 'e'
   UNION ALL
-  SELECT 'privileges ' || c.oid::regclass::text || ' ' || c.relkind || ' ' || coalesce(c.relacl::text, '')
+  SELECT 'privileges ' || c.oid::regclass::text || ' ' || c.relkind::text || ' ' || coalesce(c.relacl::text, '')
     FROM pg_class c WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'S', 'v')
   UNION ALL
   SELECT 'column privileges ' || a.attrelid::regclass::text || '.' || a.attname || ' ' || a.attacl::text

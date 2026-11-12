@@ -196,18 +196,23 @@ The suites run on a machine that is usually busy: other developers' suites, the 
 | `tests/models/test_catalogue_schema_e2e.py` | Subject is the objects migration 0002 creates (constraints, defaults, foreign keys). |
 | `tests/models/test_partner_api_key_constraints_e2e.py` | Subject is the constraints migration 0007 creates. |
 | `tests/core/test_partner_role_e2e.py`, `tests/core/test_partner_role_submissions_e2e.py` | Subject is the partner role, its column grants and the 0008 triggers; the tests also disable and drop triggers and re-apply the grants. Marked dirty at the end, so the next module on that worker rebuilds. |
+| `tests/api/partner/test_partner_review_round_e2e.py::test_the_migration_functions_pin_their_search_path_run_with_invoker_rights_and_go_with_the_downgrade` | Downgrades to 0007 and back to head inside one test; the rest of the module uses `clean_head_schema`. |
 | `tests/test_schema_once_e2e.py` | Rebuilds on purpose to test the helper itself. |
 
-**Order independence.** The fingerprint check is what makes module order irrelevant: a module starts from an empty schema whose objects match the last real rebuild, whatever ran before it. The two-order run (default order, then the `*_e2e.py` files in reverse) is recorded below once the database run has been made.
+**Order independence.** The fingerprint check is what makes module order irrelevant: a module starts from an empty schema whose objects match the last real rebuild, whatever ran before it. The two-order runs are recorded below.
 
-**Measurements (backend stage, `uv run pytest -n auto --dist loadfile --cov`, 20 logical cores):**
+**Measurements (backend stage, `uv run pytest -n auto --dist loadfile --cov --durations=40 -q`, the test Postgres on `localhost:5433`, 20 logical cores, one run each):**
 
 | | Before (main `6fb56e3`) | After |
 | --- | --- | --- |
-| With the database (5,566 tests pass, about 1,116 need it) | 369 s | not yet measured (the test Postgres was down when this was written) |
-| Without the database | 73 to 85 s | 95.5 s in one run on a busy machine (5,579 pass: 13 new tests; no database-less test was changed, so this is noise, not a cost of the change) |
-| Coverage with the database | 98.6% | not yet measured |
+| Wall time with the database | 313 s (5:13); an earlier gate run on main took 369 s | 286 s (4:45); with the files in reverse order 296 s (4:55) |
+| Tests | 6,681 passed, 1 skipped | 6,699 passed, 1 skipped (18 new: 13 unit and 5 `test_schema_once_e2e.py`, all run) |
+| Coverage with the database | 98.63% | 98.63% (both orders) |
 | Coverage without the database | 92.3% | 92.33% |
+
+**The gain is small: about 27 s of 313 (9%), 17 s (5%) in the reversed run, and run-to-run noise on this machine is of that order.** The target of well under 200 s was not reached. The reason is what the rebuilds were worth: about 5 s each and 32 of them is 160 s of work, but it is spread over 20 workers, so it is only a few seconds of wall time per worker. The first test of each worker still pays one real rebuild (the 5 to 9 s `setup` entries in `--durations`). What remains is in the tests themselves: the slowest 40 are the same before and after, led by two flood tests in `tests/api/test_catalogue_click_e2e.py` (43 s and 39 s, one worker, so a fixed floor under the stage), the OpenAPI and gate-timeout tests that start child processes (10 to 23 s each) and the per-test engine, app and truncation work of about 1,100 database tests. Cutting the stage further means looking at those, not at the schema.
+
+**Order check.** The same suite with every test file passed to pytest in reverse order (233 files, `-n auto --dist loadfile --cov`) passed with the same counts and coverage. A strict serial run (no xdist) of the 1,299 tests in the files that use the database, in reverse file order, passed (21 min). A first serial attempt had one setup error, a 10 s connect timeout to Postgres on `localhost` in a fixture of `tests/api/admin_analytics/test_clicks_routes.py` after 17 minutes (a connection stall; the docs above already advise `127.0.0.1` on Windows); the repeat with `127.0.0.1` was clean.
 
 ## OpenAPI check
 
