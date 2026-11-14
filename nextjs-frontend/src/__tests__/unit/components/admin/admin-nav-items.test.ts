@@ -1,3 +1,4 @@
+// @vitest-environment node
 /** admin nav list and current-section matching. */
 import { describe, expect, it } from 'vitest';
 import { existsSync } from 'node:fs';

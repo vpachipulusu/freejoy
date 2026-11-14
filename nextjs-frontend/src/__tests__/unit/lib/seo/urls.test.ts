@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { absoluteTemplateUrl, absoluteUrl, siteOrigin } from '@/lib/seo/urls';
 

@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * the client re-authentication helper picks the right Firebase method and hands back a fresh ID
  * token without keeping the password.

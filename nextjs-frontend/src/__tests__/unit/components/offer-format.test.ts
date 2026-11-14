@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { CTA_LABELS, KIND_CHIP_LABELS, ctaConditions } from '@/components/offer/offer-format';
 

@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * FREEJ-60: `earns_commission` crosses the API boundary as sent, on the offer DETAIL only. When it is absent or not a
  * boolean the offer is still shown and the flag stays unknown (null) with one warning; the page treats unknown as

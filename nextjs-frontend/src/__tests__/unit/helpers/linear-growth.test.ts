@@ -1,3 +1,4 @@
+// @vitest-environment node
 /** `helpers/linear-growth`: the check must pass linear work and fail quadratic work, whatever the machine. */
 import { describe, expect, it } from 'vitest';
 import {

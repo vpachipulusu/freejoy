@@ -1,3 +1,4 @@
+// @vitest-environment node
 /** the shared money formatter: en-GB, always the currency the data carries, never a bare dollar sign. */
 import { describe, expect, it } from 'vitest';
 import { MONEY_LOCALE, formatCount, formatMinorUnits } from '@/lib/utils/format-money';

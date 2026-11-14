@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 import { loadSavedChunks } from '@/lib/saved/load-saved-chunks';
 import { OFFERS } from '@/lib/catalogue/fixtures';

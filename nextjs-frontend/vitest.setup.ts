@@ -1,11 +1,16 @@
-import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
 
-// Cleanup after each test
-afterEach(() => {
-  cleanup();
-});
+// DOM helpers (jest-dom matchers, React Testing Library cleanup) are loaded only where a DOM exists. A test file
+// marked `// @vitest-environment node` skips them: importing React Testing Library costs every file about
+// 0.1 s, and a node file never renders (FREEJ-69).
+if (typeof document !== 'undefined') {
+  await import('@testing-library/jest-dom/vitest');
+  const { cleanup } = await import('@testing-library/react');
+  // Cleanup after each test
+  afterEach(() => {
+    cleanup();
+  });
+}
 
 // server-only throws outside a Server Component; unit tests import its guarded modules directly.
 vi.mock('server-only', () => ({}));

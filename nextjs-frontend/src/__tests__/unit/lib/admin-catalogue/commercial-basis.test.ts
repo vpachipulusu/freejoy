@@ -1,3 +1,4 @@
+// @vitest-environment node
 /** The commercial basis in the admin offer form's schema, labels and view mapping. */
 import { describe, expect, it } from 'vitest';
 import {

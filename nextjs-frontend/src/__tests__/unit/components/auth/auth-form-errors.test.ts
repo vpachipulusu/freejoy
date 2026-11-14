@@ -1,3 +1,4 @@
+// @vitest-environment node
 /** auth errors are classified into copy that never reveals whether an account exists. */
 import { describe, expect, it, vi } from 'vitest';
 vi.mock('@/config/site', () => ({ siteConfig: { name: 'Acme Shop' } }));

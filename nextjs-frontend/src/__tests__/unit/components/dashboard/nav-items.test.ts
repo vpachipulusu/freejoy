@@ -1,3 +1,4 @@
+// @vitest-environment node
 /** the nav lists only routes that exist and marks one current item. */
 import { readdirSync, statSync } from 'node:fs';
 import path from 'node:path';

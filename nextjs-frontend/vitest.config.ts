@@ -11,7 +11,9 @@ export default defineConfig({
     exclude: ['**/node_modules/**', '**/dist/**', '**/e2e/**', '**/*.spec.ts'],
     coverage: {
       provider: 'v8',
-      reporter: ['text', 'json', 'html'],
+      // The HTML report writes hundreds of files and added about 6 s to every run on Windows (FREEJ-69), so it is
+      // opt in: `npm run test:coverage:html`. Thresholds are enforced whatever the reporters.
+      reporter: ['text', 'json'],
       include: [
         'src/lib/**/*.{ts,tsx}',
         'src/components/**/*.{ts,tsx}',

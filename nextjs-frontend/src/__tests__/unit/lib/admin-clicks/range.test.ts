@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The click report's date range and URL parameters: real UTC days only, from before or on to, at most 366 days,
  * and a rejected value is dropped with a fixed notice and never echoed.
