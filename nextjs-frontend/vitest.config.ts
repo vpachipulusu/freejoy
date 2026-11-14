@@ -8,7 +8,16 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./vitest.setup.ts'],
     globals: true,
-    exclude: ['**/node_modules/**', '**/dist/**', '**/e2e/**', '**/*.spec.ts'],
+    exclude: [
+      '**/node_modules/**',
+      '**/dist/**',
+      '**/e2e/**',
+      '**/*.spec.ts',
+      // Capacitor native projects and the bundled offline page hold no Vitest tests (FREEJ-71).
+      'android/**',
+      'ios/**',
+      'mobile-shell/**',
+    ],
     coverage: {
       provider: 'v8',
       // The HTML report writes hundreds of files and added about 6 s to every run on Windows (FREEJ-69), so it is

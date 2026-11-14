@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Freejoy</string>
+    <string name="title_activity_main">Freejoy</string>
+    <string name="package_name">uk.co.freejoy.app</string>
+    <string name="custom_url_scheme">uk.co.freejoy.app</string>
+</resources>

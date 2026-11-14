@@ -187,7 +187,7 @@ Each item is from memory and may have changed by late 2026:
 
 | Story | Scope |
 | --- | --- |
-| FREEJ-71 | Shell and Capacitor upgrade: config, offline page, generate and commit `ios/` and `android/` |
+| FREEJ-71 | Shell and Capacitor upgrade: config, offline page, generate and commit `ios/` and `android/`. Done with Capacitor 8.6 (Android target and compile SDK 36, minimum SDK 24, iOS 15.0), bundle ID `uk.co.freejoy.app`; `server.url` defaults to `https://freejoy.vercel.app` until the custom domain exists (section 7). Nothing built yet: see `docs/developer/modules.md` |
 | FREEJ-72 | Native bridge: browser, share, preferences-backed saved store |
 | FREEJ-73 | Shell auth and billing gating: hide OAuth, Pricing and Billing in the shell |
 | FREEJ-74 | Deep links: Universal Links and App Links, `.well-known` files |

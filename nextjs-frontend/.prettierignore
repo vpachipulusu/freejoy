@@ -1,3 +1,6 @@
 src/lib/api/generated
 openapi.json
+android
+ios
+mobile-shell
 package-lock.json

@@ -58,10 +58,30 @@ logs/
 # TypeScript
 *.tsbuildinfo
 
-# Capacitor
-nextjs-frontend/ios/
-nextjs-frontend/android/
+# Capacitor (nextjs-frontend/android and ios are committed; only generated and secret parts are ignored)
 nextjs-frontend/capacitor.config.json
+# Android
+nextjs-frontend/android/**/build/
+nextjs-frontend/android/.gradle/
+nextjs-frontend/android/local.properties
+nextjs-frontend/android/**/*.keystore
+nextjs-frontend/android/**/*.jks
+nextjs-frontend/android/app/release/
+nextjs-frontend/android/**/.cxx/
+nextjs-frontend/android/capacitor-cordova-android-plugins/
+# Copied by `cap sync` from mobile-shell/ and capacitor.config.ts
+nextjs-frontend/android/app/src/main/assets/public/
+nextjs-frontend/android/app/src/main/assets/capacitor.config.json
+nextjs-frontend/android/app/src/main/assets/capacitor.plugins.json
+nextjs-frontend/android/app/src/main/res/xml/config.xml
+# iOS
+nextjs-frontend/ios/**/Pods/
+nextjs-frontend/ios/**/DerivedData/
+nextjs-frontend/ios/**/xcuserdata/
+nextjs-frontend/ios/App/App/public/
+nextjs-frontend/ios/App/App/capacitor.config.json
+nextjs-frontend/ios/App/App/config.xml
+nextjs-frontend/ios/capacitor-cordova-ios-plugins/
 
 # Python
 .venv/
