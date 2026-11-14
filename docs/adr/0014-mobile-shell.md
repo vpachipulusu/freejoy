@@ -91,6 +91,11 @@ Remove the unused `build:mobile` static-export assumption; the scripts become `c
 The later option is `@capacitor-firebase/authentication` with native Google and Apple, exchanging the result
 through `signInWithCredential` and then the existing `verifyTokenAction`. The backend flow does not change.
 
+Users who signed up with Google or GitHub have no password, so in v1 they cannot sign in to the app. The mitigation
+is that the shell's sign-in screen links to "reset password", so such a user can add a password to the same
+account (verify that Firebase's password reset adds a password provider to an existing Google or GitHub account).
+This lockout is the main reason to bring native social sign-in forward if many users turn out to be OAuth-only.
+
 ### 4. Billing is hidden in the shell
 
 Pricing and Billing are not shown in the shell (guideline 3.1.1: digital purchases inside an app must use Apple's
@@ -98,6 +103,9 @@ in-app purchase, with Google Play Billing the equivalent on Android; verify curr
 the `appendUserAgent` marker and omits `/pricing` and the Billing nav item. This is **presentation only**: the
 backend still enforces plan limits and subscription state on the organisation, and the marker is spoofable and
 not trusted for access.
+
+Hiding content server-side on the marker makes the affected pages vary by request: they become dynamic, and need
+`Vary: User-Agent` if they are cached. FREEJ-73 chooses between server-side and client-side hiding with that in mind.
 
 ### 5. Platform: upgrade Capacitor first, commit the native projects
 
@@ -168,6 +176,8 @@ Each item is from memory and may have changed by late 2026:
 - The app depends on store review outcomes that this record cannot guarantee. If 4.2 rejects the shell, the
   fallback is a larger native layer (section 2) or a rewrite; revisit at the first review.
 - Hiding billing and social sign-in means some web features are missing in the app. The web stays complete.
+- Google and GitHub users cannot sign in to the app in v1 until they add a password through "reset password"
+  (verify it works for them). If many users are OAuth-only, native social sign-in should come forward.
 - The repository gains native projects and a macOS CI cost. Signing secrets and store accounts become owner
   responsibilities.
 - This record amends nothing yet. It updates the Capacitor section of `docs/developer/modules.md` once FREEJ-71
