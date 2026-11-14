@@ -1,0 +1,211 @@
+# frozen_string_literal: true
+
+require "json"
+
+# Release lanes for the Capacitor shell (FREEJ-77, ADR-014 section 6, docs/developer/mobile-release.md).
+#
+#   bundle exec fastlane android internal   signed AAB  -> Google Play internal track, as a draft release
+#   bundle exec fastlane ios beta           signed IPA  -> TestFlight (App Store Connect)
+#   bundle exec fastlane ios bootstrap_signing   one-off: create or renew the match certificate and profile
+#
+# Run by .github/workflows/mobile.yml after `npm run cap:sync:release`, which has already synced the web assets and
+# the server URL into android/ and ios/. Nothing here edits a committed file: the version and build number are passed
+# to Gradle (-PversionCode, -PversionName) and to xcodebuild (CURRENT_PROJECT_VERSION, MARKETING_VERSION), and the
+# iOS signing settings are changed in the CI checkout only.
+#
+# Inputs, all from the environment (never from a file in the repository):
+#   MOBILE_VERSION_NAME   marketing version, three numbers such as 1.2.3 (the mobile-v* tag)
+#   MOBILE_BUILD_NUMBER   versionCode and CFBundleVersion; defaults to GITHUB_RUN_NUMBER
+#   Android: ANDROID_KEYSTORE_PATH, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD,
+#            PLAY_SERVICE_ACCOUNT_JSON_BASE64 (the service account key, base64; handed to fastlane as json_key_data,
+#            never written to disk)
+#   iOS:     ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8_BASE64, APPLE_TEAM_ID, MATCH_GIT_URL, MATCH_PASSWORD,
+#            MATCH_GIT_BASIC_AUTHORIZATION (optional for a public or ssh-reachable match repository). The beta lane
+#            runs match read-only; bootstrap_signing writes, and CI gives it a different environment and credentials.
+#
+# The lanes were written without access to fastlane, Gradle, Xcode or the stores and have never been run. See
+# "What has not been verified" in docs/developer/mobile-release.md.
+
+VERSION_PATTERN = /\A\d+\.\d+\.\d+\z/.freeze
+MAX_PLAY_VERSION_CODE = 2_100_000_000 # Google Play rejects a versionCode above this
+
+# Lanes run with the fastlane/ folder as the working directory, so the app root is its parent. Resolved lazily
+# because the Fastfile is parsed before fastlane changes directory.
+def frontend_root
+  File.expand_path("..", Dir.pwd)
+end
+
+def app_id
+  CredentialsManager::AppfileConfig.try_fetch_value(:app_identifier) ||
+    UI.user_error!("fastlane/Appfile has no app_identifier")
+end
+
+def require_env!(*names)
+  missing = names.select { |name| ENV[name].to_s.strip.empty? }
+  UI.user_error!("Missing environment variable(s): #{missing.join(', ')}") unless missing.empty?
+end
+
+def require_file!(env_name, description)
+  path = ENV[env_name].to_s
+  UI.user_error!("#{description} not found (#{env_name} points at a missing file)") unless File.file?(path)
+end
+
+# The Play service account key from its base64 environment variable. Checked for shape, never printed.
+def play_json_key_data
+  require_env!("PLAY_SERVICE_ACCOUNT_JSON_BASE64")
+  json = ENV["PLAY_SERVICE_ACCOUNT_JSON_BASE64"].unpack1("m")
+  key = JSON.parse(json)
+  unless key.is_a?(Hash) && key["type"] == "service_account" && !key["private_key"].to_s.empty?
+    UI.user_error!("PLAY_SERVICE_ACCOUNT_JSON_BASE64 is not the base64 of a service account key file")
+  end
+  json
+rescue JSON::ParserError
+  UI.user_error!("PLAY_SERVICE_ACCOUNT_JSON_BASE64 is not valid JSON once decoded")
+end
+
+def marketing_version
+  value = ENV["MOBILE_VERSION_NAME"].to_s.strip
+  unless VERSION_PATTERN.match?(value)
+    UI.user_error!("MOBILE_VERSION_NAME must be three numbers such as 1.2.3 (it comes from the mobile-v* tag)")
+  end
+  value
+end
+
+def build_number
+  value = (ENV["MOBILE_BUILD_NUMBER"] || ENV["GITHUB_RUN_NUMBER"]).to_s.strip
+  unless value.match?(/\A[1-9]\d{0,9}\z/) && value.to_i <= MAX_PLAY_VERSION_CODE
+    UI.user_error!("MOBILE_BUILD_NUMBER (or GITHUB_RUN_NUMBER) must be a whole number from 1 to #{MAX_PLAY_VERSION_CODE}")
+  end
+  value.to_i
+end
+
+# The App Store Connect API key, passed as base64 text so no key file is written to disk.
+def asc_api_key
+  require_env!("ASC_KEY_ID", "ASC_ISSUER_ID", "ASC_KEY_P8_BASE64")
+  app_store_connect_api_key(
+    key_id: ENV["ASC_KEY_ID"],
+    issuer_id: ENV["ASC_ISSUER_ID"],
+    key_content: ENV["ASC_KEY_P8_BASE64"],
+    is_key_content_base64: true,
+    in_house: false
+  )
+end
+
+platform :android do
+  desc "Build a signed AAB and upload it to the Play internal track as a draft release"
+  lane :internal do
+    require_env!("ANDROID_KEYSTORE_PATH", "ANDROID_KEYSTORE_PASSWORD", "ANDROID_KEY_ALIAS",
+                 "ANDROID_KEY_PASSWORD", "PLAY_SERVICE_ACCOUNT_JSON_BASE64")
+    require_file!("ANDROID_KEYSTORE_PATH", "The upload keystore")
+    json_key_data = play_json_key_data
+
+    version_name = marketing_version
+    version_code = build_number
+    UI.important("Building Android #{version_name} (versionCode #{version_code})")
+
+    # Signing comes from the four ANDROID_* variables, which android/app/build.gradle reads. The versions travel as
+    # Gradle properties, so no file is edited.
+    gradle(
+      project_dir: File.join(frontend_root, "android"),
+      gradle_path: "./gradlew",
+      task: "bundle",
+      build_type: "Release",
+      properties: { "versionCode" => version_code, "versionName" => version_name }
+    )
+
+    aab = lane_context[SharedValues::GRADLE_AAB_OUTPUT_PATH] ||
+          File.join(frontend_root, "android/app/build/outputs/bundle/release/app-release.aab")
+    UI.user_error!("The release bundle was not produced: #{aab}") unless File.file?(aab)
+
+    # "draft": the release waits in the Play Console for a person to review and roll it out. A draft is also the only
+    # status Play accepts while the app has never been published.
+    upload_to_play_store(
+      package_name: app_id,
+      json_key_data: json_key_data,
+      track: "internal",
+      release_status: "draft",
+      aab: aab,
+      skip_upload_apk: true,
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true,
+      skip_upload_changelogs: true
+    )
+  end
+end
+
+platform :ios do
+  desc "Create or renew the App Store certificate and provisioning profile in the match repository (run once)"
+  lane :bootstrap_signing do
+    # Writes to the match repository, so the token and the passphrase must be present: fail before touching Apple.
+    require_env!("APPLE_TEAM_ID", "MATCH_GIT_URL", "MATCH_PASSWORD", "MATCH_GIT_BASIC_AUTHORIZATION")
+    setup_ci
+    match(
+      type: "appstore",
+      app_identifier: app_id,
+      api_key: asc_api_key,
+      git_url: ENV["MATCH_GIT_URL"],
+      git_basic_authorization: ENV["MATCH_GIT_BASIC_AUTHORIZATION"],
+      readonly: false
+    )
+  end
+
+  desc "Build a signed IPA and upload it to TestFlight"
+  lane :beta do
+    require_env!("APPLE_TEAM_ID", "MATCH_GIT_URL", "MATCH_PASSWORD")
+    version_name = marketing_version
+    version_number = build_number
+    UI.important("Building iOS #{version_name} (build #{version_number})")
+
+    # A temporary keychain for the CI runner; does nothing on a developer machine.
+    setup_ci
+    api_key = asc_api_key
+
+    # Read-only: CI never creates or revokes a certificate. If the profile is missing or stale, this fails and the
+    # owner runs bootstrap_signing once.
+    match(
+      type: "appstore",
+      app_identifier: app_id,
+      api_key: api_key,
+      git_url: ENV["MATCH_GIT_URL"],
+      git_basic_authorization: ENV["MATCH_GIT_BASIC_AUTHORIZATION"],
+      readonly: true
+    )
+    profile = lane_context[SharedValues::MATCH_PROVISIONING_PROFILE_MAPPING][app_id]
+
+    ios_dir = File.join(frontend_root, "ios", "App")
+    project = File.join(ios_dir, "App.xcodeproj")
+
+    # The committed project uses automatic signing for development. Switch the "App" target to the match profile in
+    # this checkout only (SPM package targets are left alone), so nothing is committed back.
+    update_code_signing_settings(
+      use_automatic_signing: false,
+      path: project,
+      targets: ["App"],
+      build_configurations: ["Release"],
+      team_id: ENV["APPLE_TEAM_ID"],
+      code_sign_identity: "Apple Distribution",
+      profile_name: profile,
+      bundle_identifier: app_id
+    )
+
+    build_app(
+      project: project,
+      scheme: "App",
+      configuration: "Release",
+      clean: true,
+      export_method: "app-store",
+      export_options: { provisioningProfiles: { app_id => profile } },
+      skip_profile_detection: true,
+      xcargs: "CURRENT_PROJECT_VERSION=#{version_number} MARKETING_VERSION=#{version_name}",
+      output_directory: File.join(frontend_root, "build", "mobile", "ios"),
+      output_name: "Freejoy"
+    )
+
+    upload_to_testflight(
+      api_key: api_key,
+      ipa: lane_context[SharedValues::IPA_OUTPUT_PATH],
+      skip_waiting_for_build_processing: true
+    )
+  end
+end

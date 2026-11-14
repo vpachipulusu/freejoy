@@ -193,7 +193,7 @@ Each item is from memory and may have changed by late 2026:
 | FREEJ-74 | Deep links: Universal Links and App Links, `.well-known` files |
 | FREEJ-75 | Push notifications: device tokens, consent, sending |
 | FREEJ-76 | Icons and splash screens (the current web icons are SVG) |
-| FREEJ-77 | Release pipeline: `mobile.yml`, fastlane, signing secrets, store listings |
+| FREEJ-77 | Release pipeline: `mobile.yml`, fastlane, signing secrets, store listings. Written, never run (no network or store access when it was written): `mobile.yml` (manual or `mobile-v*` tag, outside the `CI gate`, Environment `mobile-release`), fastlane lanes for TestFlight and the Play internal track with `match` signing, Gradle release signing from env, and the `WKAppBoundDomains` release guard. Open: `distributionSha256Sum`, two actions pinned by tag, `Gemfile.lock`, store listings. Details: `docs/developer/mobile-release.md` |
 | FREEJ-78 | Privacy copy: privacy page, store labels, data-safety form, `PrivacyInfo.xcprivacy` |
 
 ## Open questions

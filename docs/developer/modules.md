@@ -99,12 +99,13 @@ Nothing in the web code depends on it. The only thing bundled in the app is an o
 | `nextjs-frontend/capacitor.config.ts` | the config: reads `CAP_SERVER_URL`, `CAP_RELEASE` and the keystore variables; sets `webDir`, `server.url`, `server.errorPath`, `server.allowNavigation`, `appendUserAgent: FreejoyApp`, `ios.limitsNavigationsToAppBoundDomains` and the plugin settings (colours from the brand tokens in `src/app/globals.css`) |
 | `nextjs-frontend/mobile-shell/` | the `webDir`: `index.html` (a placeholder so `cap sync` has something to copy) and `offline.html` (shown when a page cannot be loaded; inline CSS, light and dark, a Try again button, no network requests) |
 | `nextjs-frontend/scripts/stamp-offline-page.mjs` | the `capacitor:copy:after` hook: writes `server.url` into the copied `offline.html` of each platform |
-| `nextjs-frontend/scripts/cap-sync-release.mjs` | `npm run cap:sync:release`: `cap sync` with `CAP_RELEASE=1` |
+| `nextjs-frontend/scripts/cap-sync-release.mjs` | `npm run cap:sync:release`: `cap sync` with `CAP_RELEASE=1`, after checking that `WKAppBoundDomains` in `Info.plist` lists the host of `CAP_SERVER_URL` |
+| `.github/workflows/mobile.yml`, `nextjs-frontend/fastlane/` (`Fastfile`, `Appfile`), `nextjs-frontend/Gemfile`, `nextjs-frontend/ios/App/App.xcodeproj/xcshareddata/xcschemes/App.xcscheme` (the shared scheme, hand-written) | the release pipeline to TestFlight and the Play internal track (FREEJ-77, outside the `CI gate`): [mobile-release.md](mobile-release.md) |
 | `nextjs-frontend/android/` | the Android project (Gradle, Java 21), committed |
 | `nextjs-frontend/ios/` | the iOS project (Xcode with Swift Package Manager, no CocoaPods), committed |
 | `nextjs-frontend/package.json` | the `@capacitor/*` dependencies (major 8), `@capacitor/cli`, the `cap:*` scripts, `capacitor:copy:after` |
 | `nextjs-frontend/.env.example` | the "Capacitor mobile module" block |
-| `nextjs-frontend/src/__tests__/unit/config/capacitor-config.test.ts`, `src/__tests__/unit/scripts/stamp-offline-page.test.ts` | the config, native-project and hook tests |
+| `nextjs-frontend/src/__tests__/unit/config/capacitor-config.test.ts`, `src/__tests__/unit/config/mobile-release.test.ts`, `src/__tests__/unit/scripts/stamp-offline-page.test.ts`, `src/__tests__/unit/scripts/cap-sync-release.test.ts` | the config, native-project, release-pipeline and script tests |
 | root `.gitignore`, `.gitattributes`, `nextjs-frontend/.prettierignore`, `.dockerignore`, `eslint.config.mjs`, `tsconfig.json`, `vitest.config.ts` | keep generated native output and signing material out of git; line endings of the Gradle wrapper; skip the native folders in formatting, lint, typecheck and tests |
 
 ### What is committed and what is not
@@ -185,15 +186,22 @@ the default host in the config.
 - **FileProvider.** The template exposed all of external storage; `res/xml/file_paths.xml` now lists only
   `Pictures/` under the app's external files folder and the cache, which is what Capacitor core uses for camera
   capture from file inputs. If no feature needs that, the provider can be removed.
-- **Template tests.** The generated `ExampleUnitTest` and `ExampleInstrumentedTest` were removed.
+- **Template tests.** The generated `ExampleUnitTest` and `ExampleInstrumentedTest` were removed, and with them the
+  `junit`, `androidx.test` and Espresso dependencies in `android/app/build.gradle` and `variables.gradle` (no test
+  sources remain; add them back together with the first test).
 
 ### Signing
 
-`ANDROID_KEYSTORE_PATH` and `ANDROID_KEYSTORE_ALIAS` are read from the environment (not from `.env` files).
-Keystore passwords are not in the config; pass them to `cap build android` or keep them in CI secrets
-(ADR-014 section 6). With Play App Signing the repository only ever sees an upload key. The Gradle wrapper
-properties carry no `distributionSha256Sum` yet; adding the official checksum belongs to FREEJ-77, which sets up
-the release pipeline.
+`android/app/build.gradle` has a `release` signing config that applies only when `ANDROID_KEYSTORE_PATH` is set, and
+then requires `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` too; a missing one fails
+the build, and there is no default password. Debug builds and `cap sync` need none of them. `versionCode` and
+`versionName` come from the Gradle properties of the same names (defaults 1 and 1.0), which the release lane sets.
+`capacitor.config.ts` still reads `ANDROID_KEYSTORE_PATH` and `ANDROID_KEYSTORE_ALIAS` for `cap build android`, which
+the pipeline does not use. With Play App Signing the repository only ever sees an upload key (ADR-014 section 6).
+
+The release pipeline (`.github/workflows/mobile.yml`, fastlane, GitHub Environment `mobile-release`, every secret
+name, store-side setup) is in [mobile-release.md](mobile-release.md). The Gradle wrapper properties carry no
+`distributionSha256Sum` yet: it needs a network lookup, and the TODO is recorded in that page.
 
 ### What cannot be done on Windows
 
@@ -207,7 +215,8 @@ the release pipeline.
 
 ### Removing it
 
-Delete `capacitor.config.ts`, `mobile-shell/`, `android/`, `ios/` and the two scripts above; `npm uninstall` the
+Delete `capacitor.config.ts`, `mobile-shell/`, `android/`, `ios/`, the two scripts above, `fastlane/`, `Gemfile` and
+`.github/workflows/mobile.yml` (with its Environment and `docs/developer/mobile-release.md`); `npm uninstall` the
 `@capacitor/*` packages; remove the `cap:*` and `capacitor:copy:after` scripts, the env block, the Capacitor and
 signing blocks in the root `.gitignore`, the Gradle and `.bat` lines in `.gitattributes`, and the `android`, `ios`
 and `mobile-shell` entries in the lint, Prettier, TypeScript, Vitest and Docker configs.

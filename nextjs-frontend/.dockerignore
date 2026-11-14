@@ -12,3 +12,15 @@ logs
 !.env.example
 .git
 *.tsbuildinfo
+fastlane
+Gemfile
+Gemfile.lock
+vendor
+.bundle
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
+*service-account*.json
+build/

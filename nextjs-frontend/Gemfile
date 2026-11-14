@@ -1,0 +1,8 @@
+# fastlane for the mobile release pipeline (FREEJ-77, docs/developer/mobile-release.md). Only the CI workflow
+# `.github/workflows/mobile.yml` and a Mac or Linux machine used for a manual release need it; the web app does not.
+#
+# fastlane is held to major version 2. There is no Gemfile.lock yet: it cannot be resolved offline, and the first
+# `bundle install` creates it. Commit it then, so CI installs the exact versions that were tried (see the doc).
+source "https://rubygems.org"
+
+gem "fastlane", ">= 2.228", "< 3"

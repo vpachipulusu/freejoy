@@ -1,5 +1,17 @@
 apply plugin: 'com.android.application'
 
+// Release signing (FREEJ-77). Only applies when ANDROID_KEYSTORE_PATH is set, so debug builds and `cap sync` keep
+// working without a keystore. The path and the three secrets come from the environment and nowhere else: there is
+// no default password, and a missing value fails the build instead of producing an unsigned or wrongly signed bundle.
+def keystorePath = System.getenv('ANDROID_KEYSTORE_PATH')
+def requireSigningEnv = { String name ->
+    def value = System.getenv(name)
+    if (!value) {
+        throw new GradleException("${name} must be set when ANDROID_KEYSTORE_PATH is set")
+    }
+    return value
+}
+
 android {
     namespace = "uk.co.freejoy.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -7,17 +19,31 @@ android {
         applicationId "uk.co.freejoy.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
-        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        // The release pipeline passes -PversionCode (the run number) and -PversionName (the mobile-v* tag) through
+        // fastlane, so nothing is edited and committed per release. The defaults are for local builds.
+        versionCode((project.findProperty('versionCode') ?: '1') as int)
+        versionName((project.findProperty('versionName') ?: '1.0').toString())
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (keystorePath) {
+            release {
+                storeFile file(keystorePath)
+                storePassword requireSigningEnv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias requireSigningEnv('ANDROID_KEY_ALIAS')
+                keyPassword requireSigningEnv('ANDROID_KEY_PASSWORD')
+            }
+        }
+    }
     buildTypes {
         release {
+            if (keystorePath) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
@@ -36,9 +62,6 @@ dependencies {
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
-    testImplementation "junit:junit:$junitVersion"
-    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
-    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
     implementation project(':capacitor-cordova-android-plugins')
 }
 
