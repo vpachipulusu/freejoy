@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "json"
+
 # Release lanes for the Capacitor shell (FREEJ-77, ADR-014 section 6, docs/developer/mobile-release.md).
 #
 #   bundle exec fastlane android internal   signed AAB  -> Google Play internal track, as a draft release
@@ -14,9 +16,12 @@
 # Inputs, all from the environment (never from a file in the repository):
 #   MOBILE_VERSION_NAME   marketing version, three numbers such as 1.2.3 (the mobile-v* tag)
 #   MOBILE_BUILD_NUMBER   versionCode and CFBundleVersion; defaults to GITHUB_RUN_NUMBER
-#   Android: ANDROID_KEYSTORE_PATH, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD, SUPPLY_JSON_KEY
+#   Android: ANDROID_KEYSTORE_PATH, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD,
+#            PLAY_SERVICE_ACCOUNT_JSON_BASE64 (the service account key, base64; handed to fastlane as json_key_data,
+#            never written to disk)
 #   iOS:     ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8_BASE64, APPLE_TEAM_ID, MATCH_GIT_URL, MATCH_PASSWORD,
-#            MATCH_GIT_BASIC_AUTHORIZATION (optional for a public or ssh-reachable match repository)
+#            MATCH_GIT_BASIC_AUTHORIZATION (optional for a public or ssh-reachable match repository). The beta lane
+#            runs match read-only; bootstrap_signing writes, and CI gives it a different environment and credentials.
 #
 # The lanes were written without access to fastlane, Gradle, Xcode or the stores and have never been run. See
 # "What has not been verified" in docs/developer/mobile-release.md.
@@ -43,6 +48,19 @@ end
 def require_file!(env_name, description)
   path = ENV[env_name].to_s
   UI.user_error!("#{description} not found (#{env_name} points at a missing file)") unless File.file?(path)
+end
+
+# The Play service account key from its base64 environment variable. Checked for shape, never printed.
+def play_json_key_data
+  require_env!("PLAY_SERVICE_ACCOUNT_JSON_BASE64")
+  json = ENV["PLAY_SERVICE_ACCOUNT_JSON_BASE64"].unpack1("m")
+  key = JSON.parse(json)
+  unless key.is_a?(Hash) && key["type"] == "service_account" && !key["private_key"].to_s.empty?
+    UI.user_error!("PLAY_SERVICE_ACCOUNT_JSON_BASE64 is not the base64 of a service account key file")
+  end
+  json
+rescue JSON::ParserError
+  UI.user_error!("PLAY_SERVICE_ACCOUNT_JSON_BASE64 is not valid JSON once decoded")
 end
 
 def marketing_version
@@ -77,9 +95,9 @@ platform :android do
   desc "Build a signed AAB and upload it to the Play internal track as a draft release"
   lane :internal do
     require_env!("ANDROID_KEYSTORE_PATH", "ANDROID_KEYSTORE_PASSWORD", "ANDROID_KEY_ALIAS",
-                 "ANDROID_KEY_PASSWORD", "SUPPLY_JSON_KEY")
+                 "ANDROID_KEY_PASSWORD", "PLAY_SERVICE_ACCOUNT_JSON_BASE64")
     require_file!("ANDROID_KEYSTORE_PATH", "The upload keystore")
-    require_file!("SUPPLY_JSON_KEY", "The Play service account key")
+    json_key_data = play_json_key_data
 
     version_name = marketing_version
     version_code = build_number
@@ -103,7 +121,7 @@ platform :android do
     # status Play accepts while the app has never been published.
     upload_to_play_store(
       package_name: app_id,
-      json_key: ENV["SUPPLY_JSON_KEY"],
+      json_key_data: json_key_data,
       track: "internal",
       release_status: "draft",
       aab: aab,
@@ -119,6 +137,8 @@ end
 platform :ios do
   desc "Create or renew the App Store certificate and provisioning profile in the match repository (run once)"
   lane :bootstrap_signing do
+    # Writes to the match repository, so the token and the passphrase must be present: fail before touching Apple.
+    require_env!("APPLE_TEAM_ID", "MATCH_GIT_URL", "MATCH_PASSWORD", "MATCH_GIT_BASIC_AUTHORIZATION")
     setup_ci
     match(
       type: "appstore",

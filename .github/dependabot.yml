@@ -34,3 +34,13 @@ updates:
         update-types:
           - minor
           - patch
+
+  # fastlane (mobile release pipeline, FREEJ-77). Needs nextjs-frontend/Gemfile.lock to exist before it can propose
+  # anything; creating that file is a manual follow-up (docs/developer/mobile-release.md).
+  - package-ecosystem: bundler
+    directory: /nextjs-frontend
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "chore"

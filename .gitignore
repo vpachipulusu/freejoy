@@ -71,6 +71,10 @@ GoogleService-Info.plist
 *.ipa
 *.aab
 *.dSYM.zip
+*.cer
+*.certSigningRequest
+*service-account*.json
+play-*.json
 # fastlane and Bundler output (mobile release, FREEJ-77). Gemfile.lock is committed once it exists.
 nextjs-frontend/.bundle/
 nextjs-frontend/vendor/bundle/

@@ -42,7 +42,7 @@ export function assertAppBoundDomain({ plist, serverUrl }) {
   if (!readAppBoundDomains(plist).includes(host)) {
     throw new Error(
       `${INFO_PLIST} WKAppBoundDomains does not list "${host}" (the host of CAP_SERVER_URL). ` +
-        'Add it as the first entry, keep localhost, then run the sync again: without it iOS refuses to load the site.'
+        'Add it as an additional entry (keep the first entry and localhost), then run the sync again: without it iOS refuses to load the site.'
     );
   }
 }

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -137,22 +137,47 @@ describe('checkRelease and the entry point', () => {
     ).toThrow(/does not list "other\.example\.com"/);
   });
 
+  // The script is copied into a temporary root that has no node_modules, so if the guard ever stopped blocking,
+  // the run would fail at the missing Capacitor CLI instead of starting a real `cap sync` in this checkout.
+  function runCopiedScript(env: Record<string, string | undefined>) {
+    const scriptDir = path.join(rootDir, 'scripts');
+    mkdirSync(scriptDir, { recursive: true });
+    const copy = path.join(scriptDir, 'cap-sync-release.mjs');
+    copyFileSync(SCRIPT, copy);
+    return spawnSync(process.execPath, [copy], {
+      cwd: rootDir,
+      env: { ...process.env, CAP_SERVER_URL: undefined, ...env },
+      encoding: 'utf8',
+    });
+  }
+
   it('exits 1 with the guard message, before any sync, when the host is not listed', () => {
-    // The committed plist does not list this host, so the script must stop before it runs `cap sync`.
-    const env = { ...process.env, CAP_SERVER_URL: 'https://not-listed.example.com' };
-    const result = spawnSync(process.execPath, [SCRIPT], { env, encoding: 'utf8' });
+    const result = runCopiedScript({ CAP_SERVER_URL: 'https://not-listed.example.com' });
 
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('cap-sync-release:');
     expect(result.stderr).toContain('does not list "not-listed.example.com"');
+    expect(result.stderr).not.toContain('capacitor');
   });
 
   it('exits 1 when CAP_SERVER_URL is unset', () => {
-    const env = { ...process.env };
-    delete env.CAP_SERVER_URL;
-    const result = spawnSync(process.execPath, [SCRIPT], { env, encoding: 'utf8' });
+    const result = runCopiedScript({});
 
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('CAP_SERVER_URL must be set');
+  });
+
+  it('tells the owner to add the host as an additional entry, not as the first', () => {
+    const result = runCopiedScript({ CAP_SERVER_URL: 'https://not-listed.example.com' });
+
+    expect(result.stderr).toContain('additional entry');
+    expect(result.stderr).not.toContain('first entry,');
+  });
+
+  it('gets past the guard when the host is listed (and then stops at the missing CLI, not a real sync)', () => {
+    const result = runCopiedScript({ CAP_SERVER_URL: 'https://www.freejoy.co.uk' });
+
+    expect(result.stderr).not.toContain('does not list');
+    expect(result.status).not.toBe(0);
   });
 });

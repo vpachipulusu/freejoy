@@ -8,6 +8,13 @@ uploading it.
 GitHub or either store available. Nothing in it has been executed. Read "What has not been verified" before the first
 release, and expect the first run to need small fixes.
 
+**Fail closed: no real secrets until the network-only follow-ups are done.** Two actions are referenced by tag, not
+commit SHA, and there is no `Gemfile.lock`. The `plan` job refuses to run without the lock file, but the unpinned
+actions cannot be refused automatically: **do not put real signing material, store keys or tokens into the
+`mobile-release` or `mobile-signing-bootstrap` environments until both actions are pinned to commit SHAs** (see
+"Network-only follow-ups"). A mutable tag lets whoever controls the action run code in a job that holds the
+secrets.
+
 ## What it does
 
 `.github/workflows/mobile.yml` is a standalone workflow. It has no pull request trigger, is not called from
@@ -19,26 +26,39 @@ release, and expect the first run to need small fixes.
 | Someone runs it from the Actions tab ("Run workflow") | The platform you pick (android, ios or both) is built |
 
 ```text
-plan (validates inputs, works out version and build number)
+plan (checks the commit is on main and Gemfile.lock exists, validates inputs, works out version and build number)
   |-- android (ubuntu)  cap:sync:release -> fastlane android internal -> Play internal track, draft release
-  `-- ios     (macos)   cap:sync:release -> fastlane ios beta         -> TestFlight
+  |-- ios     (macos)   cap:sync:release -> fastlane ios beta         -> TestFlight
+  `-- bootstrap-signing (macos, one-off, own environment)  fastlane ios bootstrap_signing -> match repository
 ```
 
-Each store job targets the GitHub Environment `mobile-release`, so the environment's secrets, required reviewers and
-branch rules apply to it. With required reviewers, expect one approval request per job.
+The two store jobs target the GitHub Environment `mobile-release`. The one-off signing bootstrap targets a separate
+Environment, `mobile-signing-bootstrap`, with its own, more powerful credentials, so a normal release can never
+create a certificate or write the signing repository. Each environment's secrets, required reviewers and
+deployment rules apply to its jobs. With required reviewers, expect one approval request per job.
 
-What a job does, in order:
+**Release only from main.** The `plan` job fetches the full history of the repository (this job only) and fails
+unless the commit being released is an ancestor of `origin/main`. A tag or a manual run on an unmerged branch is
+refused before any job that holds a secret starts.
 
-1. Checks that the environment's secrets and variables are set (names only; values are never printed).
+What a store job does, in order:
+
+1. Checks that the environment's secrets and variables are set (names only; values are never printed). This runs
+   before checkout, so the step sets its own working directory.
 2. Android only: validates the Gradle wrapper (`gradle/actions/wrapper-validation`) and installs JDK 21 (Temurin).
 3. Installs Node 22 and runs `npm ci` with no secrets in the environment.
 4. `npm run cap:sync:release -- android` (or `ios`): see "Release guard" below.
-5. Installs fastlane with Bundler (`nextjs-frontend/Gemfile`).
-6. Android: decodes the upload keystore and the Play service account key into `$RUNNER_TEMP`, runs
-   `fastlane android internal`, and deletes both files in a final `if: always()` step. iOS: runs `fastlane ios beta`;
-   the App Store Connect key stays in an environment variable and the certificate in a temporary keychain, so no
+5. Installs fastlane with Bundler from the committed `nextjs-frontend/Gemfile.lock`, frozen (`BUNDLE_FROZEN`):
+   a missing or out-of-date lock file fails the job instead of resolving fresh versions.
+6. Android: decodes the upload keystore into `$RUNNER_TEMP` (never the workspace), runs `fastlane android internal`,
+   and deletes the keystore in a final `if: always()` step. The Play service account key is **not written to disk**:
+   it stays in an environment variable and reaches fastlane as `json_key_data`. iOS: runs `fastlane ios beta`; the
+   App Store Connect key also stays in an environment variable and the certificate in a temporary keychain, so no
    signing file is written and nothing needs deleting.
 7. Uploads the AAB or IPA as a workflow artifact kept for 7 days.
+
+The bootstrap job runs only the first-step check, checkout, the frozen fastlane install and `fastlane ios
+bootstrap_signing`. It runs no `npm ci` and no `cap:sync:release`, so it needs neither Node nor the custom domain.
 
 Secrets are given only to the steps that need them. Decoded values (the Play private key, the App Store Connect key
 lines) are masked with `::add-mask::`. Release jobs use no caches, so no restored cache can influence a build that
@@ -74,7 +94,7 @@ Google Play caps `versionCode` at 2100000000; the plan job checks the range.
 | `track` | `default`, `internal`, `testflight` | `default` is the Play internal track on Android and TestFlight on iOS. `internal` needs `platform: android` and `testflight` needs `platform: ios`; anything else is refused before a job starts |
 | `marketing_version` | `1.2.3` | Blank: the tag the run was started on (`mobile-v1.2.3`). A run started on a branch with no version is refused |
 | `build_number` | whole number | Blank: the run number |
-| `ios_bootstrap_signing` | true or false | One-off: creates the iOS certificate and profile instead of building. See "iOS signing" |
+| `ios_bootstrap_signing` | true or false | One-off, needs `platform: ios`: runs only the `bootstrap-signing` job (environment `mobile-signing-bootstrap`) instead of building. See "iOS signing" |
 
 ## Release guard (`npm run cap:sync:release`)
 
@@ -92,7 +112,11 @@ compares the first entry with the development default).
 
 ## Secrets and variables
 
-Create all of them in the **Environment `mobile-release`** (Settings, Environments), not as repository secrets.
+Create them in **two Environments** (Settings, Environments), never as repository secrets. The split is the point:
+the release environment holds only credentials that can upload builds and read the signing repository; the powerful
+ones live in a second environment that only the one-off bootstrap job can reach.
+
+### Environment `mobile-release` (the Android and iOS release jobs)
 
 | Name | Kind | Used by | What it is |
 | --- | --- | --- | --- |
@@ -101,22 +125,45 @@ Create all of them in the **Environment `mobile-release`** (Settings, Environmen
 | `ANDROID_KEYSTORE_PASSWORD` | secret | Android | Its store password |
 | `ANDROID_KEY_ALIAS` | variable | Android | The key alias inside the keystore (not secret) |
 | `ANDROID_KEY_PASSWORD` | secret | Android | The key password. For a PKCS12 keystore (the default) it equals the store password |
-| `PLAY_SERVICE_ACCOUNT_JSON_BASE64` | secret | Android | The Google Cloud service account key file, base64 on one line |
+| `PLAY_SERVICE_ACCOUNT_JSON_BASE64` | secret | Android | The Google Cloud service account key file, base64 on one line. Never written to disk by the pipeline |
 | `APPLE_TEAM_ID` | variable | iOS | The 10-character Apple Developer team id (not secret) |
-| `ASC_KEY_ID` | secret | iOS | App Store Connect API key id |
+| `ASC_KEY_ID` | secret | iOS | App Store Connect API key id of a **least-privilege** key: one that can upload builds to TestFlight and nothing else (see "Apple") |
 | `ASC_ISSUER_ID` | secret | iOS | App Store Connect issuer id |
-| `ASC_KEY_P8_BASE64` | secret | iOS | The downloaded `AuthKey_XXXX.p8` file, base64 on one line |
+| `ASC_KEY_P8_BASE64` | secret | iOS | That key's downloaded `AuthKey_XXXX.p8` file, base64 on one line |
 | `MATCH_GIT_URL` | secret | iOS | Clone URL of the private repository that stores the encrypted certificate and profile |
 | `MATCH_PASSWORD` | secret | iOS | The passphrase that encrypts that repository's contents |
-| `MATCH_GIT_BASIC_AUTHORIZATION` | secret | iOS | Needed when `MATCH_GIT_URL` is a private https URL: base64 of `username:personal-access-token`, with read access to that repository (write access for the bootstrap run) |
+| `MATCH_GIT_BASIC_AUTHORIZATION` | secret | iOS | Needed when `MATCH_GIT_URL` is a private https URL: base64 of `username:token`, where the token is **read-only** on the match repository |
 | `MOBILE_XCODE_VERSION` | variable, optional | iOS | An Xcode version installed on the runner image, such as `26.1`. Unset: the image default. Apple only accepts uploads from recent Xcode versions |
 
-The environment's own settings:
+### Environment `mobile-signing-bootstrap` (the one-off `bootstrap-signing` job)
 
-- **Required reviewers:** the owner. Nothing is signed or uploaded without a click.
-- **Deployment branches and tags:** "Selected branches and tags" with `main` and `mobile-v*`. Without a rule, a
-  modified copy of the workflow on any branch could request the secrets (the reason `housekeeping` is set up the
-  same way, see [workflow.md](workflow.md#owner-setup-scheduled-housekeeping)).
+| Name | Kind | What it is |
+| --- | --- | --- |
+| `APPLE_TEAM_ID` | variable | The same team id |
+| `ASC_BOOTSTRAP_KEY_ID` | secret | Key id of an App Store Connect API key that can **create certificates** (Admin role) |
+| `ASC_BOOTSTRAP_ISSUER_ID` | secret | The issuer id |
+| `ASC_BOOTSTRAP_KEY_P8_BASE64` | secret | That key's `.p8` file, base64 on one line |
+| `MATCH_GIT_URL` | secret | The same clone URL |
+| `MATCH_PASSWORD` | secret | The same passphrase |
+| `MATCH_BOOTSTRAP_GIT_BASIC_AUTHORIZATION` | secret | base64 of `username:token`, where the token can **write** to the match repository |
+
+The bootstrap job maps the `*_BOOTSTRAP_*` secrets onto the generic names the fastlane lane reads
+(`ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8_BASE64`, `MATCH_GIT_BASIC_AUTHORIZATION`). The distinct secret names are
+deliberate: a release environment that gets a bootstrap secret by mistake does nothing with it (a unit test keeps
+every `BOOTSTRAP` name out of the other jobs).
+
+### Settings of both environments
+
+- **Required reviewers:** the owner, with **"Prevent self-review" on** (when more than one person can start a run, the
+  person who started it cannot approve their own run). Nothing is signed or uploaded without a click.
+- **Deployment branches and tags:** "Selected branches and tags" with two rules, `main` and `mobile-v*`. Without a
+  rule, a modified copy of the workflow on any branch could request the secrets (the reason `housekeeping` is set up
+  the same way, see [workflow.md](workflow.md#owner-setup-scheduled-housekeeping)). The `plan` job additionally
+  refuses any commit that is not on `main`.
+- **A tag ruleset for `mobile-v*`** (Settings, Rules, Rulesets, New tag ruleset): target the pattern `mobile-v*`,
+  restrict creations (and updates and deletions) to the owner or a small release team, and block force pushes.
+  Otherwise anyone with write access can push a `mobile-v*` tag. The deployment rule above lets the tag through to
+  the environment, where the approval is the next gate, and a tag can only be released if its commit is on `main`.
 
 Base64 on one line: PowerShell `[Convert]::ToBase64String([IO.File]::ReadAllBytes('file')) | Set-Clipboard`, or
 `base64 -w0 file` (Linux, Git Bash; on macOS `base64 -i file`). Paste the clipboard into the secret; never into a
@@ -132,9 +179,11 @@ file in the repository. Signing files are ignored by git (`*.jks`, `*.keystore`,
    cannot change after release.
 3. The app record in App Store Connect (My Apps, New App) with that bundle ID. TestFlight needs it.
 4. An **App Store Connect API key**: Users and Access, Integrations, App Store Connect API, Team Keys. Download the
-   `.p8` once (Apple shows it only once), note the key id and the issuer id. The bootstrap run creates the
-   distribution certificate and profile through this key, which needs the Admin role; whether a lower role is enough
-   for the later upload-only runs is unverified, so start with Admin and narrow it once a release has worked.
+   `.p8` once (Apple shows it only once), note the key id and the issuer id. Make **two keys**: a bootstrap key
+   (Admin role, which creating certificates needs) for the `mobile-signing-bootstrap` environment, and a release key
+   with the narrowest role that can upload builds (App Manager is the usual candidate; unverified, see below) for
+   `mobile-release`. Delete or rotate the bootstrap key afterwards if you like: it is only needed to create or
+   renew the certificate.
 5. The team id (Membership details).
 6. The signing setup, see "iOS signing" below.
 7. **Export compliance.** `Info.plist` has no `ITSAppUsesNonExemptEncryption` key, so App Store Connect will ask the
@@ -171,9 +220,11 @@ file in the repository. Signing files are ignored by git (`*.jks`, `*.keystore`,
 
 ### GitHub
 
-1. Create the Environment `mobile-release` with required reviewers and the deployment rule above.
-2. Add every variable and secret from the table.
-3. Pin the two unpinned actions (see "What has not been verified").
+1. Create the Environments `mobile-release` and `mobile-signing-bootstrap` with the settings above, and the tag
+   ruleset for `mobile-v*`.
+2. Add every variable and secret from the two tables, each to its own environment.
+3. Not before the network-only follow-ups are done (see below): put real secrets in. Until then the environments stay
+   empty and the first-step checks fail by design.
 
 ## iOS signing: match (recommended) or manual certificate secrets
 
@@ -182,20 +233,24 @@ profile are stored encrypted (`MATCH_PASSWORD`) in a private git repository (`MA
 only, so a pipeline run can never create or revoke a certificate. Reasons for choosing it:
 
 - The owner works on Windows and has no Mac: `ios bootstrap_signing` creates the certificate and profile from the
-  Actions tab through the App Store Connect API key, so no Keychain Access or Xcode is needed.
+  Actions tab through the App Store Connect bootstrap key, so no Keychain Access or Xcode is needed.
 - Renewing the certificate or profile is one run, not four secrets to re-export and re-paste.
 - Nothing about the certificate is in GitHub secrets except the passphrase and an access token.
 
 Setup:
 
 1. Create an empty **private** repository for it (for example `freejoy-signing`). It is not this repository.
-2. Create a fine-grained personal access token with read and write access to that repository (Contents) and put
-   `base64("username:token")` in `MATCH_GIT_BASIC_AUTHORIZATION`, the clone URL in `MATCH_GIT_URL` and a long random
-   passphrase in `MATCH_PASSWORD`. Store the passphrase in a password manager: without it the repository is useless.
-3. Run "Mobile release" with `platform: ios` and `ios_bootstrap_signing: true`. It runs `fastlane ios
-   bootstrap_signing`, which writes the certificate and profile to the signing repository.
-4. Release runs use `fastlane ios beta`, which reads them (`match` with `readonly: true`), switches the `App` target
-   to manual signing with that profile **in the CI checkout only**, builds and uploads. Nothing is committed back.
+2. Create **two** fine-grained personal access tokens on that repository (Contents): one with write access, for
+   `MATCH_BOOTSTRAP_GIT_BASIC_AUTHORIZATION` in `mobile-signing-bootstrap`, and one **read-only**, for
+   `MATCH_GIT_BASIC_AUTHORIZATION` in `mobile-release`. Each secret is `base64("username:token")`. Put the clone URL in
+   `MATCH_GIT_URL` and a long random passphrase in `MATCH_PASSWORD` (in both environments). Store the passphrase in a
+   password manager: without it the repository is useless.
+3. Run "Mobile release" with `platform: ios` and `ios_bootstrap_signing: true`, from `main`. Approve the
+   `mobile-signing-bootstrap` job. It runs `fastlane ios bootstrap_signing`, which writes the certificate and profile
+   to the signing repository. The job needs no custom domain.
+4. Release runs use `fastlane ios beta`, which reads them (`match` with `readonly: true`, and a token that could not
+   write anyway), switches the `App` target to manual signing with that profile **in the CI checkout only**, builds
+   and uploads. Nothing is committed back.
 5. Apple certificates and profiles expire after a year. A failing `match` step in a release is the sign to run the
    bootstrap again.
 
@@ -210,14 +265,15 @@ are re-pasted every year. Choose it only if a private signing repository is unac
 
 ## Running a release
 
-Prerequisites: everything above is created, the site is deployed on the custom domain, and `WKAppBoundDomains` lists
-that domain (the sync step enforces this).
+Prerequisites: everything above is created, the network-only follow-ups are done, the site is deployed on the custom
+domain, and `WKAppBoundDomains` lists that domain (the sync step enforces this).
 
-1. Merge what you want to ship to `main`. Native changes (plugins, permissions, config, signing) need a store
+1. Merge what you want to ship to `main` (the pipeline refuses anything else). Native changes (plugins, permissions, config, signing) need a store
    release; web changes reach the app on their own when the site is deployed (ADR-014).
 2. Tag and push: `git tag mobile-v1.0.0 && git push origin mobile-v1.0.0`. Or open Actions, "Mobile release", Run
    workflow, choose the tag (or `main` with `marketing_version`), the platform and `default` track.
-3. Approve each job in the `mobile-release` environment.
+3. Approve each job in the `mobile-release` environment (and, for the one-off bootstrap, in
+   `mobile-signing-bootstrap`).
 4. Watch the run. The first run for a store is expected to need a fix; see the checklist below.
 5. Android: in the Play Console, open Test and release, Testing, Internal testing. The upload sits there as a **draft
    release**: review it and roll it out to the testers. Nothing reaches users until a person clicks.
@@ -247,13 +303,12 @@ Nothing in this pipeline has run. In particular:
   Whether the `mobile-release` environment, its rules and the secrets behave as described is unchecked.
 - **Unpinned actions.** `gradle/actions/wrapper-validation@v4` and `actions/setup-java@v4` are referenced by tag, not
   commit SHA, because the SHAs could not be looked up offline. Both lines carry a `TODO(FREEJ-77)`; a unit test keeps
-  the list of exceptions at exactly these two. Pin them like the other actions in the repository (the SHA of the
-  release tag, with the version in a comment). Whether `v4` is still the current major is also unchecked.
+  the list of exceptions at exactly these two. **No real secrets until they are pinned** (see the top of this page).
+  Whether `v4` is still the current major is also unchecked.
 - **fastlane.** The Fastfile and Appfile were written from memory of fastlane 2.x. No lane has run, and `bundle
-  install` has not been tried. There is **no `Gemfile.lock`** (it cannot be resolved offline): the first CI run
-  resolves fastlane fresh and prints a warning; commit the generated `nextjs-frontend/Gemfile.lock` afterwards (run
-  `bundle install` in `nextjs-frontend/` on a Mac or Linux machine, or take it from a run), and later runs install
-  those exact versions and fail if the file and the Gemfile disagree.
+  install` has not been tried. There is **no `Gemfile.lock`** (it cannot be resolved offline), so the `plan` job
+  fails by design until one is committed. Dependabot's `bundler` entry for `/nextjs-frontend` exists but has nothing
+  to update until the lock file does.
 - **Ruby on the runners.** Both jobs use the Ruby and Bundler that come with `ubuntu-latest` and `macos-latest`
   rather than `ruby/setup-ruby` (no pinned SHA available). A runner image without a usable Bundler fails the "Install
   fastlane" step.
@@ -262,12 +317,17 @@ Nothing in this pipeline has run. In particular:
   provides is assumed to cover compile SDK 36.
 - **Google Play.** Whether the service account has the right permission, whether the first release must be uploaded
   by hand, whether API level 36 meets the current target requirement (ADR-014), and whether Play accepts the bundle.
-- **Xcode build.** The `App` scheme: the project has no shared scheme in git, and the lane relies on Xcode generating
-  it; if `build_app` cannot find scheme `App`, commit a shared scheme. Swift Package Manager resolution on the runner,
+- **Xcode build.** The shared scheme `ios/App/App.xcodeproj/xcshareddata/xcschemes/App.xcscheme` was written by hand
+  (the `App` target's BlueprintIdentifier from `project.pbxproj`, Release for Archive; a unit test checks the
+  identifier) and has **never been opened in Xcode**. If Xcode rewrites it or `build_app` rejects it, replace it with
+  one saved from Xcode (Product, Scheme, Manage Schemes, tick Shared). Swift Package Manager resolution on the runner,
   `update_code_signing_settings` against this project file, the export options and the profile mapping are all
   untried. The runner's default Xcode may be too old for Apple's current upload requirement (`MOBILE_XCODE_VERSION`).
-- **match and App Store Connect.** The bootstrap lane, whether an API key without Admin rights can run later steps,
-  and TestFlight processing.
+- **match and App Store Connect.** The bootstrap lane, whether a non-Admin API key (App Manager) can run the release
+  lane's read-only `match` and the TestFlight upload, whether a read-only token is enough for `match` with
+  `readonly: true`, and TestFlight processing.
+- **The `plan` job's main check.** `git merge-base --is-ancestor` against `origin/main` after a full-history checkout,
+  including on a tag push, is untested on GitHub.
 - **Release guard.** Unit-tested (`src/__tests__/unit/scripts/cap-sync-release.test.ts`), including the entry point,
   but `cap sync` itself was not run in this change.
 - **Artifact paths.** The AAB (`android/app/build/outputs/bundle/release/*.aab`) and IPA
@@ -276,11 +336,25 @@ Nothing in this pipeline has run. In particular:
 What can be exercised without the owner's accounts: the unit tests, `actionlint`, and the sync guard locally
 (`CAP_SERVER_URL=https://example.com npm run cap:sync:release` fails on the plist check).
 
+## Network-only follow-ups
+
+None of these could be done offline. Do them in this order, before any real secret goes into an environment:
+
+1. **Pin `gradle/actions/wrapper-validation` and `actions/setup-java` to commit SHAs** (the SHA of the release tag,
+   with the version in a comment, like the other actions), and remove their `TODO(FREEJ-77)` lines. Then update the
+   exception list in `mobile-release.test.ts` (it should become empty).
+2. **Replace the runner's bundled Ruby with `ruby/setup-ruby`**, pinned to a SHA, with a Ruby version fastlane
+   supports, so the version is not whatever the runner image ships. Needs the action's SHA.
+3. **Create and commit `nextjs-frontend/Gemfile.lock`**: run `bundle install` in `nextjs-frontend/` on a machine with
+   Ruby (a Mac, Linux or WSL), then `bundle lock --add-checksums` where the installed Bundler supports it so the lock
+   file carries gem checksums, and commit the result. Until it exists the `plan` job refuses to run.
+4. **Add `distributionSha256Sum`** to `android/gradle/wrapper/gradle-wrapper.properties` (the section above).
+
 ## First-run checklist
 
-1. Create the environment, variables and secrets.
-2. Run once with `platform: ios`, `ios_bootstrap_signing: true`.
-3. Run with `platform: android` on a tag, and approve. Fix whatever the first run shows.
-4. Run with `platform: ios`.
-5. Commit `Gemfile.lock`, pin the two actions, add `distributionSha256Sum`.
+1. Do the network-only follow-ups above.
+2. Create the two environments, their variables and secrets, the tag ruleset and the reviewer settings.
+3. Run once with `platform: ios`, `ios_bootstrap_signing: true`, from `main`.
+4. Run with `platform: android` on a tag, and approve. Fix whatever the first run shows.
+5. Run with `platform: ios`.
 6. Update this page: change "never run" to what is now verified.

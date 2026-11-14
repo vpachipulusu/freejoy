@@ -100,7 +100,7 @@ Nothing in the web code depends on it. The only thing bundled in the app is an o
 | `nextjs-frontend/mobile-shell/` | the `webDir`: `index.html` (a placeholder so `cap sync` has something to copy) and `offline.html` (shown when a page cannot be loaded; inline CSS, light and dark, a Try again button, no network requests) |
 | `nextjs-frontend/scripts/stamp-offline-page.mjs` | the `capacitor:copy:after` hook: writes `server.url` into the copied `offline.html` of each platform |
 | `nextjs-frontend/scripts/cap-sync-release.mjs` | `npm run cap:sync:release`: `cap sync` with `CAP_RELEASE=1`, after checking that `WKAppBoundDomains` in `Info.plist` lists the host of `CAP_SERVER_URL` |
-| `.github/workflows/mobile.yml`, `nextjs-frontend/fastlane/` (`Fastfile`, `Appfile`), `nextjs-frontend/Gemfile` | the release pipeline to TestFlight and the Play internal track (FREEJ-77, outside the `CI gate`): [mobile-release.md](mobile-release.md) |
+| `.github/workflows/mobile.yml`, `nextjs-frontend/fastlane/` (`Fastfile`, `Appfile`), `nextjs-frontend/Gemfile`, `nextjs-frontend/ios/App/App.xcodeproj/xcshareddata/xcschemes/App.xcscheme` (the shared scheme, hand-written) | the release pipeline to TestFlight and the Play internal track (FREEJ-77, outside the `CI gate`): [mobile-release.md](mobile-release.md) |
 | `nextjs-frontend/android/` | the Android project (Gradle, Java 21), committed |
 | `nextjs-frontend/ios/` | the iOS project (Xcode with Swift Package Manager, no CocoaPods), committed |
 | `nextjs-frontend/package.json` | the `@capacitor/*` dependencies (major 8), `@capacitor/cli`, the `cap:*` scripts, `capacitor:copy:after` |
