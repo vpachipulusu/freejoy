@@ -1,3 +1,4 @@
+// @vitest-environment node
 /** The post-sign-in redirect helper: only a safe same-origin path gets through, everything else is /dashboard. */
 import { describe, expect, it } from 'vitest';
 import {

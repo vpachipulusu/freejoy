@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { FILTERED, scrubEvent } from '@/lib/sentry/scrub-event';
 import { expectLinear } from '@/__tests__/unit/helpers/linear-growth';

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { FILTERED, scrubEvent as scrubOrNull } from '@/lib/sentry/scrub-event';
 

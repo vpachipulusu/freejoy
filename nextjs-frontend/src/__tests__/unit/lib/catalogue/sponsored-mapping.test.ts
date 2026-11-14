@@ -1,3 +1,4 @@
+// @vitest-environment node
 /** The sponsored flag crosses the API boundary: mapped as it is sent, never guessed when it is missing. */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 

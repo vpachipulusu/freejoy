@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { disclosureBouncePath, forcesDisclosure, isExactMarker } from '@/lib/outbound/disclosure';
 

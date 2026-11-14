@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * The merchant click report as CSV: comma separated, UTF-8 with a byte-order mark, CRLF line endings, quoting
  * per RFC 4180 and no cell a spreadsheet could run as a formula.

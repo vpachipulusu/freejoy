@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { formatAdminDateTime } from '@/app/(admin)/admin/_components/format-admin-date';
 import { OFFER_FIELD_LABELS } from '@/lib/admin-catalogue/offer-labels';

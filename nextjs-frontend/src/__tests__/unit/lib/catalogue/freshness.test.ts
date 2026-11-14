@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { displayFreshness } from '@/lib/catalogue/freshness';
 import type { Freshness } from '@/lib/catalogue/types';
