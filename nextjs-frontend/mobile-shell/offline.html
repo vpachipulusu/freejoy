@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <!-- The site the Retry button reloads. The copy in the app is rewritten from server.url in
+         capacitor.config.ts by scripts/stamp-offline-page.mjs (the capacitor:copy:after hook); this value is only
+         used when the page is opened on its own. The page makes no network requests of its own. -->
+    <meta name="freejoy-server-url" content="https://freejoy.vercel.app" />
+    <title>Freejoy could not load</title>
+    <style>
+      /* Brand tokens from src/app/globals.css: ivory paper, deep navy ink, brass call to action. */
+      :root {
+        --bg: #fcfaf8;
+        --fg: #0f1729;
+        --muted: #555d6d;
+        --cta: #dbab57;
+        --cta-hover: #d69e3d;
+        --cta-fg: #0f1729;
+        --ring: #0f1729;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #080c17;
+          --fg: #ece7df;
+          --muted: #9ba4b5;
+          --cta: #d7a042;
+          --cta-hover: #ddaf5f;
+          --cta-fg: #080c17;
+          --ring: #d7a042;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        background: var(--bg);
+        color: var(--fg);
+        font-family:
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          'Helvetica Neue',
+          Arial,
+          sans-serif;
+        line-height: 1.5;
+        -webkit-text-size-adjust: 100%;
+      }
+      main {
+        display: flex;
+        min-height: 100vh;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1rem;
+        padding: max(1.5rem, env(safe-area-inset-top)) max(1.5rem, env(safe-area-inset-right))
+          max(1.5rem, env(safe-area-inset-bottom)) max(1.5rem, env(safe-area-inset-left));
+        text-align: center;
+      }
+      .brand {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      h1 {
+        margin: 0;
+        font-size: 1.75rem;
+        line-height: 1.2;
+      }
+      p {
+        max-width: 28rem;
+        margin: 0;
+        color: var(--muted);
+        font-size: 1.0625rem;
+      }
+      button {
+        min-width: 11rem;
+        min-height: 3rem;
+        padding: 0.75rem 1.5rem;
+        border: 0;
+        border-radius: 0.625rem;
+        background: var(--cta);
+        color: var(--cta-fg);
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button:hover {
+        background: var(--cta-hover);
+      }
+      button:focus-visible {
+        outline: 3px solid var(--ring);
+        outline-offset: 3px;
+      }
+      button[disabled] {
+        cursor: progress;
+        opacity: 0.75;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="brand">Freejoy</p>
+      <h1>Freejoy couldn't load this page</h1>
+      <p>Something went wrong while loading it. Please try again in a moment.</p>
+      <p id="offline-hint" hidden>
+        You appear to be offline. Check your Wi-Fi or mobile data connection, then try again.
+      </p>
+      <button type="button" id="retry">Try again</button>
+      <p id="status" role="status" aria-live="polite"></p>
+      <noscript>
+        <p>JavaScript is turned off. Close and reopen the app to try again.</p>
+      </noscript>
+    </main>
+    <script>
+      (function () {
+        var meta = document.querySelector('meta[name="freejoy-server-url"]');
+        var serverUrl = meta ? meta.getAttribute('content') : '';
+        var button = document.getElementById('retry');
+        var status = document.getElementById('status');
+        var hint = document.getElementById('offline-hint');
+
+        // This page is shown for any failed load, not only a lost connection (Android also shows it for HTTP
+        // errors such as 404, 429 and 500), so the connection hint appears only when the device says it is offline.
+        function showHint() {
+          hint.hidden = navigator.onLine !== false;
+        }
+
+        function retry() {
+          if (!serverUrl) return;
+          button.disabled = true;
+          status.textContent = 'Trying again…';
+          window.location.replace(serverUrl);
+        }
+
+        showHint();
+        button.addEventListener('click', retry);
+        window.addEventListener('offline', showHint);
+        // Come back on its own as soon as the device reports a connection.
+        window.addEventListener('online', retry);
+      })();
+    </script>
+  </body>
+</html>

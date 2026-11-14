@@ -2,6 +2,8 @@ node_modules
 .next
 out
 android
+ios
+mobile-shell
 playwright-report
 test-results
 logs

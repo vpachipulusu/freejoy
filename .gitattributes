@@ -1,4 +1,7 @@
 *.sh text eol=lf
+# The Gradle wrapper script must keep LF (it is run by sh) and its .bat twin CRLF, whatever core.autocrlf says.
+nextjs-frontend/android/gradlew text eol=lf
+*.bat text eol=crlf
 fastapi_backend/Dockerfile text eol=lf
 
 nextjs-frontend/openapi.json text eol=lf
