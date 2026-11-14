@@ -12,3 +12,8 @@ logs
 !.env.example
 .git
 *.tsbuildinfo
+fastlane
+Gemfile
+Gemfile.lock
+vendor
+.bundle

@@ -68,6 +68,16 @@ keystore.properties
 google-services.json
 GoogleService-Info.plist
 **/fastlane/*.json
+*.ipa
+*.aab
+*.dSYM.zip
+# fastlane and Bundler output (mobile release, FREEJ-77). Gemfile.lock is committed once it exists.
+nextjs-frontend/.bundle/
+nextjs-frontend/vendor/bundle/
+nextjs-frontend/fastlane/report.xml
+nextjs-frontend/fastlane/Preview.html
+nextjs-frontend/fastlane/README.md
+nextjs-frontend/fastlane/test_output/
 
 # Capacitor (nextjs-frontend/android and ios are committed; only generated and secret parts are ignored)
 nextjs-frontend/capacitor.config.json

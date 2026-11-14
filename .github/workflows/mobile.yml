@@ -1,0 +1,421 @@
+# Mobile release pipeline (FREEJ-77, ADR-014 section 6, docs/developer/mobile-release.md).
+#
+# Builds the Capacitor shell (nextjs-frontend/android and ios) and uploads it to the stores' test channels:
+#   Android -> Google Play internal track (a draft release)       fastlane android internal
+#   iOS     -> TestFlight                                         fastlane ios beta
+#
+# This workflow is OUTSIDE the "CI gate". It has no pull_request or push-to-branch trigger and ci.yml neither calls
+# nor lists it, so it can never block a merge. It runs only when someone starts it ("Run workflow") or pushes a tag
+# `mobile-vX.Y.Z`; the tag's X.Y.Z becomes the marketing version of both apps.
+#
+# Everything signing-related lives in the GitHub Environment "mobile-release" (Settings > Environments), not in
+# repository secrets: secrets are released only to a job that targets the environment, the environment's required
+# reviewers must approve each job, and its deployment-branch/tag rule decides which refs may start one. Suggested
+# rule: "Selected branches and tags" with `main` and `mobile-v*`. Names only are listed here; the owner creates the
+# values (docs/developer/mobile-release.md):
+#   - variables  MOBILE_SERVER_URL (https origin of the live site), ANDROID_KEY_ALIAS, APPLE_TEAM_ID,
+#                MOBILE_XCODE_VERSION (optional)
+#   - secrets    ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_PASSWORD,
+#                PLAY_SERVICE_ACCOUNT_JSON_BASE64,
+#                ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8_BASE64,
+#                MATCH_GIT_URL, MATCH_PASSWORD, MATCH_GIT_BASIC_AUTHORIZATION (the last only for a private HTTPS repo)
+#
+# Secrets are passed only to the steps that need them (never to `npm ci`), are never echoed, and the decoded Android
+# keystore and Play key go to $RUNNER_TEMP, never the workspace, and are deleted at the end of the job.
+#
+# Release jobs do not use caches: a cache restored into a job that holds signing material is an input the release
+# does not control. The price is a slower build.
+#
+# This file has never run. It was written without network access to GitHub, fastlane, Gradle or the stores; see
+# "What has not been verified" in docs/developer/mobile-release.md.
+name: Mobile release
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Which app to build
+        type: choice
+        options: [android, ios, both]
+        default: both
+        required: true
+      track:
+        description: Destination. default = Play internal track for Android and TestFlight for iOS; internal needs platform android, testflight needs platform ios
+        type: choice
+        options: [default, internal, testflight]
+        default: default
+        required: true
+      marketing_version:
+        description: Version such as 1.2.3. Leave blank to use the mobile-v* tag this run was started on
+        type: string
+        required: false
+      build_number:
+        description: versionCode and build number. Leave blank to use the run number (it must rise with every upload)
+        type: string
+        required: false
+      ios_bootstrap_signing:
+        description: One-off, platform ios only. Create or renew the App Store certificate and profile in the match repository instead of building
+        type: boolean
+        default: false
+  push:
+    tags: ['mobile-v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-release-${{ github.ref }}
+  # A store upload must not be cut off half way.
+  cancel-in-progress: false
+
+env:
+  # fastlane: no telemetry, no update check, no README rewrite in the checkout.
+  FASTLANE_OPT_OUT_USAGE: '1'
+  FASTLANE_SKIP_UPDATE_CHECK: '1'
+  FASTLANE_SKIP_DOCS: '1'
+  FASTLANE_HIDE_CHANGELOG: '1'
+
+jobs:
+  plan:
+    name: Plan release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      android: ${{ steps.plan.outputs.android }}
+      ios: ${{ steps.plan.outputs.ios }}
+      bootstrap: ${{ steps.plan.outputs.bootstrap }}
+      version: ${{ steps.plan.outputs.version }}
+      build_number: ${{ steps.plan.outputs.build_number }}
+    steps:
+      - id: plan
+        name: Validate the inputs and work out what to build
+        # Inputs and the tag name go through the environment, never into the script text.
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          RUN_NUMBER: ${{ github.run_number }}
+          INPUT_PLATFORM: ${{ inputs.platform }}
+          INPUT_TRACK: ${{ inputs.track }}
+          INPUT_VERSION: ${{ inputs.marketing_version }}
+          INPUT_BUILD: ${{ inputs.build_number }}
+          INPUT_BOOTSTRAP: ${{ inputs.ios_bootstrap_signing }}
+        run: |
+          set -euo pipefail
+          fail() { echo "::error title=Mobile release::$1"; exit 1; }
+
+          # A tag push has no inputs: both apps, default destinations.
+          platform="${INPUT_PLATFORM:-both}"
+          track="${INPUT_TRACK:-default}"
+          bootstrap="${INPUT_BOOTSTRAP:-false}"
+
+          case "$platform" in android|ios|both) ;; *) fail "platform must be android, ios or both" ;; esac
+          case "$track" in
+            default) ;;
+            internal)
+              if [ "$platform" != android ]; then fail "track internal is the Google Play internal track: choose platform android"; fi ;;
+            testflight)
+              if [ "$platform" != ios ]; then fail "track testflight is TestFlight: choose platform ios"; fi ;;
+            *) fail "track must be default, internal or testflight" ;;
+          esac
+
+          run_android=false
+          run_ios=false
+          if [ "$platform" != ios ]; then run_android=true; fi
+          if [ "$platform" != android ]; then run_ios=true; fi
+
+          if [ "$bootstrap" = true ]; then
+            if [ "$platform" != ios ]; then fail "ios_bootstrap_signing needs platform ios"; fi
+            if [ "$track" = internal ]; then fail "ios_bootstrap_signing does not upload anything"; fi
+          fi
+
+          # Marketing version: the input if given, else the mobile-v* tag the run was started on.
+          version="${INPUT_VERSION:-}"
+          if [ -z "$version" ] && [ "$REF_TYPE" = tag ]; then
+            case "$REF_NAME" in mobile-v*) version="${REF_NAME#mobile-v}" ;; esac
+          fi
+          if [ "$bootstrap" != true ]; then
+            if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              fail "The version must be three numbers such as 1.2.3. Start the run on a tag named mobile-v1.2.3, or fill in marketing_version"
+            fi
+          fi
+
+          # Build number: strictly increasing per upload. The run number does that; Google Play caps versionCode at 2100000000.
+          build_number="${INPUT_BUILD:-$RUN_NUMBER}"
+          if ! [[ "$build_number" =~ ^[1-9][0-9]{0,9}$ ]] || [ "$build_number" -gt 2100000000 ]; then
+            fail "build_number must be a whole number from 1 to 2100000000"
+          fi
+
+          {
+            echo "android=$run_android"
+            echo "ios=$run_ios"
+            echo "bootstrap=$bootstrap"
+            echo "version=$version"
+            echo "build_number=$build_number"
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo "### Mobile release plan"
+            echo "- Android: $run_android"
+            echo "- iOS: $run_ios (bootstrap signing only: $bootstrap)"
+            echo "- Version: ${version:-n/a} (build $build_number)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  android:
+    name: Android to Play internal track
+    needs: plan
+    if: needs.plan.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: mobile-release
+    defaults:
+      run:
+        working-directory: nextjs-frontend
+    env:
+      MOBILE_VERSION_NAME: ${{ needs.plan.outputs.version }}
+      MOBILE_BUILD_NUMBER: ${{ needs.plan.outputs.build_number }}
+    steps:
+      # First, so a missing value fails in seconds. Only emptiness is tested; no value is printed.
+      - name: Require the environment's secrets and variables
+        env:
+          MOBILE_SERVER_URL: ${{ vars.MOBILE_SERVER_URL }}
+          ANDROID_KEY_ALIAS: ${{ vars.ANDROID_KEY_ALIAS }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          PLAY_SERVICE_ACCOUNT_JSON_BASE64: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON_BASE64 }}
+        run: |
+          missing=""
+          for name in MOBILE_SERVER_URL ANDROID_KEY_ALIAS ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD \
+                      ANDROID_KEY_PASSWORD PLAY_SERVICE_ACCOUNT_JSON_BASE64; do
+            if [ -z "${!name}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error title=Missing configuration::Empty in the mobile-release environment:$missing. See docs/developer/mobile-release.md."
+            exit 1
+          fi
+          case "$MOBILE_SERVER_URL" in
+            https://*) ;;
+            *) echo "::error title=Bad variable::MOBILE_SERVER_URL must be the site's https origin, for example https://www.example.com"; exit 1 ;;
+          esac
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Refuses a gradle-wrapper.jar that is not an official Gradle release, before gradlew runs it.
+      # TODO(FREEJ-77): pinned by tag because the commit SHA could not be looked up offline. Pin it to a SHA like the
+      # other actions (Dependabot's github-actions ecosystem then keeps it current).
+      - name: Validate the Gradle wrapper
+        uses: gradle/actions/wrapper-validation@v4
+
+      # TODO(FREEJ-77): pinned by tag for the same reason; pin to a SHA.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      # Refuses the development URL, a *.vercel.app host and a host missing from WKAppBoundDomains, then syncs the
+      # web assets and the server URL into android/.
+      - name: Sync Capacitor (release mode)
+        env:
+          CAP_SERVER_URL: ${{ vars.MOBILE_SERVER_URL }}
+        run: npm run cap:sync:release -- android
+
+      - name: Install fastlane
+        run: |
+          ruby --version
+          bundle --version
+          bundle config set --local path vendor/bundle
+          if [ -f Gemfile.lock ]; then
+            bundle config set --local frozen true
+          else
+            echo "::warning title=No Gemfile.lock::fastlane was resolved fresh. Commit the generated nextjs-frontend/Gemfile.lock so releases use the versions that were tried."
+          fi
+          bundle install --jobs 4 --retry 3
+
+      - name: Decode the upload keystore and the Play key into the runner temp folder
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PLAY_SERVICE_ACCOUNT_JSON_BASE64: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON_BASE64 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          keystore="$RUNNER_TEMP/upload-keystore.jks"
+          play_key="$RUNNER_TEMP/play-service-account.json"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON_BASE64" | base64 --decode > "$play_key"
+
+          # The decoded key is a new value that GitHub does not know is secret: mask what must never reach a log.
+          if ! jq -e '.type == "service_account" and (.private_key | length > 0)' "$play_key" > /dev/null; then
+            echo "::error title=Bad secret::PLAY_SERVICE_ACCOUNT_JSON_BASE64 is not the base64 of a service account key file."
+            exit 1
+          fi
+          jq -r '.private_key_id, .private_key' "$play_key" | while IFS= read -r line; do
+            if [ -n "$line" ] && [[ "$line" != -----* ]]; then echo "::add-mask::$line"; fi
+          done
+
+          # Paths only (no secret in them) go to the later steps.
+          {
+            echo "ANDROID_KEYSTORE_PATH=$keystore"
+            echo "SUPPLY_JSON_KEY=$play_key"
+          } >> "$GITHUB_ENV"
+
+      - name: Build the signed bundle and upload it to the Play internal track (draft)
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ vars.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: bundle exec fastlane android internal
+
+      - name: Keep the bundle for a week
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: freejoy-android-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.build_number }}
+          path: nextjs-frontend/android/app/build/outputs/bundle/release/*.aab
+          retention-days: 7
+          if-no-files-found: warn
+
+      - name: Delete the keystore and the Play key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload-keystore.jks" "$RUNNER_TEMP/play-service-account.json"
+
+  ios:
+    name: iOS to TestFlight
+    needs: plan
+    if: needs.plan.outputs.ios == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 60
+    environment: mobile-release
+    defaults:
+      run:
+        working-directory: nextjs-frontend
+    env:
+      MOBILE_VERSION_NAME: ${{ needs.plan.outputs.version }}
+      MOBILE_BUILD_NUMBER: ${{ needs.plan.outputs.build_number }}
+    steps:
+      - name: Require the environment's secrets and variables
+        env:
+          MOBILE_SERVER_URL: ${{ vars.MOBILE_SERVER_URL }}
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          MATCH_GIT_URL: ${{ secrets.MATCH_GIT_URL }}
+          MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
+        run: |
+          missing=""
+          for name in MOBILE_SERVER_URL APPLE_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8_BASE64 MATCH_GIT_URL MATCH_PASSWORD; do
+            if [ -z "${!name}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error title=Missing configuration::Empty in the mobile-release environment:$missing. See docs/developer/mobile-release.md."
+            exit 1
+          fi
+          case "$MOBILE_SERVER_URL" in
+            https://*) ;;
+            *) echo "::error title=Bad variable::MOBILE_SERVER_URL must be the site's https origin, for example https://www.example.com"; exit 1 ;;
+          esac
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Apple only accepts uploads built with a recent Xcode. Set the repository or environment variable
+      # MOBILE_XCODE_VERSION (for example 26.1) to pick one of the versions installed on the runner image;
+      # otherwise the image's default is used.
+      - name: Select Xcode
+        if: ${{ vars.MOBILE_XCODE_VERSION != '' }}
+        env:
+          XCODE_VERSION: ${{ vars.MOBILE_XCODE_VERSION }}
+        run: |
+          if ! [[ "$XCODE_VERSION" =~ ^[0-9]+(\.[0-9]+){0,2}$ ]]; then
+            echo "::error title=Bad variable::MOBILE_XCODE_VERSION must look like 26 or 26.1"
+            exit 1
+          fi
+          sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+
+      - name: Show the toolchain
+        run: |
+          xcodebuild -version
+          ruby --version
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Sync Capacitor (release mode)
+        env:
+          CAP_SERVER_URL: ${{ vars.MOBILE_SERVER_URL }}
+        run: npm run cap:sync:release -- ios
+
+      - name: Install fastlane
+        run: |
+          bundle --version
+          bundle config set --local path vendor/bundle
+          if [ -f Gemfile.lock ]; then
+            bundle config set --local frozen true
+          else
+            echo "::warning title=No Gemfile.lock::fastlane was resolved fresh. Commit the generated nextjs-frontend/Gemfile.lock so releases use the versions that were tried."
+          fi
+          bundle install --jobs 4 --retry 3
+
+      # The App Store Connect key reaches fastlane as base64 text in the environment, so no key file is written. Its
+      # decoded lines are new values that GitHub does not know are secret: mask them in case a tool prints one.
+      - name: Check and mask the App Store Connect key
+        env:
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+        run: |
+          set -euo pipefail
+          key="$(printf '%s' "$ASC_KEY_P8_BASE64" | openssl base64 -d -A)"
+          if ! printf '%s' "$key" | grep -q 'PRIVATE KEY'; then
+            echo "::error title=Bad secret::ASC_KEY_P8_BASE64 is not the base64 of an App Store Connect .p8 key file."
+            exit 1
+          fi
+          printf '%s\n' "$key" | while IFS= read -r line; do
+            if [ -n "$line" ] && [[ "$line" != -----* ]]; then echo "::add-mask::$line"; fi
+          done
+
+      - name: One-off signing bootstrap (match certificate and profile)
+        if: needs.plan.outputs.bootstrap == 'true'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          MATCH_GIT_URL: ${{ secrets.MATCH_GIT_URL }}
+          MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
+          MATCH_GIT_BASIC_AUTHORIZATION: ${{ secrets.MATCH_GIT_BASIC_AUTHORIZATION }}
+        run: bundle exec fastlane ios bootstrap_signing
+
+      - name: Build the signed IPA and upload it to TestFlight
+        if: needs.plan.outputs.bootstrap != 'true'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          MATCH_GIT_URL: ${{ secrets.MATCH_GIT_URL }}
+          MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
+          MATCH_GIT_BASIC_AUTHORIZATION: ${{ secrets.MATCH_GIT_BASIC_AUTHORIZATION }}
+        run: bundle exec fastlane ios beta
+
+      # No signing file is written to disk in this job: the key is an environment variable, and the certificate sits
+      # in a temporary keychain (fastlane setup_ci) that disappears with the runner. So there is nothing to delete.
+      - name: Keep the IPA for a week
+        if: ${{ !cancelled() && needs.plan.outputs.bootstrap != 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: freejoy-ios-${{ needs.plan.outputs.version }}-${{ needs.plan.outputs.build_number }}
+          path: nextjs-frontend/build/mobile/ios/*.ipa
+          retention-days: 7
+          if-no-files-found: warn

@@ -10,6 +10,7 @@ Start here, then follow the links. Root-level overview: [`../../README.md`](../.
 | [getting-started.md](getting-started.md) | Prerequisites, env variables, running both apps, Docker Compose |
 | [workflow.md](workflow.md) | Branches, commits, PRs, CI gate, pre-commit, the OpenAPI client, migrations |
 | [modules.md](modules.md) | The optional Stripe Billing and Capacitor modules: files, env, touch points, removal |
+| [mobile-release.md](mobile-release.md) | The mobile release pipeline (FREEJ-77): `mobile.yml` and fastlane to TestFlight and the Play internal track, every secret and variable, store-side setup, signing choice, how to run a release, what is not yet verified |
 | [template-sync.md](template-sync.md) | Keeping a project in step with this template (and feeding fixes back) |
 | [testing.md](testing.md) | Unit, integration and e2e tests in both apps; coverage rules |
 | [local-e2e.md](local-e2e.md) | Running Playwright locally against a production build and a real backend |

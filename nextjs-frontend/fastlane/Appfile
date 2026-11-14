@@ -1,0 +1,9 @@
+# App identity for fastlane (FREEJ-77). The id must equal APP_ID in capacitor.config.ts, the applicationId in
+# android/app/build.gradle and PRODUCT_BUNDLE_IDENTIFIER in the Xcode project; a unit test compares this file with
+# capacitor.config.ts. There is no team id here: Apple's team id is the APPLE_TEAM_ID environment variable (a
+# repository variable in CI, not a secret), and the Play service account key is passed in by the lane
+# (SUPPLY_JSON_KEY), so nothing account-specific is committed.
+app_identifier("uk.co.freejoy.app")
+package_name("uk.co.freejoy.app")
+
+team_id(ENV["APPLE_TEAM_ID"]) unless ENV["APPLE_TEAM_ID"].to_s.empty?
