@@ -17,9 +17,10 @@ Write a new ADR when you change a decision below, instead of editing the old one
 | [011](0011-single-vercel-project-with-services.md) | One Vercel project with services | Accepted |
 | [012](0012-email-provider.md) | Email provider for alerts (Brevo) | Proposed |
 | [013](0013-partner-api.md) | Partner API inside the backend | Proposed |
+| [014](0014-mobile-shell.md) | Mobile app for the App Store and Google Play (Capacitor shell) | Proposed |
 
 Numbers 002, 005, 009 and 010 belonged to the product this template was extracted from and are not part of
-the template. Records 012 and 013 are Freejoy's own; start new ones at 014.
+the template. Records 012, 013 and 014 are Freejoy's own; start new ones at 015.
 
 ## Statuses
 
