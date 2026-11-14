@@ -96,23 +96,32 @@ Nothing in the web code depends on it. The only thing bundled in the app is an o
 
 | Where | What |
 | --- | --- |
-| `nextjs-frontend/capacitor.config.ts` | the config: reads `APP_ID`, `APP_NAME`, `CAP_SERVER_URL`; sets `webDir`, `server.url`, `server.errorPath`, `server.allowNavigation`, `appendUserAgent: FreejoyApp`, and plugin colours from the brand tokens in `src/app/globals.css` |
-| `nextjs-frontend/mobile-shell/` | the `webDir`: `index.html` (a placeholder so `cap sync` has something to copy) and `offline.html` (shown when the site cannot be reached; inline CSS, light and dark, a Try again button, no network requests) |
+| `nextjs-frontend/capacitor.config.ts` | the config: reads `CAP_SERVER_URL`, `CAP_RELEASE` and the keystore variables; sets `webDir`, `server.url`, `server.errorPath`, `server.allowNavigation`, `appendUserAgent: FreejoyApp`, `ios.limitsNavigationsToAppBoundDomains` and the plugin settings (colours from the brand tokens in `src/app/globals.css`) |
+| `nextjs-frontend/mobile-shell/` | the `webDir`: `index.html` (a placeholder so `cap sync` has something to copy) and `offline.html` (shown when a page cannot be loaded; inline CSS, light and dark, a Try again button, no network requests) |
+| `nextjs-frontend/scripts/stamp-offline-page.mjs` | the `capacitor:copy:after` hook: writes `server.url` into the copied `offline.html` of each platform |
+| `nextjs-frontend/scripts/cap-sync-release.mjs` | `npm run cap:sync:release`: `cap sync` with `CAP_RELEASE=1` |
 | `nextjs-frontend/android/` | the Android project (Gradle, Java 21), committed |
 | `nextjs-frontend/ios/` | the iOS project (Xcode with Swift Package Manager, no CocoaPods), committed |
-| `nextjs-frontend/package.json` | the `@capacitor/*` dependencies (major 8), `@capacitor/cli`, the `cap:*` scripts |
+| `nextjs-frontend/package.json` | the `@capacitor/*` dependencies (major 8), `@capacitor/cli`, the `cap:*` scripts, `capacitor:copy:after` |
 | `nextjs-frontend/.env.example` | the "Capacitor mobile module" block |
-| `nextjs-frontend/src/__tests__/unit/config/capacitor-config.test.ts` | the config test |
-| root `.gitignore`, `nextjs-frontend/.prettierignore`, `.dockerignore`, `eslint.config.mjs`, `tsconfig.json`, `vitest.config.ts` | keep generated native output out of git, formatting, lint, typecheck and tests |
+| `nextjs-frontend/src/__tests__/unit/config/capacitor-config.test.ts`, `src/__tests__/unit/scripts/stamp-offline-page.test.ts` | the config, native-project and hook tests |
+| root `.gitignore`, `.gitattributes`, `nextjs-frontend/.prettierignore`, `.dockerignore`, `eslint.config.mjs`, `tsconfig.json`, `vitest.config.ts` | keep generated native output and signing material out of git; line endings of the Gradle wrapper; skip the native folders in formatting, lint, typecheck and tests |
 
 ### What is committed and what is not
 
 The native projects are committed so that plugin, permission and signing changes are reviewed. The parts that
 `cap sync` generates are ignored: Android `build/`, `.gradle/`, `local.properties`, keystores, `app/release/`,
-`.cxx`, `capacitor-cordova-android-plugins`, `app/src/main/assets/public`, `capacitor.config.json` and
-`capacitor.plugins.json`; iOS `Pods/`, `DerivedData`, `xcuserdata`, `App/App/public` and
-`App/App/capacitor.config.json`. Never commit a keystore, `local.properties` or a password. ESLint, Prettier,
-TypeScript and Vitest skip `android/`, `ios/` and `mobile-shell/`.
+`.cxx`, `capacitor-cordova-android-plugins`, `app/src/main/assets/public`, `capacitor.config.json`,
+`capacitor.plugins.json` and `res/xml/config.xml`; iOS `Pods/`, `DerivedData`, `xcuserdata`, `App/App/public`,
+`App/App/capacitor.config.json`, `App/App/config.xml` and `capacitor-cordova-ios-plugins`. Signing material is
+ignored everywhere in the repository: `*.keystore`, `*.jks`, `*.p12`, `*.p8`, `*.mobileprovision`,
+`keystore.properties`, `google-services.json`, `GoogleService-Info.plist` and `fastlane/*.json`. Never commit one,
+or a password. ESLint, Prettier, TypeScript and Vitest skip `android/`, `ios/` and `mobile-shell/`.
+
+The bundle ID `uk.co.freejoy.app` and the app name are written into the committed native projects
+(`android/app/build.gradle`, `strings.xml`, the Xcode project, `Info.plist`), so they are fixed in
+`capacitor.config.ts` and cannot be overridden from the environment. To rename the app, change the config and the
+native projects together.
 
 ### Platform versions (Capacitor 8.6)
 
@@ -120,38 +129,71 @@ Android: `minSdkVersion` 24, `compileSdkVersion` 36, `targetSdkVersion` 36 (`and
 Gradle Plugin 8.13, Gradle 8.14, Java 21. iOS: deployment target 15.0. The CLI needs Node 22 or newer. Whether
 API 36 meets Google Play's current target requirement is an open item in ADR-014 (verify before release).
 
+The icons and the splash artwork are still Capacitor's stock ones (FREEJ-76). On Android the launch splash comes
+from `Theme.SplashScreen` in `styles.xml`, not from the `SplashScreen` plugin settings, which only control how
+long it stays.
+
+### Environment variables
+
+`capacitor.config.ts` reads `CAP_SERVER_URL`, `CAP_RELEASE`, `ANDROID_KEYSTORE_PATH` and `ANDROID_KEYSTORE_ALIAS`
+from the process environment. **The Capacitor CLI does not load `.env` or `.env.local`**, so a value written there
+has no effect: export it in the shell that runs `cap sync` (`export CAP_SERVER_URL=...` in a POSIX shell,
+`$env:CAP_SERVER_URL = '...'` in PowerShell), or use `npm run cap:sync:release`, which sets `CAP_RELEASE` for you.
+
 ### Everyday work
 
 From `nextjs-frontend/`:
 
-- `npm run cap:sync` copies `mobile-shell/` and `capacitor.config.ts` into both projects and updates the plugin
-  lists. Run it after changing the config, `mobile-shell/` or a `@capacitor/*` package, and commit the changes
-  under `android/` and `ios/` (not the ignored files).
+- `npm run cap:sync` copies `mobile-shell/` and `capacitor.config.ts` into both projects, updates the plugin lists
+  and stamps the server URL into each copied `offline.html`. Run it after changing the config, `mobile-shell/` or a
+  `@capacitor/*` package, and commit the changes under `android/` and `ios/` (not the ignored files).
 - `npm run cap:open:android` opens the project in Android Studio; `npm run cap:run:android` builds and runs it on a
   device or emulator. The Android SDK must be installed; Android Studio brings its own JDK.
 - `npm run cap:open:ios` and `cap:run:ios` need a Mac with Xcode.
 - No web build is needed: the app loads the deployed site, so a web change reaches the app when it is deployed.
   Native changes (plugins, permissions, config, signing) need a new store build.
 
-### Changing the server URL
+### Server URL and release builds
 
-The default is `https://freejoy.vercel.app`, for development builds only. Before store release the owner's custom
-domain replaces it (ADR-014 section 7). To change it:
+The default `server.url` is `https://freejoy.vercel.app`, for development builds only. **A custom domain is
+required before any store build** (ADR-014 section 7). Store builds use `npm run cap:sync:release` with
+`CAP_SERVER_URL` exported: with `CAP_RELEASE=1` the config throws unless `CAP_SERVER_URL` is set explicitly and is
+not a `*.vercel.app` host. In every mode the URL must be https with no path, query or credentials, and it is used
+without a trailing slash (a slash breaks Android's origin rules).
 
-1. Set `CAP_SERVER_URL` (https, no path) when running `cap sync`, or change `DEFAULT_SERVER_URL` in
-   `capacitor.config.ts` for a permanent change. A non-https URL, or one with a path, query or credentials, makes
-   the config throw.
-2. Change the `freejoy-server-url` meta tag in `mobile-shell/offline.html` to the same URL. The offline page is
-   bundled, so it cannot read the config; the config test fails if the tag and the default differ.
-3. Update the default in the config test, run `cap sync` and commit the changed native files.
+The offline page's Try again button needs the same URL. `scripts/stamp-offline-page.mjs` runs as the
+`capacitor:copy:after` hook (the CLI runs it after every copy and sync, once per platform) and writes
+`server.url` into the copied `offline.html`, so nothing is kept in step by hand. The committed
+`mobile-shell/offline.html` keeps a valid https fallback and is not modified. A hook failure fails the sync.
 
-`server.allowNavigation` is derived from the same URL (host only); every other origin opens outside the WebView.
+`server.allowNavigation` is derived from the same URL (host only). Every other origin opens outside the WebView on
+Android. On iOS, `ios.limitsNavigationsToAppBoundDomains` is on and `WKAppBoundDomains` in
+`ios/App/App/Info.plist` lists the server host and `localhost` (the bundled offline page). Capacitor iOS treats any
+URL that merely starts with the `server.url` string as in-app, so without that list
+`https://freejoy.vercel.app.evil.example` would load inside the app with the bridge. The plist is not generated:
+**when the server host changes, edit `WKAppBoundDomains` too**; a unit test fails if its first entry differs from
+the default host in the config.
+
+### Behaviour that differs between the platforms
+
+- **Error page.** Capacitor Android loads `errorPath` for any main-frame failure, including HTTP errors (404, 429,
+  500). Capacitor iOS loads it only when the page cannot be loaded at all. `offline.html` therefore says "Freejoy
+  couldn't load this page" and shows its "check your connection" hint only when `navigator.onLine` is `false`.
+  It makes no claims about saved offers (that arrives with FREEJ-72).
+- **Backup.** `android:allowBackup` is `false` and `usesCleartextTraffic` is `false`, so the WebView cookie store
+  (the session cookie) is not copied into a device backup.
+- **FileProvider.** The template exposed all of external storage; `res/xml/file_paths.xml` now lists only
+  `Pictures/` under the app's external files folder and the cache, which is what Capacitor core uses for camera
+  capture from file inputs. If no feature needs that, the provider can be removed.
+- **Template tests.** The generated `ExampleUnitTest` and `ExampleInstrumentedTest` were removed.
 
 ### Signing
 
-`ANDROID_KEYSTORE_PATH` and `ANDROID_KEYSTORE_ALIAS` are read from the environment. Keystore passwords are not in
-the config; pass them to `cap build android` or keep them in CI secrets (ADR-014 section 6). With Play App Signing
-the repository only ever sees an upload key.
+`ANDROID_KEYSTORE_PATH` and `ANDROID_KEYSTORE_ALIAS` are read from the environment (not from `.env` files).
+Keystore passwords are not in the config; pass them to `cap build android` or keep them in CI secrets
+(ADR-014 section 6). With Play App Signing the repository only ever sees an upload key. The Gradle wrapper
+properties carry no `distributionSha256Sum` yet; adding the official checksum belongs to FREEJ-77, which sets up
+the release pipeline.
 
 ### What cannot be done on Windows
 
@@ -165,6 +207,7 @@ the repository only ever sees an upload key.
 
 ### Removing it
 
-Delete `capacitor.config.ts`, `mobile-shell/`, `android/` and `ios/`; `npm uninstall` the `@capacitor/*` packages;
-remove the `cap:*` scripts, the env block, the Capacitor block in the root `.gitignore`, and the `android`, `ios`
+Delete `capacitor.config.ts`, `mobile-shell/`, `android/`, `ios/` and the two scripts above; `npm uninstall` the
+`@capacitor/*` packages; remove the `cap:*` and `capacitor:copy:after` scripts, the env block, the Capacitor and
+signing blocks in the root `.gitignore`, the Gradle and `.bat` lines in `.gitattributes`, and the `android`, `ios`
 and `mobile-shell` entries in the lint, Prettier, TypeScript, Vitest and Docker configs.

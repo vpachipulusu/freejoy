@@ -187,7 +187,7 @@ Each item is from memory and may have changed by late 2026:
 
 | Story | Scope |
 | --- | --- |
-| FREEJ-71 | Shell and Capacitor upgrade: config, offline page, generate and commit `ios/` and `android/`. Done with Capacitor 8.6 (Android target and compile SDK 36, minimum SDK 24, iOS 15.0), bundle ID `uk.co.freejoy.app`; `server.url` defaults to `https://freejoy.vercel.app` until the custom domain exists (section 7). Nothing built yet: see `docs/developer/modules.md` |
+| FREEJ-71 | Shell and Capacitor upgrade: config, offline page, generate and commit `ios/` and `android/`. Done with Capacitor 8.6 (Android target and compile SDK 36, minimum SDK 24, iOS 15.0), bundle ID `uk.co.freejoy.app`; `server.url` defaults to `https://freejoy.vercel.app` until the custom domain exists (section 7). Nothing built yet. Platform difference found in review: Capacitor Android shows the offline page for any main-frame HTTP error (404, 429, 500), iOS only for load failures, so the page is worded neutrally; iOS needs `WKAppBoundDomains` because it treats any URL starting with `server.url` as in-app. Store builds must use `npm run cap:sync:release` with the custom domain. Details: `docs/developer/modules.md` |
 | FREEJ-72 | Native bridge: browser, share, preferences-backed saved store |
 | FREEJ-73 | Shell auth and billing gating: hide OAuth, Pricing and Billing in the shell |
 | FREEJ-74 | Deep links: Universal Links and App Links, `.well-known` files |

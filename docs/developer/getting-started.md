@@ -135,7 +135,7 @@ npm run dev                      # http://localhost:3000
 | Monitoring | `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN` | Optional. |
 | Ports | `PORT`, `E2E_PORT`, `BACKEND_PORT` | Optional, for parallel checkouts (below). |
 | Stripe Billing module | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, `STRIPE_PRICE_ID_*` | See [modules.md](modules.md). |
-| Capacitor module | `APP_ID`, `APP_NAME` | See [modules.md](modules.md). |
+| Capacitor module | `CAP_SERVER_URL`, `CAP_RELEASE`, `ANDROID_KEYSTORE_*` | Exported in the shell, not read from `.env` files. See [modules.md](modules.md). |
 
 The frontend has no database and no server secrets other than the Firebase Admin credentials and the internal
 key: sessions, ID tokens, password changes and plan prices all go through the backend. Stripe return URLs are

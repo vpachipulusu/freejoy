@@ -33,15 +33,14 @@
     "typecheck": "tsc --noEmit",
     "generate:client": "openapi-ts",
     "check:client": "node scripts/check-openapi-client.mjs",
-    "cap:init": "npx cap init",
     "cap:sync": "npx cap sync",
-    "cap:add:ios": "npx cap add ios",
-    "cap:add:android": "npx cap add android",
+    "cap:sync:release": "node scripts/cap-sync-release.mjs",
     "cap:open:ios": "npx cap open ios",
     "cap:open:android": "npx cap open android",
     "cap:run:ios": "npx cap run ios",
     "cap:run:android": "npx cap run android",
-    "cap:update": "npx cap update"
+    "cap:update": "npx cap update",
+    "capacitor:copy:after": "node scripts/stamp-offline-page.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.2",

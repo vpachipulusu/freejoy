@@ -58,6 +58,17 @@ logs/
 # TypeScript
 *.tsbuildinfo
 
+# Signing material and service keys: never committed, wherever they sit (mobile release, ADR-014 section 6)
+*.keystore
+*.jks
+*.p12
+*.p8
+*.mobileprovision
+keystore.properties
+google-services.json
+GoogleService-Info.plist
+**/fastlane/*.json
+
 # Capacitor (nextjs-frontend/android and ios are committed; only generated and secret parts are ignored)
 nextjs-frontend/capacitor.config.json
 # Android
