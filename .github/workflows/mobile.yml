@@ -246,7 +246,7 @@ jobs:
       # TODO(FREEJ-77): pinned by tag because the commit SHA could not be looked up offline. Pin it to a SHA like the
       # other actions (Dependabot's github-actions ecosystem then keeps it current). No real secrets before that.
       - name: Validate the Gradle wrapper
-        uses: gradle/actions/wrapper-validation@v4
+        uses: gradle/actions/wrapper-validation@v6
 
       # TODO(FREEJ-77): pinned by tag for the same reason; pin to a SHA.
       - uses: actions/setup-java@v4
