@@ -10,8 +10,9 @@ vi.mock('@/app/(admin)/admin/_lib/require-admin-page', () => ({
   requireAdminPage: vi.fn().mockResolvedValue(undefined),
 }));
 vi.mock('@/lib/api/admin-products', async () => {
-  const actual =
-    await vi.importActual<typeof import('@/lib/api/admin-products')>('@/lib/api/admin-products');
+  const actual = await vi.importActual<typeof import('@/lib/api/admin-products')>(
+    '@/lib/api/admin-products'
+  );
   return { ...actual, fetchAdminProducts: mocks.fetchAdminProducts };
 });
 vi.mock('@/app/actions/admin/product-actions', () => ({

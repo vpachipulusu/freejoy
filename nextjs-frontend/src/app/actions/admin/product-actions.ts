@@ -22,9 +22,7 @@ const editSchema = transitionSchema.extend({
   brand: z.string().max(500).nullable(),
 });
 
-export type ProductActionResult =
-  | { success: true; data: null }
-  | { success: false; error: string };
+export type ProductActionResult = { success: true; data: null } | { success: false; error: string };
 
 function failure(
   result: Parameters<typeof catalogueErrorMessage>[0],

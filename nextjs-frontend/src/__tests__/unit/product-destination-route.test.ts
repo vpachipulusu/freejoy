@@ -29,9 +29,7 @@ describe('GET /go/products/[productId]', () => {
     });
 
     expect(response.status).toBe(302);
-    expect(response.headers.get('location')).toBe(
-      'https://www.awin1.com/cread.php?awinmid=123'
-    );
+    expect(response.headers.get('location')).toBe('https://www.awin1.com/cread.php?awinmid=123');
     expect(response.headers.get('cache-control')).toBe('no-store');
     expect(response.headers.get('referrer-policy')).toBe('no-referrer');
   });

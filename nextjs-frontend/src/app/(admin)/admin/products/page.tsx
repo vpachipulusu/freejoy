@@ -30,11 +30,7 @@ function productsHref(page: number, query?: string): string {
   return search ? `/admin/products?${search}` : '/admin/products';
 }
 
-export default async function AdminProductsPage({
-  searchParams,
-}: {
-  searchParams: SearchParams;
-}) {
+export default async function AdminProductsPage({ searchParams }: { searchParams: SearchParams }) {
   await requireAdminPage();
   const params = await searchParams;
   const query = getQuery(params.q);
@@ -99,10 +95,7 @@ export default async function AdminProductsPage({
       ) : (
         <div className="grid gap-5">
           {items.map((product) => (
-            <ProductReviewCard
-              key={`${product.id}:${product.review_token}`}
-              product={product}
-            />
+            <ProductReviewCard key={`${product.id}:${product.review_token}`} product={product} />
           ))}
         </div>
       )}

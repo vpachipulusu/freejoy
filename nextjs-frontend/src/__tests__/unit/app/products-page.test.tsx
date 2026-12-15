@@ -4,8 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ fetchProducts: vi.fn() }));
 vi.mock('@/lib/api/products', async () => {
-  const actual =
-    await vi.importActual<typeof import('@/lib/api/products')>('@/lib/api/products');
+  const actual = await vi.importActual<typeof import('@/lib/api/products')>('@/lib/api/products');
   return { ...actual, fetchProducts: mocks.fetchProducts };
 });
 

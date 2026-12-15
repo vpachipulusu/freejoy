@@ -1,10 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ProductCard } from '@/components/catalogue/product-card';
-import {
-  CatalogueUnavailableError,
-  CATALOGUE_UNAVAILABLE_MESSAGE,
-} from '@/lib/catalogue/errors';
+import { CatalogueUnavailableError, CATALOGUE_UNAVAILABLE_MESSAGE } from '@/lib/catalogue/errors';
 import { fetchProducts, PRODUCT_PAGE_SIZE } from '@/lib/api/products';
 
 export const dynamic = 'force-dynamic';

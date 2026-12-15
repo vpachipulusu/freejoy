@@ -184,10 +184,7 @@ export function ProductReviewCard({ product }: { product: ApiAdminProduct }) {
                 className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 font-medium text-primary-foreground"
                 disabled={pending}
                 onClick={() =>
-                  run(
-                    () => publishProductAction(product.id, transitionInput),
-                    'Product published.'
-                  )
+                  run(() => publishProductAction(product.id, transitionInput), 'Product published.')
                 }
               >
                 Publish product
