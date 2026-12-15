@@ -1,0 +1,11 @@
+uv run python -m commands.make_admin pacvenkatesh@gmail.com --role super_admin --dry-run
+
+uv run python -m commands.make_admin pacvenkatesh@gmail.com --role super_admin
+
+
+uv run alembic current
+
+
+uv run alembic upgrade head
+
+uv run python -m commands.import_awin_offers --dry-run
