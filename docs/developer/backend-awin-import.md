@@ -533,3 +533,22 @@ ordering), `test_import_awin_offers_probe.py` (the probe flags, their usage erro
 downgrade, upserts, audit rows, the real admin edit and publish paths, an importer refresh making an editor's review token stale, simultaneous runs, a failing batch, a held row
 lock, and subprocess runs of the CLI with a fake client in a process whose non-loopback connections are blocked,
 `tests/commands/awin_cli_runner.py`). The e2e file runs only with `TEST_DATABASE_URL` set to a local `*_test` database.
+
+## Awin product feed importer
+
+`commands.import_awin_products` imports individual products from the publisher product feed as **DRAFT** catalogue records for admin review. Promotions and vouchers continue to use `commands.import_awin_offers`; the two feeds have separate contracts and importers.
+
+```bash
+# fastapi_backend/, with AWIN_PUBLISHER_ID and AWIN_OAUTH_API_TOKEN set
+uv run python -m commands.import_awin_products --dry-run
+uv run python -m commands.import_awin_products
+uv run python -m commands.import_awin_products --locale en_GB --limit 100 --max-pages 2
+```
+
+The product client uses the documented `GET https://api.awin.com/public/v1/publishers/{publisherId}/products` publisher endpoint. The token is sent only as `Authorization: Bearer`; the publisher account needs product-feed access (Viewer access is sufficient). A documented locale filter is required (`AWIN_PRODUCT_LOCALE`, default `en_GB`); pagination uses `limit` (maximum 100) and `pageToken`/`nextPageToken`. The product API contract and required account access were checked against Awin's publisher products documentation before implementation; no credentials or live request were used for this work.
+
+`--dry-run` fetches and validates without connecting to the database. The default run is bounded to 500 records, 20 pages and 1,200 seconds; hard maxima are 5,000 records, 100 pages and 86,400 seconds. The command prints counts and sanitized reason codes only. An empty response reports the selected locale and advises checking product-feed access or another documented locale.
+
+Records are keyed by provider plus feed product ID and locale. New products stay unpublished. A repeat run refreshes source-managed values only while the draft remains untouched; if source data changes after editorial review, it preserves the editor's content and records a source-change marker for the admin review page. A changed AWIN tracking URL is not silently replaced. The admin page is `/admin/products`; publication is an explicit action and requires a valid AWIN tracking URL. Public records are listed at `/v1/catalogue/products`, and the browser goes through the first-party `/go/products/{productId}` route to resolve the destination.
+
+The product persistence model and importer are migration `0009` and `commands/import_awin_products.py`. The importer uses the bounded shared HTTP client (TLS verification, redirects disabled, response caps and call limiting) and does not request advertiser sites or resolve feed product links. `--dry-run` is safe for diagnosis, but it still makes a live Awin API request when real credentials are supplied.

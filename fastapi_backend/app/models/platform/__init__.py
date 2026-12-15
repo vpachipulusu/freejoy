@@ -33,6 +33,7 @@ from app.models.platform.offer import (
 from app.models.platform.organization import Organization
 from app.models.platform.partner_api_key import PartnerApiKey
 from app.models.platform.partner_submission import PartnerSubmission
+from app.models.platform.product import CatalogueProduct, ProductStatus
 from app.models.platform.seo_meta import SeoMeta
 from app.models.platform.stripe_event import StripeEvent
 from app.models.platform.url_redirect import UrlRedirect
@@ -44,6 +45,7 @@ __all__ = [
     "AlertFrequency",
     "AppSetting",
     "AuditLog",
+    "CatalogueProduct",
     "Category",
     "ClickEvent",
     "CommercialBasis",
@@ -69,6 +71,7 @@ __all__ = [
     "PartnerApiKey",
     "PartnerSubmission",
     "PostageKind",
+    "ProductStatus",
     "SeoMeta",
     "StripeEvent",
     "SubscriberStatus",

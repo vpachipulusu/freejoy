@@ -6,8 +6,6 @@ from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-import pytest
-
 from app.core.awin_client import ProductFilters, ProductsPage
 from app.models.platform.product import ProductStatus
 from app.repositories.products import ProductRecord
@@ -162,7 +160,9 @@ async def test_source_updates_refresh_only_an_untouched_draft() -> None:
     assert stored.source_changed_at is None
 
 
-async def test_source_updates_never_overwrite_an_editor_change_or_published_product() -> None:
+async def test_source_updates_never_overwrite_an_editor_change_or_published_product() -> (
+    None
+):
     db = FakeDatabase()
     await run(FakeClient([product_page(RAW)]), db)
     imported = db.store.products["en_GB:gtin:036000291452"]

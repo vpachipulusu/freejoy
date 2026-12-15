@@ -35,4 +35,10 @@ describe('ProductCard', () => {
 
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
+
+  it('does not send the site referrer when loading a retailer image', () => {
+    render(<ProductCard product={{ ...product, image_url: 'https://images.example/item.jpg' }} />);
+
+    expect(screen.getByRole('presentation')).toHaveAttribute('referrerPolicy', 'no-referrer');
+  });
 });

@@ -53,6 +53,8 @@ def test_product_parser_cleans_copy_and_maps_feed_fields() -> None:
     ("changes", "reason"),
     [
         ({"uniqueProductId": ""}, ProductSkipReason.INVALID_ID),
+        ({"uniqueProductId": "en_GB:gtin:\x00"}, ProductSkipReason.INVALID_ID),
+        ({"uniqueProductId": "en_GB:gtin:\x85"}, ProductSkipReason.INVALID_ID),
         ({"locale": "fr_FR"}, ProductSkipReason.LOCALE_MISMATCH),
         (
             {"trackingLink": "https://awin1.com.evil.example/link"},
@@ -63,6 +65,15 @@ def test_product_parser_cleans_copy_and_maps_feed_fields() -> None:
                 "product": {
                     **ITEM["product"],
                     "price": "free",
+                }
+            },
+            ProductSkipReason.INVALID_PRICE,
+        ),
+        (
+            {
+                "product": {
+                    **ITEM["product"],
+                    "price": "92233720368547758.08 GBP",
                 }
             },
             ProductSkipReason.INVALID_PRICE,

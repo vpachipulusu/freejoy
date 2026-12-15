@@ -6,6 +6,7 @@ import json
 import re
 from dataclasses import asdict, dataclass, field
 from decimal import Decimal, InvalidOperation
+from unicodedata import category
 from urllib.parse import urlsplit
 
 from app.core.affiliate_hosts import host_matches
@@ -19,6 +20,7 @@ MAX_TITLE_LENGTH = 150
 MAX_DESCRIPTION_LENGTH = 5000
 MAX_TEXT_LENGTH = 500
 MAX_ADVERTISER_IDS = 50
+MAX_PRICE_MINOR = 2**63 - 1
 _LOCALE = re.compile(r"[a-z]{2}_[A-Z]{2}", re.ASCII)
 _PRICE = re.compile(r"([0-9]+)\.([0-9]{2}) ([A-Z]{3})", re.ASCII)
 _AVAILABILITY = frozenset({"IN_STOCK", "OUT_OF_STOCK", "PREORDER", "BACKORDER"})
@@ -110,7 +112,10 @@ def _product_price(value: object) -> tuple[int | None, str | None]:
         raise _Reject(ProductSkipReason.INVALID_PRICE)
     try:
         amount = Decimal(f"{match[1]}.{match[2]}")
-        minor = int(amount * 100)
+        minor_amount = amount * 100
+        if minor_amount > MAX_PRICE_MINOR:
+            raise _Reject(ProductSkipReason.INVALID_PRICE)
+        minor = int(minor_amount)
     except (InvalidOperation, ValueError):
         raise _Reject(ProductSkipReason.INVALID_PRICE) from None
     return minor, match[3]
@@ -169,6 +174,7 @@ def parse_product(item: object, *, expected_locale: str) -> Product | Rejected:
             not isinstance(unique_id, str)
             or not unique_id
             or len(unique_id) > MAX_PRODUCT_ID_LENGTH
+            or any(category(char) == "Cc" for char in unique_id)
             or not isinstance(locale, str)
             or _LOCALE.fullmatch(locale) is None
         ):

@@ -1,4 +1,5 @@
 import ipaddress
+import re
 from typing import Annotated
 from urllib.parse import urlsplit
 
@@ -118,6 +119,7 @@ class Settings(BaseSettings):
     # command refuses to run without both. The token is only ever sent in an Authorization header.
     AWIN_PUBLISHER_ID: Annotated[int, Field(gt=0)] | None = None
     AWIN_OAUTH_API_TOKEN: SecretStr | None = None
+    AWIN_PRODUCT_LOCALE: str = "en_GB"
 
     model_config = SettingsConfigDict(
         env_file=settings_env_file(),
@@ -231,6 +233,13 @@ class Settings(BaseSettings):
                 "AWIN_OAUTH_API_TOKEN must be printable ASCII without whitespace"
             )
         return token
+
+    @field_validator("AWIN_PRODUCT_LOCALE")
+    @classmethod
+    def validate_awin_product_locale(cls, value: str) -> str:
+        if re.fullmatch(r"[a-z]{2}_[A-Z]{2}", value, re.ASCII) is None:
+            raise ValueError("AWIN_PRODUCT_LOCALE must use language_REGION form")
+        return value
 
     @model_validator(mode="after")
     def validate_email_config(self) -> "Settings":

@@ -43,6 +43,7 @@ EXPECTED_TABLES = {
     # Awin importer provenance
     "offer_imports",
     "merchant_imports",
+    "catalogue_products",
     # network report ingest
     "network_report_rows",
     # partner API (ADR-013)

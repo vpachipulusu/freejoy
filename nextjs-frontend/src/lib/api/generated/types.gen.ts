@@ -3043,6 +3043,264 @@ export type PostageData = {
 export type PostageKind = 'FREE' | 'COST' | 'CHECK_TERMS';
 
 /**
+ * ProductAdminData
+ */
+export type ProductAdminData = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * External Id
+     */
+    external_id: string;
+    /**
+     * Locale
+     */
+    locale: string;
+    /**
+     * Product Id
+     */
+    product_id: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Description
+     */
+    description: string | null;
+    /**
+     * Brand
+     */
+    brand: string | null;
+    /**
+     * Gtin
+     */
+    gtin: string | null;
+    /**
+     * Mpn
+     */
+    mpn: string | null;
+    /**
+     * Price Minor
+     */
+    price_minor: number | null;
+    /**
+     * Currency
+     */
+    currency: string | null;
+    /**
+     * Availability
+     */
+    availability: string | null;
+    /**
+     * Condition
+     */
+    condition: string | null;
+    /**
+     * Source Url
+     */
+    source_url: string | null;
+    /**
+     * Image Url
+     */
+    image_url: string | null;
+    /**
+     * Advertiser Ids
+     */
+    advertiser_ids: Array<string>;
+    /**
+     * Tracking Url
+     */
+    tracking_url: string | null;
+    /**
+     * Join Url
+     */
+    join_url: string | null;
+    status: ProductStatus;
+    /**
+     * Source Changed At
+     */
+    source_changed_at: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+    /**
+     * Review Token
+     */
+    review_token: string;
+};
+
+/**
+ * ProductAdminResponse
+ */
+export type ProductAdminResponse = {
+    /**
+     * Success
+     */
+    success?: true;
+    data: ProductAdminData;
+};
+
+/**
+ * ProductData
+ */
+export type ProductData = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Locale
+     */
+    locale: string;
+    /**
+     * Product Id
+     */
+    product_id: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Description
+     */
+    description: string | null;
+    /**
+     * Brand
+     */
+    brand: string | null;
+    /**
+     * Price Minor
+     */
+    price_minor: number | null;
+    /**
+     * Currency
+     */
+    currency: string | null;
+    /**
+     * Availability
+     */
+    availability: string | null;
+    /**
+     * Image Url
+     */
+    image_url: string | null;
+    /**
+     * Earns Commission
+     */
+    earns_commission?: true;
+};
+
+/**
+ * ProductDestinationData
+ */
+export type ProductDestinationData = {
+    /**
+     * Destination Url
+     */
+    destination_url: string;
+};
+
+/**
+ * ProductDestinationResponse
+ */
+export type ProductDestinationResponse = {
+    /**
+     * Success
+     */
+    success?: true;
+    data: ProductDestinationData;
+};
+
+/**
+ * ProductListData
+ */
+export type ProductListData = {
+    /**
+     * Items
+     */
+    items: Array<ProductData>;
+    /**
+     * Total
+     */
+    total: number;
+    /**
+     * Limit
+     */
+    limit: number;
+    /**
+     * Offset
+     */
+    offset: number;
+};
+
+/**
+ * ProductListResponse
+ */
+export type ProductListResponse = {
+    /**
+     * Success
+     */
+    success?: true;
+    data: ProductListData;
+};
+
+/**
+ * ProductStatus
+ */
+export type ProductStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
+
+/**
+ * ProductTransitionRequest
+ */
+export type ProductTransitionRequest = {
+    /**
+     * Review Token
+     */
+    review_token: string;
+};
+
+/**
+ * ProductsAdminPage
+ */
+export type ProductsAdminPage = {
+    /**
+     * Items
+     */
+    items: Array<ProductAdminData>;
+    /**
+     * Total Count
+     */
+    total_count: number;
+    /**
+     * Limit
+     */
+    limit: number;
+    /**
+     * Offset
+     */
+    offset: number;
+};
+
+/**
+ * ProductsAdminPageResponse
+ */
+export type ProductsAdminPageResponse = {
+    /**
+     * Success
+     */
+    success?: true;
+    data: ProductsAdminPage;
+};
+
+/**
  * ProfileData
  */
 export type ProfileData = {
@@ -3972,6 +4230,60 @@ export type UpdateOfferRequest = {
      * Publisher Notes
      */
     publisher_notes?: string | null;
+};
+
+/**
+ * UpdateProductRequest
+ */
+export type UpdateProductRequest = {
+    /**
+     * Review Token
+     */
+    review_token: string;
+    /**
+     * Title
+     */
+    title?: string | null;
+    /**
+     * Description
+     */
+    description?: string | null;
+    /**
+     * Brand
+     */
+    brand?: string | null;
+    /**
+     * Price Minor
+     */
+    price_minor?: number | null;
+    /**
+     * Currency
+     */
+    currency?: string | null;
+    /**
+     * Availability
+     */
+    availability?: 'IN_STOCK' | 'OUT_OF_STOCK' | 'PREORDER' | 'BACKORDER' | null;
+    /**
+     * Condition
+     */
+    condition?: string | null;
+    /**
+     * Source Url
+     */
+    source_url?: string | null;
+    /**
+     * Image Url
+     */
+    image_url?: string | null;
+    /**
+     * Tracking Url
+     */
+    tracking_url?: string | null;
+    /**
+     * Join Url
+     */
+    join_url?: string | null;
 };
 
 /**
@@ -8065,6 +8377,382 @@ export type AdminUpdateOfferLinkResponses = {
 
 export type AdminUpdateOfferLinkResponse = AdminUpdateOfferLinkResponses[keyof AdminUpdateOfferLinkResponses];
 
+export type AdminListProductsData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Internal-Key
+         */
+        'X-Internal-Key'?: string | null;
+        /**
+         * X-Session-Token
+         */
+        'X-Session-Token'?: string | null;
+    };
+    path?: never;
+    query?: {
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Offset
+         */
+        offset?: number;
+        /**
+         * Status
+         */
+        status?: ProductStatus | null;
+        /**
+         * Locale
+         */
+        locale?: string | null;
+        /**
+         * Q
+         */
+        q?: string | null;
+    };
+    url: '/v1/admin/products';
+};
+
+export type AdminListProductsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: CatalogueErrorResponse;
+    /**
+     * Conflict
+     */
+    409: CatalogueErrorResponse;
+    /**
+     * Invalid request
+     */
+    422: CatalogueErrorResponse;
+    /**
+     * Internal server error
+     */
+    500: ErrorResponse;
+};
+
+export type AdminListProductsError = AdminListProductsErrors[keyof AdminListProductsErrors];
+
+export type AdminListProductsResponses = {
+    /**
+     * Successful Response
+     */
+    200: ProductsAdminPageResponse;
+};
+
+export type AdminListProductsResponse = AdminListProductsResponses[keyof AdminListProductsResponses];
+
+export type AdminReadProductData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Internal-Key
+         */
+        'X-Internal-Key'?: string | null;
+        /**
+         * X-Session-Token
+         */
+        'X-Session-Token'?: string | null;
+    };
+    path: {
+        /**
+         * Product Id
+         */
+        product_id: string;
+    };
+    query?: never;
+    url: '/v1/admin/products/{product_id}';
+};
+
+export type AdminReadProductErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: CatalogueErrorResponse;
+    /**
+     * Conflict
+     */
+    409: CatalogueErrorResponse;
+    /**
+     * Invalid request
+     */
+    422: CatalogueErrorResponse;
+    /**
+     * Internal server error
+     */
+    500: ErrorResponse;
+};
+
+export type AdminReadProductError = AdminReadProductErrors[keyof AdminReadProductErrors];
+
+export type AdminReadProductResponses = {
+    /**
+     * Successful Response
+     */
+    200: ProductAdminResponse;
+};
+
+export type AdminReadProductResponse = AdminReadProductResponses[keyof AdminReadProductResponses];
+
+export type AdminUpdateProductData = {
+    body: UpdateProductRequest;
+    headers?: {
+        /**
+         * X-Internal-Key
+         */
+        'X-Internal-Key'?: string | null;
+        /**
+         * X-Session-Token
+         */
+        'X-Session-Token'?: string | null;
+    };
+    path: {
+        /**
+         * Product Id
+         */
+        product_id: string;
+    };
+    query?: never;
+    url: '/v1/admin/products/{product_id}';
+};
+
+export type AdminUpdateProductErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: CatalogueErrorResponse;
+    /**
+     * Conflict
+     */
+    409: CatalogueErrorResponse;
+    /**
+     * Invalid request
+     */
+    422: CatalogueErrorResponse;
+    /**
+     * Internal server error
+     */
+    500: ErrorResponse;
+};
+
+export type AdminUpdateProductError = AdminUpdateProductErrors[keyof AdminUpdateProductErrors];
+
+export type AdminUpdateProductResponses = {
+    /**
+     * Successful Response
+     */
+    200: ProductAdminResponse;
+};
+
+export type AdminUpdateProductResponse = AdminUpdateProductResponses[keyof AdminUpdateProductResponses];
+
+export type AdminPublishProductData = {
+    body: ProductTransitionRequest;
+    headers?: {
+        /**
+         * X-Internal-Key
+         */
+        'X-Internal-Key'?: string | null;
+        /**
+         * X-Session-Token
+         */
+        'X-Session-Token'?: string | null;
+    };
+    path: {
+        /**
+         * Product Id
+         */
+        product_id: string;
+    };
+    query?: never;
+    url: '/v1/admin/products/{product_id}/publish';
+};
+
+export type AdminPublishProductErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: CatalogueErrorResponse;
+    /**
+     * Conflict
+     */
+    409: CatalogueErrorResponse;
+    /**
+     * Invalid request
+     */
+    422: CatalogueErrorResponse;
+    /**
+     * Internal server error
+     */
+    500: ErrorResponse;
+};
+
+export type AdminPublishProductError = AdminPublishProductErrors[keyof AdminPublishProductErrors];
+
+export type AdminPublishProductResponses = {
+    /**
+     * Successful Response
+     */
+    200: ProductAdminResponse;
+};
+
+export type AdminPublishProductResponse = AdminPublishProductResponses[keyof AdminPublishProductResponses];
+
+export type AdminArchiveProductData = {
+    body: ProductTransitionRequest;
+    headers?: {
+        /**
+         * X-Internal-Key
+         */
+        'X-Internal-Key'?: string | null;
+        /**
+         * X-Session-Token
+         */
+        'X-Session-Token'?: string | null;
+    };
+    path: {
+        /**
+         * Product Id
+         */
+        product_id: string;
+    };
+    query?: never;
+    url: '/v1/admin/products/{product_id}/archive';
+};
+
+export type AdminArchiveProductErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: CatalogueErrorResponse;
+    /**
+     * Conflict
+     */
+    409: CatalogueErrorResponse;
+    /**
+     * Invalid request
+     */
+    422: CatalogueErrorResponse;
+    /**
+     * Internal server error
+     */
+    500: ErrorResponse;
+};
+
+export type AdminArchiveProductError = AdminArchiveProductErrors[keyof AdminArchiveProductErrors];
+
+export type AdminArchiveProductResponses = {
+    /**
+     * Successful Response
+     */
+    200: ProductAdminResponse;
+};
+
+export type AdminArchiveProductResponse = AdminArchiveProductResponses[keyof AdminArchiveProductResponses];
+
+export type AdminDismissProductSourceChangeData = {
+    body: ProductTransitionRequest;
+    headers?: {
+        /**
+         * X-Internal-Key
+         */
+        'X-Internal-Key'?: string | null;
+        /**
+         * X-Session-Token
+         */
+        'X-Session-Token'?: string | null;
+    };
+    path: {
+        /**
+         * Product Id
+         */
+        product_id: string;
+    };
+    query?: never;
+    url: '/v1/admin/products/{product_id}/dismiss-source-change';
+};
+
+export type AdminDismissProductSourceChangeErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: CatalogueErrorResponse;
+    /**
+     * Conflict
+     */
+    409: CatalogueErrorResponse;
+    /**
+     * Invalid request
+     */
+    422: CatalogueErrorResponse;
+    /**
+     * Internal server error
+     */
+    500: ErrorResponse;
+};
+
+export type AdminDismissProductSourceChangeError = AdminDismissProductSourceChangeErrors[keyof AdminDismissProductSourceChangeErrors];
+
+export type AdminDismissProductSourceChangeResponses = {
+    /**
+     * Successful Response
+     */
+    200: ProductAdminResponse;
+};
+
+export type AdminDismissProductSourceChangeResponse = AdminDismissProductSourceChangeResponses[keyof AdminDismissProductSourceChangeResponses];
+
 export type AdminListPartnerKeysData = {
     body?: never;
     headers?: {
@@ -8812,6 +9500,120 @@ export type ListCategoriesResponses = {
 };
 
 export type ListCategoriesResponse = ListCategoriesResponses[keyof ListCategoriesResponses];
+
+export type ListProductsData = {
+    body?: never;
+    headers?: {
+        /**
+         * If-None-Match
+         *
+         * ETag from an earlier response
+         */
+        'if-none-match'?: string | null;
+        /**
+         * X-Internal-Key
+         */
+        'X-Internal-Key'?: string | null;
+    };
+    path?: never;
+    query?: {
+        /**
+         * Locale
+         */
+        locale?: string | null;
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Offset
+         */
+        offset?: number;
+    };
+    url: '/v1/catalogue/products';
+};
+
+export type ListProductsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Invalid request
+     */
+    422: ErrorResponse;
+    /**
+     * Rate limit exceeded
+     */
+    429: ErrorResponse;
+    /**
+     * Internal server error
+     */
+    500: ErrorResponse;
+};
+
+export type ListProductsError = ListProductsErrors[keyof ListProductsErrors];
+
+export type ListProductsResponses = {
+    /**
+     * Successful Response
+     */
+    200: ProductListResponse;
+};
+
+export type ListProductsResponse = ListProductsResponses[keyof ListProductsResponses];
+
+export type ProductDestinationData2 = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Internal-Key
+         */
+        'X-Internal-Key'?: string | null;
+    };
+    path: {
+        /**
+         * Product Id
+         */
+        product_id: string;
+    };
+    query?: never;
+    url: '/v1/catalogue/products/{product_id}/destination';
+};
+
+export type ProductDestinationErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Invalid request
+     */
+    422: ErrorResponse;
+    /**
+     * Rate limit exceeded
+     */
+    429: ErrorResponse;
+    /**
+     * Internal server error
+     */
+    500: ErrorResponse;
+};
+
+export type ProductDestinationError = ProductDestinationErrors[keyof ProductDestinationErrors];
+
+export type ProductDestinationResponses = {
+    /**
+     * Successful Response
+     */
+    200: ProductDestinationResponse;
+};
+
+export type ProductDestinationResponse2 = ProductDestinationResponses[keyof ProductDestinationResponses];
 
 export type RecordClickData = {
     /**
