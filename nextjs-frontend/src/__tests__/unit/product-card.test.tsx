@@ -1,0 +1,38 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import type { ProductData } from '@/lib/api/generated';
+import { ProductCard } from '@/components/catalogue/product-card';
+
+const product: ProductData = {
+  id: 'product-1',
+  locale: 'en_GB',
+  product_id: 'feed-item-1',
+  title: 'Reusable water bottle',
+  description: 'A stainless steel bottle.',
+  brand: 'Example',
+  price_minor: 2499,
+  currency: 'GBP',
+  availability: 'IN_STOCK',
+  image_url: null,
+  earns_commission: true,
+};
+
+describe('ProductCard', () => {
+  it('discloses affiliate commission and links through the first-party redirect', () => {
+    render(<ProductCard product={product} />);
+
+    expect(screen.getByRole('heading', { name: 'Reusable water bottle' })).toBeInTheDocument();
+    expect(screen.getByText('£24.99')).toBeInTheDocument();
+    expect(screen.getByText(/we may earn a commission/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Shop at Example' })).toHaveAttribute(
+      'href',
+      '/go/products/product-1'
+    );
+  });
+
+  it('does not render a redirect link for an invalid product id', () => {
+    render(<ProductCard product={{ ...product, id: '../external.example' }} />);
+
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+});
