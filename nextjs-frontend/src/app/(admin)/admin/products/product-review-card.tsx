@@ -1,0 +1,215 @@
+'use client';
+
+import { useId, useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
+import type { ApiAdminProduct } from '@/lib/api/admin-products';
+import {
+  archiveProductAction,
+  dismissProductSourceChangeAction,
+  publishProductAction,
+  updateProductAction,
+  type ProductActionResult,
+} from '@/app/actions/admin/product-actions';
+
+function statusLabel(status: ApiAdminProduct['status']): string {
+  switch (status) {
+    case 'DRAFT':
+      return 'Draft';
+    case 'PUBLISHED':
+      return 'Published';
+    case 'ARCHIVED':
+      return 'Archived';
+  }
+}
+
+export function ProductReviewCard({ product }: { product: ApiAdminProduct }) {
+  const router = useRouter();
+  const titleId = useId();
+  const descriptionId = useId();
+  const brandId = useId();
+  const [title, setTitle] = useState(product.title);
+  const [description, setDescription] = useState(product.description ?? '');
+  const [brand, setBrand] = useState(product.brand ?? '');
+  const [message, setMessage] = useState('');
+  const [pending, startTransition] = useTransition();
+
+  function run(action: () => Promise<ProductActionResult>, successMessage: string) {
+    setMessage('');
+    startTransition(async () => {
+      const result = await action();
+      if (!result.success) {
+        setMessage(result.error);
+        if (result.error.toLowerCase().includes('reload')) router.refresh();
+        return;
+      }
+      setMessage(successMessage);
+      router.refresh();
+    });
+  }
+
+  function save(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    run(
+      () =>
+        updateProductAction(product.id, {
+          review_token: product.review_token,
+          title,
+          description: description || null,
+          brand: brand || null,
+        }),
+      'Product changes saved.'
+    );
+  }
+
+  const transitionInput = { review_token: product.review_token };
+  const canEdit = product.status !== 'ARCHIVED';
+
+  return (
+    <article className="focus-proxy rounded-card border bg-card p-5">
+      <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-semibold">{product.title}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {product.locale} · product {product.product_id} · {statusLabel(product.status)}
+          </p>
+        </div>
+        <p className="text-sm text-muted-foreground">
+          {product.price_minor !== null && product.currency
+            ? new Intl.NumberFormat('en-GB', {
+                style: 'currency',
+                currency: product.currency,
+              }).format(product.price_minor / 100)
+            : 'Price not supplied'}
+        </p>
+      </header>
+
+      {product.source_changed_at ? (
+        <div role="status" className="mb-4 rounded-md border border-warn p-3 text-sm">
+          AWIN source data changed on{' '}
+          <time dateTime={product.source_changed_at}>
+            {new Date(product.source_changed_at).toLocaleDateString('en-GB')}
+          </time>
+          . Review the current values before publishing or dismissing this notice.
+          <button
+            type="button"
+            className="ml-2 inline-flex min-h-11 items-center underline"
+            disabled={pending}
+            onClick={() =>
+              run(
+                () => dismissProductSourceChangeAction(product.id, transitionInput),
+                'Source-change notice dismissed.'
+              )
+            }
+          >
+            Dismiss notice
+          </button>
+        </div>
+      ) : null}
+
+      <dl className="mb-4 grid gap-2 text-sm sm:grid-cols-2">
+        <div>
+          <dt className="font-medium">Advertiser IDs</dt>
+          <dd className="break-all text-muted-foreground">{product.advertiser_ids.join(', ')}</dd>
+        </div>
+        <div>
+          <dt className="font-medium">Tracking</dt>
+          <dd className="text-muted-foreground">
+            {product.tracking_url ? 'Tracking link supplied' : 'Join link required'}
+          </dd>
+        </div>
+        {product.gtin ? (
+          <div>
+            <dt className="font-medium">GTIN</dt>
+            <dd className="text-muted-foreground">{product.gtin}</dd>
+          </div>
+        ) : null}
+        {product.mpn ? (
+          <div>
+            <dt className="font-medium">MPN</dt>
+            <dd className="text-muted-foreground">{product.mpn}</dd>
+          </div>
+        ) : null}
+      </dl>
+
+      {canEdit ? (
+        <form onSubmit={save} className="grid gap-4">
+          <div className="grid gap-1">
+            <label htmlFor={titleId} className="font-medium">
+              Title
+            </label>
+            <input
+              id={titleId}
+              className="min-h-11 rounded-md border bg-background px-3"
+              maxLength={150}
+              required
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+            />
+          </div>
+          <div className="grid gap-1">
+            <label htmlFor={brandId} className="font-medium">
+              Brand
+            </label>
+            <input
+              id={brandId}
+              className="min-h-11 rounded-md border bg-background px-3"
+              maxLength={500}
+              value={brand}
+              onChange={(event) => setBrand(event.target.value)}
+            />
+          </div>
+          <div className="grid gap-1">
+            <label htmlFor={descriptionId} className="font-medium">
+              Description
+            </label>
+            <textarea
+              id={descriptionId}
+              className="min-h-24 rounded-md border bg-background p-3"
+              maxLength={5000}
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+            />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="submit"
+              className="inline-flex min-h-11 items-center rounded-md border px-4 font-medium"
+              disabled={pending}
+            >
+              Save edits
+            </button>
+            {product.status === 'DRAFT' ? (
+              <button
+                type="button"
+                className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 font-medium text-primary-foreground"
+                disabled={pending}
+                onClick={() =>
+                  run(() => publishProductAction(product.id, transitionInput), 'Product published.')
+                }
+              >
+                Publish product
+              </button>
+            ) : null}
+            {product.status !== 'ARCHIVED' ? (
+              <button
+                type="button"
+                className="inline-flex min-h-11 items-center rounded-md border px-4 font-medium"
+                disabled={pending}
+                onClick={() =>
+                  run(() => archiveProductAction(product.id, transitionInput), 'Product archived.')
+                }
+              >
+                Archive product
+              </button>
+            ) : null}
+          </div>
+        </form>
+      ) : null}
+      {message ? (
+        <p role="status" className="mt-4 text-sm">
+          {message}
+        </p>
+      ) : null}
+    </article>
+  );
+}

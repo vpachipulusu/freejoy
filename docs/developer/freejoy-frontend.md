@@ -21,6 +21,7 @@ All public pages live in the `(public)` route group under `src/app/(public)/` an
 | `/freebies` | 02 / 06 | Search, category/type/postage filters, sort, pagination, empty and error states |
 | `/category/[slug]` | 02 | Category intro plus the same catalogue controls scoped to one category |
 | `/freebies/[slug]` | 03 / 07 | Hero, claim steps, "important bits", trust panel, related offers; the "offer has ended" page for an ended offer; 404 page for an unknown one |
+| `/products` | – | Published AWIN products with price, stock state and commission disclosure; links go through `/go/products/[productId]`, and the listing is `noindex` until product-detail SEO is designed |
 | `/saved` | 05 / 06 tab | The visitor's saved freebies, read from this device ([Saved freebies](#saved-freebies-freej-28)); static shell, `noindex, follow`, not in the sitemap |
 | `/alerts` | 04 | Preferences form; starts a double opt-in through a server action ([backend-subscribers.md](backend-subscribers.md)); a plain "not open yet" notice until `ALERTS_FORM_LIVE=true` |
 | `/partners` | – | "List your free sample" for retailers (FREEJ-55): static page in the same draft shell as the legal pages (banner, `noindex` while draft), no submission form; asks for no details; linked from the footer ("For retailers") and `/contact`, not in the sitemap while draft |
@@ -28,7 +29,7 @@ All public pages live in the `(public)` route group under `src/app/(public)/` an
 | `/about`, `/contact`, `/privacy`, `/cookies`, `/terms`, `/affiliate-disclosure` | – | Editorial and legal scaffolding, each with a visible "draft, pending legal review" banner |
 | `not-found.tsx` | – | Freejoy-styled 404 |
 
-`/`, `/freebies`, `/category/[slug]`, `/freebies/[slug]`, `/alerts` and `/sitemap.xml` export
+`/`, `/freebies`, `/category/[slug]`, `/freebies/[slug]`, `/products`, `/alerts` and `/sitemap.xml` export
 `dynamic = 'force-dynamic'` (or read the query string, which has the same effect). They render per
 request, so `next build` never calls the backend and an outage can never be baked into a prerendered
 page; the cache that protects the backend is the Data Cache described under
@@ -130,8 +131,13 @@ else). Contract: [backend-catalogue.md](backend-catalogue.md).
 - **No backend text in the browser.** Pages show the curated `CATALOGUE_UNAVAILABLE_MESSAGE`.
 
 `revalidateCatalogue(paths?)` (`src/lib/catalogue/revalidate.ts`, server-only) expires the `catalogue`
-tag immediately (`revalidateTag('catalogue', { expire: 0 })`) and optionally revalidates paths (a no-op for the force-dynamic public pages, kept for the FREEJ-22 contract; paths must be plain site paths). It is for
-the admin publish, unpublish and expire actions (FREEJ-22); nothing calls it yet.
+tag immediately (`revalidateTag('catalogue', { expire: 0 })`) and optionally revalidates paths (a no-op for the force-dynamic public pages, kept for the FREEJ-22 contract; paths must be plain site paths). Admin offer lifecycle actions and product review actions use it after writes.
+
+## Product catalogue
+
+The public `/products` page reads published products through the server-only `src/lib/api/products.ts` wrapper around the generated `listProducts` operation. It uses the shared `catalogue` cache tag and the same 60-second revalidation interval as offers. The browser never calls FastAPI and receives no affiliate destination URL. Product links use `/go/products/[productId]`, which resolves the destination server-side, refuses identifiers outside the backend's 64-character ID contract, rechecks HTTPS and the `awin1.com` host boundary, and sends a non-cacheable redirect with `Referrer-Policy: no-referrer`.
+
+The admin `/admin/products` page is permission-gated by the existing admin layout and API. It supports searching, editing title/brand/description, explicit publish/archive actions, and acknowledging a pending AWIN source-change marker. Actions send the backend's review token; stale tokens are rejected by the backend and the page refreshes after writes. The public page shows only published records, labels links as ads and discloses that Freejoy may earn commission. See [backend-awin-import.md](backend-awin-import.md#awin-product-feed-importer) for the feed contract, import command and reconciliation rules.
 
 ## States
 

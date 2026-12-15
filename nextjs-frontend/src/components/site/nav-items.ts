@@ -17,6 +17,7 @@ export const SITE_NAV_ITEMS: ReadonlyArray<SiteNavItem> = [
   { href: '/freebies#categories', label: 'Categories' },
   { href: '/freebies?sort=newest', label: 'Just added' },
   { href: '/about#how-it-works', label: 'How it works', wideOnly: true },
+  { href: '/products', label: 'Products' },
 ];
 
 /** The Saved list (FREEJ-28): the header's desktop entry point and the third phone tab. */

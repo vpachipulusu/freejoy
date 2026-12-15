@@ -80,6 +80,7 @@ ERROR_DOCS: dict[int | str, dict[str, Any]] = {
 
 NOT_FOUND_MESSAGES = {
     "offer": "Offer not found",
+    "product": "Product not found",
     "link": "Affiliate link not found",
     "category": "Category not found",
     "merchant": "Merchant not found",
@@ -96,6 +97,9 @@ INVALID_MESSAGES = {
     "destination_not_allowed": "Destination host is not allowed for this provider",
     "review_token_required": "Send the review token from the offer you reviewed",
     "invalid_label": "Supply a plain label that is not a key",
+    "invalid_product_fields": "Supply at least one editable product field",
+    "invalid_product_price": "Price and currency must both be valid",
+    "invalid_awin_links": "Keep exactly one valid Awin tracking or join URL",
     "partner_merchant_fixed": "A retailer's submission cannot be moved to another merchant",
     "invalid_pending_payload": "The retailer update is not valid content: dismiss it",
 }
