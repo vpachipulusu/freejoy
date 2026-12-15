@@ -106,7 +106,11 @@ def run(argv: list[str]) -> int:
     command.build_client = refuse  # type: ignore[assignment]
     count, suffix, *arguments = argv
     items = [
-        raw_item(n, title=f"Offer {n}{'' if suffix == '-' else ' ' + suffix}")
+        raw_item(
+            n,
+            title=f"Offer {n}{'' if suffix == '-' else ' ' + suffix}",
+            endDate="2099-12-01T00:00:00.000",
+        )
         for n in range(1, int(count) + 1)
     ]
     return command.main(
