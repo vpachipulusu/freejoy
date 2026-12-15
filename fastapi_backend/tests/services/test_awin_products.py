@@ -4,7 +4,12 @@ from typing import Any
 
 import pytest
 
-from app.services.awin_products import Product, ProductSkipReason, Rejected, parse_product
+from app.services.awin_products import (
+    Product,
+    ProductSkipReason,
+    Rejected,
+    parse_product,
+)
 
 ITEM: dict[str, Any] = {
     "uniqueProductId": "en_GB:gtin:036000291452",
@@ -74,7 +79,9 @@ def test_product_parser_rejects_malformed_or_unsafe_source_fields(
     assert parsed == Rejected(reason)
 
 
-def test_products_without_a_publisher_tracking_link_remain_unpublishable_drafts() -> None:
+def test_products_without_a_publisher_tracking_link_remain_unpublishable_drafts() -> (
+    None
+):
     item = {key: value for key, value in ITEM.items() if key != "trackingLink"}
     item["joinUrl"] = "https://ui.awin.com/awin/affiliate/45678/merchant-profile/1001"
 

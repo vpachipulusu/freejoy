@@ -50,6 +50,7 @@ from pydantic import SecretStr
 from app.core.call_limiter import SlidingWindowLimiter
 
 BASE_URL = "https://api.awin.com"
+PUBLIC_BASE_URL = f"{BASE_URL}/public"
 USER_AGENT = "Freejoy-AwinImport/1.0"
 REGION_CODES = ("GB",)
 TRANSACTIONS_MAX_RANGE = timedelta(
@@ -59,6 +60,7 @@ TRANSACTIONS_DATE_FORMAT = "%Y-%m-%dT%H:%M:%S"
 
 MIN_PAGE_SIZE = 10
 MAX_PAGE_SIZE = 200
+MAX_PRODUCT_PAGE_SIZE = 100
 CALLS_PER_WINDOW = 20  # Awin: 20 API calls per minute per user
 WINDOW_SECONDS = 60.0
 
@@ -167,6 +169,37 @@ class TransactionsPage:
     total_pages: int | None = None
 
 
+@dataclass(frozen=True)
+class ProductFilters:
+    """At least one documented publisher-product filter; this importer scopes by locale."""
+
+    locale: str | None = None
+
+    def __post_init__(self) -> None:
+        if (
+            self.locale is not None
+            and re.fullmatch(r"[a-z]{2}_[A-Z]{2}", self.locale) is None
+        ):
+            raise ValueError("locale must use the documented language_REGION form")
+        if self.locale is None:
+            raise ValueError("at least one documented product filter is required")
+
+    def to_params(self) -> dict[str, str]:
+        if (
+            self.locale is None
+        ):  # guarded in __post_init__; keeps the return type precise
+            raise ValueError("at least one documented product filter is required")
+        return {"locale": self.locale}
+
+
+@dataclass(frozen=True)
+class ProductsPage:
+    """One cursor-paginated page of raw, untrusted publisher products."""
+
+    items: tuple[Any, ...]
+    next_page_token: str | None = None
+
+
 class AwinClient(Protocol):
     async def fetch_promotions(
         self, filters: PromotionFilters, *, page: int, page_size: int
@@ -178,6 +211,18 @@ class AwinClient(Protocol):
     ) -> TransactionsPage:
         """One page of the transactions dated from ``start`` to ``end`` (aware, at most 31 days apart);
         raises ``AwinError`` (reason code only) on any failure."""
+
+    async def aclose(self) -> None: ...
+
+
+class AwinProductClient(Protocol):
+    async def fetch_products(
+        self,
+        filters: ProductFilters,
+        *,
+        limit: int,
+        page_token: str | None = None,
+    ) -> ProductsPage: ...
 
     async def aclose(self) -> None: ...
 
@@ -217,6 +262,20 @@ def parse_transactions(payload: object) -> TransactionsPage | None:
     """A transactions page from a decoded body, or ``None`` when the envelope is unknown."""
     found = _envelope(payload)
     return TransactionsPage(*found) if found else None
+
+
+def parse_products(payload: object) -> ProductsPage | None:
+    """A public publisher-products response, or ``None`` for an unknown response shape."""
+    if not isinstance(payload, dict) or not isinstance(payload.get("results"), list):
+        return None
+    token = payload.get("nextPageToken")
+    if token is not None and (
+        not isinstance(token, str) or not token or len(token) > 4096
+    ):
+        return None
+    if set(payload) - {"results", "nextPageToken"}:
+        return None
+    return ProductsPage(tuple(payload["results"]), token)
 
 
 @dataclass(frozen=True)
@@ -299,6 +358,7 @@ class HttpxAwinClient:
         _quiet_http_loggers()
         self._url = f"{BASE_URL}/publisher/{publisher_id}/promotions"
         self._transactions_url = f"{BASE_URL}/publishers/{publisher_id}/transactions/"
+        self._products_url = f"{PUBLIC_BASE_URL}/v1/publishers/{publisher_id}/products"
         self._publisher_id = publisher_id
         self._token = token
         self._limiter: CallLimiter = limiter or SlidingWindowLimiter(
@@ -360,6 +420,28 @@ class HttpxAwinClient:
         }
         return await self._send(
             _Request("GET", self._transactions_url, parse_transactions, params=params)
+        )
+
+    async def fetch_products(
+        self,
+        filters: ProductFilters,
+        *,
+        limit: int = MAX_PRODUCT_PAGE_SIZE,
+        page_token: str | None = None,
+    ) -> ProductsPage:
+        if not 1 <= limit <= MAX_PRODUCT_PAGE_SIZE:
+            raise ValueError("limit must be between 1 and 100")
+        if page_token is not None and (
+            not isinstance(page_token, str) or not page_token or len(page_token) > 4096
+        ):
+            raise ValueError(
+                "page token must be a non-empty string of at most 4096 characters"
+            )
+        params = {**filters.to_params(), "limit": str(limit)}
+        if page_token is not None:
+            params["pageToken"] = page_token
+        return await self._send(
+            _Request("GET", self._products_url, parse_products, params=params)
         )
 
     async def _send[T](self, request: _Request[T]) -> T:
