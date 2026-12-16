@@ -14,7 +14,7 @@ export function OfferTypeBadge({ type, className }: OfferTypeBadgeProps) {
   return (
     <span
       className={cn(
-        'inline-flex min-h-6 items-center rounded-pill bg-card px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-accent-ink shadow-sm',
+        'inline-flex min-h-6 items-center rounded-pill border border-border/50 bg-card/95 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-accent-ink shadow-pill backdrop-blur-sm',
         className
       )}
     >

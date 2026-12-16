@@ -105,6 +105,14 @@ const config: Config = {
         // 1314px content width on the 1440 artboard
         content: '82.125rem',
       },
+      boxShadow: {
+        card: '0 1px 2px hsl(var(--foreground) / 0.04), 0 4px 12px -2px hsl(var(--foreground) / 0.05)',
+        'card-hover':
+          '0 4px 12px -2px hsl(var(--foreground) / 0.07), 0 14px 28px -8px hsl(var(--foreground) / 0.09)',
+        editorial:
+          '0 2px 6px hsl(var(--foreground) / 0.04), 0 18px 40px -16px hsl(var(--foreground) / 0.1)',
+        pill: '0 2px 8px -2px hsl(var(--foreground) / 0.08)',
+      },
       keyframes: {
         'accordion-down': {
           from: { height: '0' },
@@ -115,16 +123,22 @@ const config: Config = {
           to: { height: '0' },
         },
         'reveal-up': {
-          from: { opacity: '0', transform: 'translateY(20px)' },
+          from: { opacity: '0', transform: 'translateY(10px)' },
           to: { opacity: '1', transform: 'translateY(0)' },
         },
         'reveal-down': {
-          from: { opacity: '0', transform: 'translateY(-20px)' },
+          from: { opacity: '0', transform: 'translateY(-10px)' },
           to: { opacity: '1', transform: 'translateY(0)' },
         },
         'scale-in': {
           from: { opacity: '0', transform: 'scale(0.95)' },
           to: { opacity: '1', transform: 'scale(1)' },
+        },
+        'heart-pop': {
+          '0%': { transform: 'scale(1)' },
+          '40%': { transform: 'scale(1.25)' },
+          '70%': { transform: 'scale(0.92)' },
+          '100%': { transform: 'scale(1)' },
         },
         shimmer: {
           from: { backgroundPosition: '200% 0' },
@@ -138,9 +152,10 @@ const config: Config = {
       animation: {
         'accordion-down': 'accordion-down 0.2s ease-out',
         'accordion-up': 'accordion-up 0.2s ease-out',
-        'reveal-up': 'reveal-up 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards',
-        'reveal-down': 'reveal-down 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards',
-        'scale-in': 'scale-in 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+        'reveal-up': 'reveal-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+        'reveal-down': 'reveal-down 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+        'scale-in': 'scale-in 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+        'heart-pop': 'heart-pop 0.32s cubic-bezier(0.22, 1, 0.36, 1)',
         shimmer: 'shimmer 8s ease-in-out infinite',
         float: 'float 6s ease-in-out infinite',
       },

@@ -41,4 +41,16 @@ describe('ProductCard', () => {
 
     expect(screen.getByRole('presentation')).toHaveAttribute('referrerPolicy', 'no-referrer');
   });
+
+  it('renders semantic availability pills and the Ad badge', () => {
+    const { rerender } = render(<ProductCard product={product} />);
+    expect(screen.getByText('Ad')).toBeInTheDocument();
+    expect(screen.getByText('In stock')).toHaveClass('bg-good', 'text-good-foreground');
+
+    rerender(<ProductCard product={{ ...product, availability: 'PREORDER' }} />);
+    expect(screen.getByText('Pre-order')).toHaveClass('bg-warn', 'text-warn-foreground');
+
+    rerender(<ProductCard product={{ ...product, availability: 'OUT_OF_STOCK' }} />);
+    expect(screen.getByText('Out of stock')).toHaveClass('bg-muted', 'text-muted-foreground');
+  });
 });

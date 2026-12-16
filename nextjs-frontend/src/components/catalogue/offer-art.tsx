@@ -57,7 +57,7 @@ export function OfferArt({ image, size = 'card', className }: OfferArtProps) {
       <div
         aria-hidden="true"
         className={cn(
-          'absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-[22%] shadow-sm',
+          'absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-[22%] shadow-card transition-transform duration-300 ease-out group-hover/card:scale-105',
           tint.product,
           isHero ? 'h-[52%] w-[30%]' : 'h-[58%] w-[34%]'
         )}
@@ -76,7 +76,7 @@ export function OfferArt({ image, size = 'card', className }: OfferArtProps) {
       </div>
       <Spark
         className={cn(
-          'absolute text-cta',
+          'absolute text-cta transition-transform duration-300 ease-out group-hover/card:rotate-12 group-hover/card:scale-110',
           isHero ? 'right-[16%] top-[30%] h-12 w-12' : 'right-[18%] top-[34%] h-6 w-6'
         )}
       />

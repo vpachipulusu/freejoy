@@ -36,13 +36,13 @@ function buildRows(offer: Offer): Row[] {
   return rows;
 }
 
-/** White card with a definition grid: label/value rows on phones, columns from 768px. */
+/** White callout card with a definition grid: label/value rows on phones, tinted tiles from 768px. */
 export function ImportantBits({ offer }: ImportantBitsProps) {
   const rows = buildRows(offer);
   return (
     <section
       aria-labelledby="important-bits-heading"
-      className="rounded-card border border-border bg-card p-5 sm:p-8"
+      className="rounded-editorial border border-border bg-card p-5 shadow-card sm:p-8"
     >
       <h2
         id="important-bits-heading"
@@ -50,14 +50,16 @@ export function ImportantBits({ offer }: ImportantBitsProps) {
       >
         The important bits
       </h2>
-      <dl className="mt-5 grid gap-y-4 md:grid-cols-3 md:gap-x-10">
+      <dl className="mt-5 grid gap-y-4 md:grid-cols-3 md:gap-5">
         {rows.map((row) => (
           <div
             key={row.label}
-            className="grid grid-cols-[7rem_1fr] gap-x-4 border-b border-border pb-4 last:border-b-0 last:pb-0 md:block md:border-b-0 md:pb-0"
+            className="grid grid-cols-[7rem_1fr] gap-x-4 border-b border-border pb-4 last:border-b-0 last:pb-0 md:block md:rounded-input md:border md:border-border/60 md:bg-background/70 md:p-4"
           >
-            <dt className="text-sm font-bold text-accent-ink">{row.label}</dt>
-            <dd className="text-sm text-muted-foreground md:mt-2">{row.body}</dd>
+            <dt className="text-xs font-extrabold uppercase tracking-wider text-accent-ink">
+              {row.label}
+            </dt>
+            <dd className="text-sm leading-relaxed text-muted-foreground md:mt-2">{row.body}</dd>
           </div>
         ))}
       </dl>

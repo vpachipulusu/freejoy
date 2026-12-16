@@ -20,30 +20,36 @@ interface OfferHeroProps {
 export function OfferHero({ offer, merchant, category, ended }: OfferHeroProps) {
   return (
     <section className="grid gap-8 lg:grid-cols-2 lg:items-start lg:gap-14">
-      <div className="relative">
-        <OfferArt image={offer.image} size="hero" />
-        <OfferTypeBadge
-          type={offer.offerType}
-          className="absolute left-4 top-4 sm:left-6 sm:top-6"
-        />
-        {offer.demo && <DemoBadge className="absolute bottom-4 right-4 sm:bottom-6 sm:right-6" />}
-        <SaveButton
-          slug={offer.slug}
-          title={offer.title}
-          className="absolute right-1 top-1 sm:right-3 sm:top-3"
-        />
+      <div className="relative rounded-editorial border border-border/70 bg-card p-2 shadow-editorial sm:p-3">
+        <div className="relative">
+          <OfferArt image={offer.image} size="hero" />
+          <OfferTypeBadge
+            type={offer.offerType}
+            className="absolute left-3 top-3 sm:left-5 sm:top-5"
+          />
+          {offer.demo && (
+            <DemoBadge className="absolute bottom-3 right-3 sm:bottom-5 sm:right-5" />
+          )}
+          <SaveButton
+            slug={offer.slug}
+            title={offer.title}
+            className="absolute right-1 top-1 sm:right-3 sm:top-3"
+          />
+        </div>
       </div>
-      <div className="flex flex-col gap-5 lg:pt-4">
+      <div className="flex flex-col gap-5 lg:pt-2">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-accent-ink">
+          <p className="inline-flex items-center rounded-pill border border-border/70 bg-secondary/75 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-accent-ink">
             {merchant.name} / {category.name}
           </p>
           {offer.sponsored && <SponsoredBadge />}
         </div>
-        <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl sm:leading-[1.1]">
+        <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl sm:leading-[1.08]">
           {offer.title}
         </h1>
-        <p className="max-w-xl text-base text-muted-foreground sm:text-lg">{offer.summary}</p>
+        <p className="max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+          {offer.summary}
+        </p>
         <OfferTrustPanel offer={offer} />
         {ended ? (
           <OfferEndedPanel categorySlug={category.slug} />
