@@ -35,9 +35,9 @@ export function CatalogueEmptyState({
   return (
     <section
       aria-labelledby="catalogue-empty-heading"
-      className="rounded-editorial border border-border bg-card px-6 py-12 text-center shadow-sm"
+      className="rounded-editorial border border-border bg-card px-6 py-12 text-center shadow-card sm:px-10 sm:py-14"
     >
-      <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-secondary text-cta">
+      <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-secondary text-cta shadow-sm">
         <Spark className="h-7 w-7" />
       </span>
       <h3
@@ -46,14 +46,14 @@ export function CatalogueEmptyState({
       >
         No freebies match that yet
       </h3>
-      <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
+      <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
         {request !== ''
           ? `We could not find anything for ${request}. Try a different word or clear the filters.`
           : 'There is nothing here right now. New finds are added regularly.'}
       </p>
       <Link
         href={catalogueBasePath(scopeCategory)}
-        className="mt-6 inline-flex min-h-11 items-center rounded-pill bg-cta px-6 text-sm font-bold text-cta-foreground transition-colors hover:bg-cta-hover"
+        className="mt-6 inline-flex min-h-11 items-center rounded-pill bg-cta px-6 text-sm font-bold text-cta-foreground shadow-pill transition-[background-color,transform] duration-200 hover:-translate-y-px hover:bg-cta-hover"
       >
         Clear filters
       </Link>
@@ -67,7 +67,7 @@ export function CatalogueEmptyState({
               <li key={category.slug}>
                 <Link
                   href={toCatalogueHref({ category: category.slug })}
-                  className="inline-flex min-h-11 items-center rounded-pill border border-border bg-background px-4 text-sm font-semibold text-foreground hover:bg-muted"
+                  className="inline-flex min-h-11 items-center rounded-pill border border-border bg-background px-4 text-sm font-semibold text-foreground shadow-sm transition-[background-color,border-color,transform] duration-200 hover:-translate-y-px hover:border-foreground/20 hover:bg-muted"
                 >
                   {category.name}
                 </Link>

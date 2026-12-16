@@ -38,10 +38,18 @@ export function SaveButton({ slug, title, className }: SaveButtonProps) {
       )}
     >
       {/* The tap target is 44px; the white disc the visitor sees is 32px, as in the design, so it fits a narrow card. */}
-      <span className="flex h-8 w-8 items-center justify-center rounded-pill border border-border bg-card shadow-sm group-hover/save:bg-muted">
+      <span
+        className={cn(
+          'flex h-8 w-8 items-center justify-center rounded-pill border border-border/80 bg-card/90 shadow-pill backdrop-blur-sm transition-colors duration-200 group-hover/save:bg-muted',
+          saved && 'border-cta/50 bg-card'
+        )}
+      >
         <Heart
           aria-hidden="true"
-          className={cn('h-4 w-4', saved ? 'fill-cta stroke-foreground' : 'fill-transparent')}
+          className={cn(
+            'h-4 w-4 transition-colors duration-200',
+            saved ? 'fill-cta stroke-foreground motion-safe:animate-heart-pop' : 'fill-transparent'
+          )}
         />
       </span>
     </button>

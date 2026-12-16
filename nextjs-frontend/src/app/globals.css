@@ -255,6 +255,26 @@
     @apply rounded-xl border border-border/60 bg-card shadow-sm transition-colors duration-200;
   }
 
+  /* Editorial storefront surfaces using semantic theme tokens for light and dark support */
+  .editorial-hero-surface {
+    background-color: hsl(var(--secondary));
+    background-image:
+      radial-gradient(circle at 88% 16%, hsl(var(--accent) / 0.75) 0%, transparent 46%),
+      radial-gradient(circle at 12% 92%, hsl(var(--card) / 0.65) 0%, transparent 50%);
+  }
+
+  .editorial-band-surface {
+    background-color: hsl(var(--accent));
+    background-image:
+      radial-gradient(circle at 92% 18%, hsl(var(--secondary) / 0.75) 0%, transparent 48%),
+      radial-gradient(circle at 6% 88%, hsl(var(--card) / 0.55) 0%, transparent 45%);
+  }
+
+  /* Interactive storefront card lift */
+  .card-interactive {
+    @apply shadow-card transition-[transform,box-shadow,border-color] duration-200 ease-out hover:-translate-y-0.5 hover:border-foreground/15 hover:shadow-card-hover;
+  }
+
   /* Staggered reveal children */
   .stagger-children > * {
     opacity: 0;

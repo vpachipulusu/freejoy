@@ -1,7 +1,7 @@
 import Link from 'next/link';
-import { Check } from 'lucide-react';
+import { Check, RotateCcw } from 'lucide-react';
 import type { CatalogueQuery, Category } from '@/lib/catalogue';
-import { catalogueHref } from './catalogue-links';
+import { catalogueBasePath, catalogueHref } from './catalogue-links';
 import { FilterHeading, OptionLink, PostageOption, TypeOptions } from './filter-options';
 
 interface FilterSidebarProps {
@@ -16,17 +16,31 @@ interface FilterSidebarProps {
  * current query, so the URL stays the single source of truth.
  */
 export function FilterSidebar({ query, categories, scopeCategory }: FilterSidebarProps) {
+  const hasActiveFilters =
+    (!scopeCategory && query.category !== null) ||
+    query.types.length > 0 ||
+    query.postage !== null ||
+    query.q !== '';
+
   return (
     <aside
       aria-labelledby="filter-heading"
-      className="hidden rounded-card border border-border bg-card p-4 shadow-sm lg:block"
+      className="hidden rounded-card border border-border bg-card p-5 shadow-card lg:sticky lg:top-24 lg:block"
     >
-      <h2
-        id="filter-heading"
-        className="border-b border-border px-3 pb-4 pt-2 font-display text-lg font-bold text-foreground"
-      >
-        Filter freebies
-      </h2>
+      <div className="flex items-center justify-between gap-2 border-b border-border px-2 pb-4 pt-1">
+        <h2 id="filter-heading" className="font-display text-lg font-extrabold text-foreground">
+          Filter freebies
+        </h2>
+        {hasActiveFilters && (
+          <Link
+            href={catalogueBasePath(scopeCategory)}
+            className="inline-flex min-h-11 items-center gap-1 rounded-pill px-2.5 text-xs font-bold text-accent-ink transition-colors hover:bg-muted"
+          >
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+            Reset
+          </Link>
+        )}
+      </div>
 
       <section aria-labelledby="filter-categories" className="border-b border-border py-4">
         <FilterHeading>
@@ -86,10 +100,10 @@ export function FilterSidebar({ query, categories, scopeCategory }: FilterSideba
         </div>
       </section>
 
-      <div className="flex items-start gap-3 rounded-input bg-accent p-3">
+      <div className="flex items-start gap-3 rounded-input border border-border/50 bg-accent/85 p-3.5">
         <span
           aria-hidden="true"
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-card text-accent-ink"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-card text-accent-ink shadow-sm"
         >
           <Check className="h-4 w-4" strokeWidth={3} />
         </span>

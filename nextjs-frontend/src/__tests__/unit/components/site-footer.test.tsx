@@ -31,4 +31,28 @@ describe('site footer links', () => {
     );
     expect(new Set(hrefs).size).toBe(hrefs.length);
   });
+
+  it('includes storefront explore links, offer-type shortcuts, and an alerts CTA', () => {
+    render(<SiteFooter />);
+
+    const explore = screen.getByRole('navigation', { name: 'Explore Freejoy' });
+    expect(within(explore).getByRole('link', { name: 'All freebies' })).toHaveAttribute(
+      'href',
+      '/freebies'
+    );
+    expect(within(explore).getByRole('link', { name: 'Products' })).toHaveAttribute(
+      'href',
+      '/products'
+    );
+
+    const types = screen.getByRole('navigation', { name: 'Offer types' });
+    expect(within(types).getByRole('link', { name: 'Free samples' })).toHaveAttribute(
+      'href',
+      '/freebies?type=free_sample'
+    );
+    expect(screen.getByRole('link', { name: 'Get free alerts' })).toHaveAttribute(
+      'href',
+      '/alerts'
+    );
+  });
 });

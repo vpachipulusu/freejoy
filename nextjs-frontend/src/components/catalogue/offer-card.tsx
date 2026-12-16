@@ -37,7 +37,7 @@ export function OfferCard({ offer, merchant, className, prefetch }: OfferCardPro
   return (
     <article
       className={cn(
-        'focus-proxy group/card relative flex flex-col rounded-card border border-border bg-card p-4 shadow-sm transition-shadow hover:shadow-md',
+        'focus-proxy group/card card-interactive relative flex flex-col rounded-card border border-border bg-card p-4',
         className
       )}
     >
@@ -74,9 +74,11 @@ export function OfferCard({ offer, merchant, className, prefetch }: OfferCardPro
       </h3>
       {/* Strict CAP 3.23 reading (checklist D-07): a "Free sample" badge never appears without its postage. */}
       {offer.offerType === 'free_sample' && (
-        <p className="mt-1 text-xs text-muted-foreground">Postage: {postageText(offer.postage)}</p>
+        <p className="mt-1.5 text-xs font-medium text-muted-foreground">
+          Postage: {postageText(offer.postage)}
+        </p>
       )}
-      <div className="mt-auto flex items-center justify-between gap-2 border-t border-border pt-3 text-xs">
+      <div className="mt-auto flex items-center justify-between gap-2 border-t border-border/80 pt-3.5 text-xs">
         {/* The mobile design (screens 05/06) keeps only the link on narrow cards. */}
         {freshness ? (
           <span className="hidden items-center gap-1 whitespace-nowrap text-muted-foreground sm:inline-flex">
@@ -88,7 +90,10 @@ export function OfferCard({ offer, merchant, className, prefetch }: OfferCardPro
         )}
         <span className="inline-flex items-center gap-1 font-bold text-accent-ink group-hover/card:underline group-has-[button:hover]/card:no-underline">
           View freebie
-          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          <ArrowRight
+            className="h-3.5 w-3.5 transition-transform duration-200 group-hover/card:translate-x-0.5"
+            aria-hidden="true"
+          />
         </span>
       </div>
     </article>

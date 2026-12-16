@@ -44,10 +44,10 @@ export function SearchForm({
       <label htmlFor={id} className="sr-only">
         Search freebies
       </label>
-      <div className="relative flex-1">
+      <div className="group relative flex-1">
         <Search
           aria-hidden="true"
-          className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground"
+          className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground transition-colors duration-200 group-focus-within:text-foreground"
         />
         <input
           id={id}
@@ -58,16 +58,16 @@ export function SearchForm({
           maxLength={MAX_QUERY_LENGTH}
           autoFocus={autoFocus}
           className={cn(
-            'w-full border bg-card pl-11 pr-4 text-sm text-foreground placeholder:text-muted-foreground hover:border-ring',
+            'w-full border text-sm text-foreground transition-[background-color,border-color,box-shadow] duration-200 placeholder:text-muted-foreground hover:border-foreground/25',
             isHero
-              ? 'h-14 rounded-card border-border pr-28 shadow-sm'
-              : 'h-11 rounded-pill border-border bg-muted'
+              ? 'h-14 rounded-card border-border bg-card pl-11 pr-28 shadow-card focus:border-foreground/30'
+              : 'h-11 rounded-pill border-border/80 bg-muted/75 pl-10 pr-4 hover:bg-card focus:bg-card'
           )}
         />
         {isHero && (
           <button
             type="submit"
-            className="absolute right-2 top-1/2 h-10 -translate-y-1/2 rounded-pill bg-cta px-5 text-sm font-bold text-cta-foreground transition-colors hover:bg-cta-hover"
+            className="absolute right-2 top-1/2 h-10 -translate-y-1/2 rounded-pill bg-cta px-5 text-sm font-bold text-cta-foreground shadow-pill transition-[background-color,transform] duration-200 hover:bg-cta-hover"
           >
             Search
           </button>
