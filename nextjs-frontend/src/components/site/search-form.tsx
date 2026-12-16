@@ -58,7 +58,7 @@ export function SearchForm({
           maxLength={MAX_QUERY_LENGTH}
           autoFocus={autoFocus}
           className={cn(
-            'w-full border text-sm text-foreground placeholder:text-muted-foreground transition-[background-color,border-color,box-shadow] duration-200 hover:border-foreground/25',
+            'w-full border text-sm text-foreground transition-[background-color,border-color,box-shadow] duration-200 placeholder:text-muted-foreground hover:border-foreground/25',
             isHero
               ? 'h-14 rounded-card border-border bg-card pl-11 pr-28 shadow-card focus:border-foreground/30'
               : 'h-11 rounded-pill border-border/80 bg-muted/75 pl-10 pr-4 hover:bg-card focus:bg-card'

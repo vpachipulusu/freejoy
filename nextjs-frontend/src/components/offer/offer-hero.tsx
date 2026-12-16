@@ -27,9 +27,7 @@ export function OfferHero({ offer, merchant, category, ended }: OfferHeroProps) 
             type={offer.offerType}
             className="absolute left-3 top-3 sm:left-5 sm:top-5"
           />
-          {offer.demo && (
-            <DemoBadge className="absolute bottom-3 right-3 sm:bottom-5 sm:right-5" />
-          )}
+          {offer.demo && <DemoBadge className="absolute bottom-3 right-3 sm:bottom-5 sm:right-5" />}
           <SaveButton
             slug={offer.slug}
             title={offer.title}

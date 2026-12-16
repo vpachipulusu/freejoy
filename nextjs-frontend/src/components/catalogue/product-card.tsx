@@ -20,7 +20,9 @@ function formatPrice(product: ApiProduct): string | null {
   }
 }
 
-function availabilityMeta(availability: string | null): { label: string; badgeClass: string } | null {
+function availabilityMeta(
+  availability: string | null
+): { label: string; badgeClass: string } | null {
   switch (availability) {
     case 'IN_STOCK':
       return { label: 'In stock', badgeClass: 'bg-good text-good-foreground' };

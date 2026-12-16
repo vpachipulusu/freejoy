@@ -171,7 +171,10 @@ export function SiteHeader() {
       </div>
 
       {searchOpen && (
-        <div id="mobile-search" className="border-t border-border bg-background/95 px-4 py-3 lg:hidden">
+        <div
+          id="mobile-search"
+          className="border-t border-border bg-background/95 px-4 py-3 lg:hidden"
+        >
           <SearchForm id="mobile-site-search" autoFocus className="w-full" />
         </div>
       )}

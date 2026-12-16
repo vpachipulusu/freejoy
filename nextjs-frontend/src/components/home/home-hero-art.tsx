@@ -37,7 +37,7 @@ export function HomeHeroArt({ className, demo }: { className?: string; demo: boo
         </g>
       </svg>
 
-      <Spark className="animate-float absolute left-[10%] top-[20%] h-[7%] w-[7%] text-cta" />
+      <Spark className="absolute left-[10%] top-[20%] h-[7%] w-[7%] animate-float text-cta" />
       <Spark className="absolute right-[18%] top-[2%] h-[7%] w-[7%] text-accent-ink" />
       <Spark className="absolute bottom-[34%] right-[2%] h-[7%] w-[7%] text-card" />
 

@@ -41,7 +41,11 @@ export function NewsletterBand() {
                 key={benefit}
                 className="inline-flex items-center gap-1.5 rounded-pill border border-border/60 bg-card/80 px-3 py-1 text-xs font-semibold text-foreground"
               >
-                <Check className="h-3.5 w-3.5 text-accent-ink" strokeWidth={2.5} aria-hidden="true" />
+                <Check
+                  className="h-3.5 w-3.5 text-accent-ink"
+                  strokeWidth={2.5}
+                  aria-hidden="true"
+                />
                 {benefit}
               </li>
             ))}
