@@ -9,6 +9,7 @@ import {
 } from '@/lib/catalogue';
 import { CatalogueEmptyState } from './catalogue-empty-state';
 import { CataloguePagination } from './catalogue-pagination';
+import { FavouritesResults } from './favourites-results';
 import { InlineError } from './inline-error';
 import { OfferGrid } from './offer-card';
 
@@ -29,10 +30,10 @@ function countLabel(total: number): string {
 export async function CatalogueHeading({ query }: Pick<CatalogueResultsProps, 'query'>) {
   // Read separately: a search outage must not cost the heading its category name, nor the reverse.
   const [searched, categoriesRead] = await Promise.all([
-    settle(searchOffers(query)),
+    query.favouritesOnly ? Promise.resolve(null) : settle(searchOffers(query)),
     settle(getCategories()),
   ]);
-  const page = searched.ok ? searched.data : null;
+  const page = searched?.ok ? searched.data : null;
   const category = categoriesRead.ok
     ? categoriesRead.data.find((entry) => entry.slug === query.category)
     : undefined;
@@ -43,7 +44,7 @@ export async function CatalogueHeading({ query }: Pick<CatalogueResultsProps, 'q
         id="catalogue-results-heading"
         className="font-display text-2xl font-extrabold tracking-tight text-foreground"
       >
-        {category?.name ?? 'All freebies'}
+        {category?.name ?? (query.favouritesOnly ? 'Favourite freebies' : 'All freebies')}
       </h2>
       {page && (
         <p aria-live="polite" className="mt-1 text-sm text-muted-foreground">
@@ -56,6 +57,27 @@ export async function CatalogueHeading({ query }: Pick<CatalogueResultsProps, 'q
 
 /** Results column body: grid (or empty or error state), pagination and the terms note. */
 export async function CatalogueResults({ query, scopeCategory }: CatalogueResultsProps) {
+  if (query.favouritesOnly) {
+    const [categoriesRead, source] = await Promise.all([
+      settle(getCategories()),
+      getCatalogueSource(),
+    ]);
+    if (!categoriesRead.ok) return <InlineError className="mt-6" />;
+    return (
+      <div>
+        <FavouritesResults
+          query={query}
+          categories={categoriesRead.data}
+          scopeCategory={scopeCategory}
+        />
+        <p className="mt-8 text-sm text-muted-foreground">
+          {source === 'fixture' && 'Sample listings for the design preview. '}Availability can
+          change quickly, so always read the provider’s terms.
+        </p>
+      </div>
+    );
+  }
+
   const [loaded, source] = await Promise.all([
     settle(Promise.all([searchOffers(query), getMerchants(), getCategories()])),
     getCatalogueSource(),

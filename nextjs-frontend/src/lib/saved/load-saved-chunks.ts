@@ -1,13 +1,16 @@
-import type { CardOffer } from '@/lib/catalogue/types';
+import type { SavedCatalogueOffer } from '@/lib/catalogue/types';
 import { SAVED_OFFERS_REQUEST_LIMIT } from '@/lib/saved/limits';
 
 /** What the server action answers (`loadSavedOffersAction`), as far as this loop needs to know. */
 export type SavedAnswer =
-  | { success: true; data: { offers: CardOffer[]; missing: string[]; unavailable: string[] } }
+  | {
+      success: true;
+      data: { offers: SavedCatalogueOffer[]; missing: string[]; unavailable: string[] };
+    }
   | { success: false; error: string };
 
 export interface ChunksOutcome {
-  offers: CardOffer[];
+  offers: SavedCatalogueOffer[];
   /** The catalogue said these no longer exist: safe to remove from the list. */
   missing: string[];
   /** Everything else that was not shown: never remove these. */

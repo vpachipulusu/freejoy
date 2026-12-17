@@ -20,6 +20,7 @@ describe('DEFAULT_QUERY', () => {
       category: null,
       types: [],
       postage: null,
+      favouritesOnly: false,
       sort: 'newest',
       page: 1,
     });
@@ -69,6 +70,11 @@ describe('parseCatalogueParams', () => {
     expect(parseCatalogueParams({ postage: 'paid' }).postage).toBeNull();
   });
 
+  it('reads the favourites-only filter', () => {
+    expect(parseCatalogueParams({ favourites: '1' }).favouritesOnly).toBe(true);
+    expect(parseCatalogueParams({ favourites: 'true' }).favouritesOnly).toBe(false);
+  });
+
   it('accepts known sort keys and falls back to newest otherwise', () => {
     expect(parseCatalogueParams({ sort: 'a_z' }).sort).toBe('a_z');
     expect(parseCatalogueParams({ sort: 'ending_soon' }).sort).toBe('ending_soon');
@@ -113,6 +119,7 @@ describe('toCatalogueHref', () => {
       category: 'beauty',
       types: ['cashback'],
       postage: 'free',
+      favouritesOnly: true,
       sort: 'a_z',
       page: 3,
     });
@@ -122,6 +129,7 @@ describe('toCatalogueHref', () => {
       category: 'beauty',
       type: 'cashback',
       postage: 'free',
+      favourites: '1',
       sort: 'a_z',
       page: '3',
     });
@@ -134,6 +142,7 @@ describe('catalogue URL round trip', () => {
     { q: 'face cream' },
     { category: 'food-drink', sort: 'ending_soon' },
     { types: ['free_trial', 'competition'], postage: 'free' },
+    { favouritesOnly: true },
     { q: 'a&b=c', category: 'pets', types: ['voucher'], postage: 'free', sort: 'a_z', page: 7 },
   ];
 
@@ -164,6 +173,7 @@ describe('withQuery', () => {
     expect(withQuery(current, { q: 'tea' }).page).toBe(1);
     expect(withQuery(current, { types: ['voucher'] }).page).toBe(1);
     expect(withQuery(current, { postage: 'free' }).page).toBe(1);
+    expect(withQuery(current, { favouritesOnly: true }).page).toBe(1);
     expect(withQuery(current, { sort: 'a_z' }).page).toBe(1);
   });
 

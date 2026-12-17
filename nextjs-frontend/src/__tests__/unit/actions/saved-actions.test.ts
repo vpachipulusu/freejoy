@@ -452,13 +452,15 @@ describe('loadSavedOffersAction: what counts as gone', () => {
   });
 });
 
-describe('loadSavedOffersAction: only what a card needs leaves the server', () => {
-  it('returns a card-shaped projection, not the whole offer', async () => {
+describe('loadSavedOffersAction: only public card and filter fields leave the server', () => {
+  it('returns a card and saved-filter projection, not the whole offer', async () => {
     const result = dataOf(await loadSavedOffersAction([live[0].slug]));
 
     expect(Object.keys(result.offers[0]).sort()).toEqual(
       [
         'demo',
+        'categorySlug',
+        'endAt',
         'freshness',
         'id',
         'image',
@@ -469,6 +471,8 @@ describe('loadSavedOffersAction: only what a card needs leaves the server', () =
         'slug',
         'source',
         'sponsored',
+        'startAt',
+        'summary',
         'title',
       ].sort()
     );

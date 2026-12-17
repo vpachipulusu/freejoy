@@ -2,10 +2,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import { loadSavedChunks } from '@/lib/saved/load-saved-chunks';
 import { OFFERS } from '@/lib/catalogue/fixtures';
-import { toCardOffer, type CardOffer } from '@/lib/catalogue/types';
+import { toSavedCatalogueOffer, type SavedCatalogueOffer } from '@/lib/catalogue/types';
 
 const slugs = (count: number) => Array.from({ length: count }, (_, i) => `offer-${i}`);
-const cardFor = (slug: string): CardOffer => ({ ...toCardOffer(OFFERS[0]), slug, id: slug });
+const cardFor = (slug: string): SavedCatalogueOffer => ({
+  ...toSavedCatalogueOffer(OFFERS[0]),
+  slug,
+  id: slug,
+});
 
 type Answer = { offers?: string[]; missing?: string[]; unavailable?: string[] };
 const ok = ({ offers = [], missing = [], unavailable = [] }: Answer) => ({

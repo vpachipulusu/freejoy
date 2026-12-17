@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { loadSavedOffersAction } from '@/app/actions/saved-actions';
-import type { CardOffer } from '@/lib/catalogue/types';
+import type { SavedCatalogueOffer } from '@/lib/catalogue/types';
 import { SAVED_OFFERS_REQUEST_LIMIT } from '@/lib/saved/limits';
 import { loadSavedChunks, type ChunksOutcome } from '@/lib/saved/load-saved-chunks';
 import { removeSavedMany } from '@/lib/saved/saved-store';
@@ -12,8 +12,10 @@ export type SavedPhase = 'loading' | 'empty' | 'list';
 
 export interface SavedOffersState {
   phase: SavedPhase;
+  /** All currently saved slugs, including offers not loaded yet. */
+  savedSlugs: readonly string[];
   /** Offers to show, newest saved first. */
-  offers: readonly CardOffer[];
+  offers: readonly SavedCatalogueOffer[];
   /** Everything saved on this device, shown or not. */
   total: number;
   /** Slugs in the visible window that the server has not answered for yet. */
@@ -31,7 +33,7 @@ export interface SavedOffersState {
 }
 
 interface Resolved {
-  loaded: ReadonlyMap<string, CardOffer>;
+  loaded: ReadonlyMap<string, SavedCatalogueOffer>;
   unavailable: ReadonlySet<string>;
   /** The catalogue answered nothing at all: every slug not shown counts as unavailable. */
   stopped: boolean;
@@ -59,7 +61,7 @@ const readNothing = (outcome: ChunksOutcome) =>
 export function useSavedOffers(): SavedOffersState {
   const hydrated = useHydrated();
   const slugs = useSavedSlugs();
-  const [loaded, setLoaded] = useState<ReadonlyMap<string, CardOffer>>(() => new Map());
+  const [loaded, setLoaded] = useState<ReadonlyMap<string, SavedCatalogueOffer>>(() => new Map());
   const [unavailable, setUnavailable] = useState<ReadonlySet<string>>(() => new Set());
   const [stopped, setStopped] = useState(false);
   const [removedCount, setRemovedCount] = useState(0);
@@ -135,6 +137,7 @@ export function useSavedOffers(): SavedOffersState {
 
   return {
     phase,
+    savedSlugs: slugs,
     offers,
     total: slugs.length,
     pendingCount,

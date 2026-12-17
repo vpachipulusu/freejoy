@@ -15,6 +15,7 @@ function carriedParams(query: CatalogueQuery): [string, string][] {
   if (query.category !== null) params.push(['category', query.category]);
   if (query.types.length > 0) params.push(['type', query.types.join(',')]);
   if (query.postage !== null) params.push(['postage', query.postage]);
+  if (query.favouritesOnly) params.push(['favourites', '1']);
   if (query.sort !== 'newest') params.push(['sort', query.sort]);
   return params;
 }

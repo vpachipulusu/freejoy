@@ -116,6 +116,8 @@ export interface CatalogueQuery {
   types: OfferType[];
   /** `'free'` = only offers with no postage. */
   postage: 'free' | null;
+  /** Show only live offers saved in this browser. */
+  favouritesOnly: boolean;
   sort: SortKey;
   page: number;
 }
@@ -164,6 +166,14 @@ export const SORT_LABELS: Record<SortKey, string> = {
 
 export const CATALOGUE_PAGE_SIZE = 12;
 
+/** Public offer metadata needed to search and sort a device's saved catalogue results. */
+export interface SavedCatalogueOffer extends CardOffer {
+  summary: Offer['summary'];
+  categorySlug: Offer['categorySlug'];
+  startAt: Offer['startAt'];
+  endAt: Offer['endAt'];
+}
+
 /** What an offer card reads. The Saved page sends only this much of an offer to the browser. */
 export type CardOffer = Pick<
   Offer,
@@ -196,5 +206,15 @@ export function toCardOffer(offer: Offer): CardOffer {
     source: offer.source,
     merchantSlug: offer.merchantSlug,
     merchant: offer.merchant,
+  };
+}
+
+export function toSavedCatalogueOffer(offer: Offer): SavedCatalogueOffer {
+  return {
+    ...toCardOffer(offer),
+    summary: offer.summary,
+    categorySlug: offer.categorySlug,
+    startAt: offer.startAt,
+    endAt: offer.endAt,
   };
 }

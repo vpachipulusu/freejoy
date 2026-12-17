@@ -51,6 +51,15 @@ describe('Server-only import pattern', () => {
     expect(flagged(`import type { Offer } from '@/lib/catalogue/types';`)).toBe(0);
     expect(flagged(`import { x } from '@/lib/catalogue/offer-url';`)).toBe(0);
   });
+
+  it('should keep shared catalogue links on pure helpers', () => {
+    const source = readFileSync(
+      path.resolve(SRC_DIR, 'components/catalogue/catalogue-links.ts'),
+      'utf8'
+    );
+
+    expect(flagged(source)).toBe(0);
+  });
 });
 
 describe('Backend settings stay out of the browser', () => {

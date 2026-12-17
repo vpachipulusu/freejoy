@@ -131,6 +131,14 @@ describe('freebies page', () => {
     expect(metadata.robots).toEqual({ index: false, follow: true });
   });
 
+  it('does not index the favourites-only view', async () => {
+    const metadata = await freebiesMetadata({
+      searchParams: Promise.resolve({ favourites: '1' }),
+    });
+
+    expect(metadata.robots).toEqual({ index: false, follow: true });
+  });
+
   it('renders the header with the search prefilled from the URL', async () => {
     const element = await FreebiesPage({ searchParams: Promise.resolve({ q: 'tea' }) });
     const [header] = elementsOf(element);
@@ -237,6 +245,27 @@ describe('filter sidebar', () => {
     const postage = screen.getByRole('link', { name: 'No postage required' });
     expect(postage).toHaveAttribute('aria-current', 'true');
     expect(postage).toHaveAttribute('href', '/freebies?q=pet&type=free_sample&sort=a_z');
+  });
+
+  it('preserves the other filters when toggling favourites-only', async () => {
+    const categories = await getCategories();
+    const favouritesQuery = parseCatalogueParams({
+      q: 'pet',
+      type: 'free_sample',
+      postage: 'free',
+      sort: 'a_z',
+      page: '3',
+      favourites: '1',
+    });
+
+    render(<FilterSidebar query={favouritesQuery} categories={categories} />);
+
+    const favourites = screen.getByRole('link', { name: 'Favourites only' });
+    expect(favourites).toHaveAttribute('aria-current', 'true');
+    expect(favourites).toHaveAttribute(
+      'href',
+      '/freebies?q=pet&type=free_sample&postage=free&sort=a_z'
+    );
   });
 
   it('marks All freebies as the current category when none is chosen', async () => {
