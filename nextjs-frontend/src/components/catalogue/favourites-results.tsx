@@ -38,13 +38,7 @@ function ShowMore({ loading, onClick }: { loading: boolean; onClick: () => void 
 export function FavouritesResults({ query, categories, scopeCategory }: FavouritesResultsProps) {
   const state = useSavedOffers();
   const matching = useMemo(
-    () =>
-      filterSavedCatalogueOffers(
-        state.offers,
-        state.savedSlugs,
-        query,
-        categories
-      ),
+    () => filterSavedCatalogueOffers(state.offers, state.savedSlugs, query, categories),
     [categories, query, state.offers, state.savedSlugs]
   );
   const page = paginate(matching, query.page);
@@ -127,7 +121,12 @@ export function FavouritesResults({ query, categories, scopeCategory }: Favourit
 
       {matching.length > 0 ? (
         <>
-          <OfferGrid offers={page.items} merchants={[]} className="xl:grid-cols-3" prefetch={false} />
+          <OfferGrid
+            offers={page.items}
+            merchants={[]}
+            className="xl:grid-cols-3"
+            prefetch={false}
+          />
           {page.pageCount > 1 && (
             <div className="mt-10">
               <CataloguePagination page={page} query={query} scopeCategory={scopeCategory} />
@@ -136,10 +135,14 @@ export function FavouritesResults({ query, categories, scopeCategory }: Favourit
         </>
       ) : state.hasMore ? (
         <p className="rounded-card border border-border bg-card p-5 text-sm text-muted-foreground">
-          No matching favourites have loaded yet. Show more to check the rest of your saved freebies.
+          No matching favourites have loaded yet. Show more to check the rest of your saved
+          freebies.
         </p>
       ) : state.failed || state.unavailableCount > 0 ? (
-        <p role="status" className="rounded-card border border-border bg-card p-5 text-sm text-muted-foreground">
+        <p
+          role="status"
+          className="rounded-card border border-border bg-card p-5 text-sm text-muted-foreground"
+        >
           We could not check all your saved freebies, so we cannot confirm whether any match.
         </p>
       ) : (
@@ -167,7 +170,9 @@ export function FavouritesResults({ query, categories, scopeCategory }: Favourit
         </section>
       )}
 
-      {(state.hasMore || loadingMore) && <ShowMore loading={loadingMore} onClick={state.showMore} />}
+      {(state.hasMore || loadingMore) && (
+        <ShowMore loading={loadingMore} onClick={state.showMore} />
+      )}
     </div>
   );
 }

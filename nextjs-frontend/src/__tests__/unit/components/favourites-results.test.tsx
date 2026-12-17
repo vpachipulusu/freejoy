@@ -93,7 +93,9 @@ describe('FavouritesResults', () => {
     );
 
     expect(screen.getByText(/cannot confirm whether any match/i)).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'No saved freebies match those filters' })).toBeNull();
+    expect(
+      screen.queryByRole('heading', { name: 'No saved freebies match those filters' })
+    ).toBeNull();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 });

@@ -1,4 +1,5 @@
-import { toCatalogueHref, withQuery, type CatalogueQuery } from '@/lib/catalogue';
+import { toCatalogueHref, withQuery } from '@/lib/catalogue/offer-url';
+import type { CatalogueQuery } from '@/lib/catalogue/types';
 export { isRefinedQuery as hasActiveRefinement } from '@/lib/seo/indexing';
 
 export function categoryPath(slug: string): string {

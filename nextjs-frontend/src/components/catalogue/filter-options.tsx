@@ -95,11 +95,7 @@ export function FavouritesOption({ query, scopeCategory }: OptionsProps) {
     <OptionLink
       kind="checkbox"
       selected={query.favouritesOnly}
-      href={catalogueHref(
-        query,
-        { favouritesOnly: !query.favouritesOnly },
-        scopeCategory
-      )}
+      href={catalogueHref(query, { favouritesOnly: !query.favouritesOnly }, scopeCategory)}
     >
       Favourites only
     </OptionLink>
