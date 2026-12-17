@@ -2,7 +2,13 @@ import Link from 'next/link';
 import { Check, RotateCcw } from 'lucide-react';
 import type { CatalogueQuery, Category } from '@/lib/catalogue';
 import { catalogueBasePath, catalogueHref } from './catalogue-links';
-import { FilterHeading, OptionLink, PostageOption, TypeOptions } from './filter-options';
+import {
+  FavouritesOption,
+  FilterHeading,
+  OptionLink,
+  PostageOption,
+  TypeOptions,
+} from './filter-options';
 
 interface FilterSidebarProps {
   query: CatalogueQuery;
@@ -20,6 +26,7 @@ export function FilterSidebar({ query, categories, scopeCategory }: FilterSideba
     (!scopeCategory && query.category !== null) ||
     query.types.length > 0 ||
     query.postage !== null ||
+    query.favouritesOnly ||
     query.q !== '';
 
   return (
@@ -97,6 +104,15 @@ export function FilterSidebar({ query, categories, scopeCategory }: FilterSideba
         </FilterHeading>
         <div className="mt-2">
           <PostageOption query={query} scopeCategory={scopeCategory} />
+        </div>
+      </section>
+
+      <section aria-labelledby="filter-favourites" className="border-t border-border py-4">
+        <FilterHeading>
+          <span id="filter-favourites">Favourites</span>
+        </FilterHeading>
+        <div className="mt-2">
+          <FavouritesOption query={query} scopeCategory={scopeCategory} />
         </div>
       </section>
 

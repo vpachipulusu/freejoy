@@ -34,5 +34,10 @@ export function toggleType<T extends string>(types: readonly T[], type: T): T[] 
 
 /** Count shown on the mobile "Filter" button: the filters that live inside the drawer. */
 export function drawerFilterCount(query: CatalogueQuery): number {
-  return query.types.length + (query.postage ? 1 : 0) + (query.sort !== 'newest' ? 1 : 0);
+  return (
+    query.types.length +
+    (query.postage ? 1 : 0) +
+    (query.favouritesOnly ? 1 : 0) +
+    (query.sort !== 'newest' ? 1 : 0)
+  );
 }

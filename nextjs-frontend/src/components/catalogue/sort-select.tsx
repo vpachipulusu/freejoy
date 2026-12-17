@@ -15,6 +15,7 @@ function hiddenParams(query: CatalogueQuery, scopeCategory?: string): [string, s
   if (query.category !== null && !scopeCategory) params.push(['category', query.category]);
   if (query.types.length > 0) params.push(['type', query.types.join(',')]);
   if (query.postage !== null) params.push(['postage', query.postage]);
+  if (query.favouritesOnly) params.push(['favourites', '1']);
   return params;
 }
 

@@ -2,13 +2,14 @@
 import { describe, expect, it } from 'vitest';
 import { filterSavedCatalogueOffers } from '@/lib/catalogue/saved-catalogue';
 import { DEFAULT_QUERY, parseCatalogueParams } from '@/lib/catalogue';
+import { CATEGORIES, OFFERS } from '@/lib/catalogue/fixtures';
+import { toSavedCatalogueOffer, type SavedCatalogueOffer } from '@/lib/catalogue/types';
 
-const categories = [{ slug: 'pets', name: 'Pets' }];
+const baseOffer = toSavedCatalogueOffer(OFFERS[0] as (typeof OFFERS)[number]);
 
-function offer(overrides: Record<string, unknown> = {}) {
+function offer(overrides: Partial<SavedCatalogueOffer> = {}): SavedCatalogueOffer {
   return {
-    id: 'offer',
-    slug: 'offer',
+    ...baseOffer,
     title: 'Pet treat',
     summary: 'A sample for pets',
     categorySlug: 'pets',
@@ -16,8 +17,6 @@ function offer(overrides: Record<string, unknown> = {}) {
     postage: { kind: 'free' },
     startAt: '2026-01-01',
     endAt: null,
-    merchantSlug: 'paws',
-    merchant: { slug: 'paws', name: 'Paws', logoUrl: null },
     ...overrides,
   };
 }
@@ -48,7 +47,7 @@ describe('filterSavedCatalogueOffers', () => {
       offers,
       ['saved-pet', 'saved-other-category', 'saved-other-type', 'saved-paid'],
       query,
-      categories
+      CATEGORIES
     );
 
     expect(filtered.map((item) => item.slug)).toEqual(['saved-pet']);
@@ -64,7 +63,7 @@ describe('filterSavedCatalogueOffers', () => {
       offers,
       ['a', 'z'],
       { ...DEFAULT_QUERY, favouritesOnly: true, sort: 'ending_soon' },
-      categories
+      CATEGORIES
     );
 
     expect(sorted.map((item) => item.slug)).toEqual(['a', 'z']);

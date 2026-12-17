@@ -10,9 +10,9 @@ import {
   getToday,
   isLive,
   lookupOffer,
-  toCardOffer,
-  type CardOffer,
+  toSavedCatalogueOffer,
   type Offer,
+  type SavedCatalogueOffer,
 } from '@/lib/catalogue';
 import { MAX_SLUG_LENGTH, SLUG_PATTERN } from '@/lib/catalogue/slug';
 import { SAVED_OFFERS_REQUEST_LIMIT } from '@/lib/saved/limits';
@@ -24,7 +24,7 @@ import { rateLimit } from '@/lib/middleware/rate-limit';
  * offers they name, through the same catalogue facade the pages use (so the browser never calls FastAPI,
  * and a read goes through the one-minute Data Cache). Each slug ends up in exactly one list:
  *
- * - `offers`: published, live and public, as the card-shaped projection the card needs and nothing more.
+ * - `offers`: published, live and public, as the card projection plus the public fields needed by saved filters.
  * - `missing`: the catalogue gave a definitive answer that there is no such public offer (not found, ended,
  *   expired, or an answer for another slug). The Saved page drops these from the list and from the browser.
  * - `unavailable`: anything else: an outage, a 429, a record this site cannot read yet, or a slug this call
@@ -61,12 +61,15 @@ const slugsSchema = z
   .max(SAVED_OFFERS_REQUEST_LIMIT);
 
 type Resolution =
-  | { kind: 'found'; offer: CardOffer }
+  | { kind: 'found'; offer: SavedCatalogueOffer }
   | { kind: 'missing' }
   | { kind: 'unavailable' };
 
 export type SavedOffersResult =
-  | { success: true; data: { offers: CardOffer[]; missing: string[]; unavailable: string[] } }
+  | {
+      success: true;
+      data: { offers: SavedCatalogueOffer[]; missing: string[]; unavailable: string[] };
+    }
   | { success: false; error: string };
 
 async function withMerchant(offer: Offer): Promise<Offer> {
@@ -83,7 +86,7 @@ async function resolveSlug(slug: string, today: string): Promise<Resolution> {
   if (lookup.offer.slug !== slug) return { kind: 'unavailable' };
   // The facade also answers for an expired offer (so its page can say it ended): a card must not.
   if (!isLive(lookup.offer, today)) return { kind: 'missing' };
-  return { kind: 'found', offer: toCardOffer(await withMerchant(lookup.offer)) };
+  return { kind: 'found', offer: toSavedCatalogueOffer(await withMerchant(lookup.offer)) };
 }
 
 /** Whether to stop taking new slugs: a 429, a run of failures with no answer between them, or too long. */
@@ -200,7 +203,7 @@ export async function loadSavedOffersAction(input: unknown): Promise<SavedOffers
 
   const resolutions = await resolveAll(slugs, today);
 
-  const offers: CardOffer[] = [];
+  const offers: SavedCatalogueOffer[] = [];
   const missing: string[] = [];
   const unavailable: string[] = [];
   resolutions.forEach((resolution, index) => {

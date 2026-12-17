@@ -89,6 +89,23 @@ export function PostageOption({ query, scopeCategory }: OptionsProps) {
   );
 }
 
+/** Device-local saved-offer toggle. */
+export function FavouritesOption({ query, scopeCategory }: OptionsProps) {
+  return (
+    <OptionLink
+      kind="checkbox"
+      selected={query.favouritesOnly}
+      href={catalogueHref(
+        query,
+        { favouritesOnly: !query.favouritesOnly },
+        scopeCategory
+      )}
+    >
+      Favourites only
+    </OptionLink>
+  );
+}
+
 /** Sort choices as links, for the phone drawer where a native select is awkward. */
 export function SortOptions({ query, scopeCategory }: OptionsProps) {
   return (

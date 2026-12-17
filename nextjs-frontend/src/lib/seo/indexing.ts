@@ -46,6 +46,7 @@ export function isRefinedQuery(query: CatalogueQuery): boolean {
     query.category !== null ||
     query.types.length > 0 ||
     query.postage !== null ||
+    query.favouritesOnly ||
     query.sort !== 'newest' ||
     query.page > 1
   );

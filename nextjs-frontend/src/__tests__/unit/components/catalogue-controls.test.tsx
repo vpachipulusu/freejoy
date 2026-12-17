@@ -2,9 +2,24 @@ import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { setupUser } from '@/__tests__/unit/helpers/user';
 import { CataloguePagination, pageWindow } from '@/components/catalogue/catalogue-pagination';
+import { DrawerFilters } from '@/components/catalogue/drawer-filters';
 import { FilterDrawer } from '@/components/catalogue/filter-drawer';
 import { SortSelect } from '@/components/catalogue/sort-select';
 import { DEFAULT_QUERY, SORT_LABELS, parseCatalogueParams } from '@/lib/catalogue';
+import { drawerFilterCount } from '@/components/catalogue/catalogue-links';
+
+describe('favourites filter controls', () => {
+  it('is available in the mobile drawer and counts as an active filter', () => {
+    const query = parseCatalogueParams({ type: 'voucher', favourites: '1' });
+    render(<DrawerFilters query={query} />);
+
+    expect(screen.getByRole('link', { name: 'Favourites only' })).toHaveAttribute(
+      'aria-current',
+      'true'
+    );
+    expect(drawerFilterCount(query)).toBe(2);
+  });
+});
 
 describe('filter drawer', () => {
   it('opens from the Filter button and closes with Escape', async () => {
@@ -73,6 +88,7 @@ describe('sort select', () => {
       category: 'food-drink',
       type: 'free_sample,voucher',
       postage: 'free',
+      favourites: '1',
       page: '2',
     });
 
@@ -86,6 +102,7 @@ describe('sort select', () => {
       ['category', 'food-drink'],
       ['type', 'free_sample,voucher'],
       ['postage', 'free'],
+      ['favourites', '1'],
     ]);
   });
 

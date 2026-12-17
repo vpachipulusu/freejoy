@@ -75,7 +75,9 @@ export function filterOffers(
   });
 }
 
-function compareTitles(a: Offer, b: Offer): number {
+type SortableOffer = Pick<Offer, 'title' | 'startAt' | 'endAt'>;
+
+function compareTitles(a: Pick<SortableOffer, 'title'>, b: Pick<SortableOffer, 'title'>): number {
   return a.title.localeCompare(b.title, 'en-GB');
 }
 
@@ -85,11 +87,11 @@ function compareDatesDescending(a: string, b: string): number {
   return a < b ? 1 : -1;
 }
 
-function compareNewest(a: Offer, b: Offer): number {
+function compareNewest(a: SortableOffer, b: SortableOffer): number {
   return compareDatesDescending(a.startAt, b.startAt) || compareTitles(a, b);
 }
 
-function compareEndingSoon(a: Offer, b: Offer): number {
+function compareEndingSoon(a: SortableOffer, b: SortableOffer): number {
   if (a.endAt !== null && b.endAt !== null) {
     if (a.endAt !== b.endAt) return a.endAt < b.endAt ? -1 : 1;
     return compareTitles(a, b);
@@ -99,14 +101,14 @@ function compareEndingSoon(a: Offer, b: Offer): number {
   return compareNewest(a, b);
 }
 
-const COMPARATORS: Record<SortKey, (a: Offer, b: Offer) => number> = {
+const COMPARATORS: Record<SortKey, (a: SortableOffer, b: SortableOffer) => number> = {
   newest: compareNewest,
   ending_soon: compareEndingSoon,
   a_z: compareTitles,
 };
 
 /** Returns a new, sorted array; the input is never mutated. */
-export function sortOffers(offers: readonly Offer[], sort: SortKey): Offer[] {
+export function sortOffers<T extends SortableOffer>(offers: readonly T[], sort: SortKey): T[] {
   return [...offers].sort(COMPARATORS[sort]);
 }
 

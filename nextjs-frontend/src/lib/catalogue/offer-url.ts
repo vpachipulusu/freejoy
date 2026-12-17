@@ -11,6 +11,7 @@ export const DEFAULT_QUERY: CatalogueQuery = {
   category: null,
   types: [],
   postage: null,
+  favouritesOnly: false,
   sort: 'newest',
   page: 1,
 };
@@ -49,6 +50,7 @@ export function parseCatalogueParams(params: RawParams): CatalogueQuery {
     category: isValidSlug(category) ? category : null,
     types: parseTypes(params.type),
     postage: firstValue(params.postage).trim() === 'free' ? 'free' : null,
+    favouritesOnly: firstValue(params.favourites).trim() === '1',
     sort: parseSort(firstValue(params.sort).trim()),
     page: parsePage(params.page),
   };
@@ -65,6 +67,7 @@ export function toCatalogueHref(
   if (merged.category !== DEFAULT_QUERY.category) search.set('category', merged.category ?? '');
   if (merged.types.length > 0) search.set('type', merged.types.join(','));
   if (merged.postage !== DEFAULT_QUERY.postage) search.set('postage', merged.postage ?? '');
+  if (merged.favouritesOnly) search.set('favourites', '1');
   if (merged.sort !== DEFAULT_QUERY.sort) search.set('sort', merged.sort);
   if (merged.page !== DEFAULT_QUERY.page) search.set('page', String(merged.page));
 

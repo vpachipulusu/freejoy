@@ -1,7 +1,13 @@
 import Link from 'next/link';
 import type { CatalogueQuery } from '@/lib/catalogue';
 import { catalogueBasePath } from './catalogue-links';
-import { FilterHeading, PostageOption, SortOptions, TypeOptions } from './filter-options';
+import {
+  FavouritesOption,
+  FilterHeading,
+  PostageOption,
+  SortOptions,
+  TypeOptions,
+} from './filter-options';
 
 interface DrawerFiltersProps {
   query: CatalogueQuery;
@@ -9,7 +15,7 @@ interface DrawerFiltersProps {
 }
 
 /**
- * The controls inside the phone filter drawer: offer type, postage, sort and "Clear filters". They
+ * The controls inside the phone filter drawer: offer type, postage, favourites, sort and "Clear filters". They
  * are rendered on the server as links and passed to the client drawer as children.
  */
 export function DrawerFilters({ query, scopeCategory }: DrawerFiltersProps) {
@@ -29,6 +35,14 @@ export function DrawerFilters({ query, scopeCategory }: DrawerFiltersProps) {
         </FilterHeading>
         <div className="mt-2">
           <PostageOption query={query} scopeCategory={scopeCategory} />
+        </div>
+      </section>
+      <section aria-labelledby="drawer-favourites">
+        <FilterHeading>
+          <span id="drawer-favourites">Favourites</span>
+        </FilterHeading>
+        <div className="mt-2">
+          <FavouritesOption query={query} scopeCategory={scopeCategory} />
         </div>
       </section>
       <section aria-labelledby="drawer-sort">
