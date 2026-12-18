@@ -37,6 +37,7 @@ EXPECTED_TABLES = {
     "categories",
     "merchants",
     "offers",
+    "product_launches",
     "affiliate_links",
     "click_events",
     "email_subscribers",
