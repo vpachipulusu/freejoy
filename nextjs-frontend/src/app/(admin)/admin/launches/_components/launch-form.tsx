@@ -253,11 +253,7 @@ export function LaunchForm({
             )}
           </Field>
 
-          <Field
-            id="launch-date"
-            label="Launch date (optional)"
-            error={errors.launchDate?.message}
-          >
+          <Field id="launch-date" label="Launch date (optional)" error={errors.launchDate?.message}>
             {(aria) => (
               <Input
                 id="launch-date"
@@ -478,11 +474,7 @@ export function LaunchForm({
 
       <Section title="Images (hosted URLs)">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field
-            id="launch-hero-url"
-            label="Hero image URL"
-            error={errors.heroImageUrl?.message}
-          >
+          <Field id="launch-hero-url" label="Hero image URL" error={errors.heroImageUrl?.message}>
             {(aria) => (
               <Input
                 id="launch-hero-url"
@@ -639,11 +631,7 @@ export function LaunchForm({
       {!readOnly ? (
         <div className="flex items-center justify-end gap-3 border-t pt-4">
           <Button type="submit" disabled={submitting || isRefreshing}>
-            {submitting
-              ? 'Saving…'
-              : mode === 'create'
-                ? 'Create draft launch'
-                : 'Save changes'}
+            {submitting ? 'Saving…' : mode === 'create' ? 'Create draft launch' : 'Save changes'}
           </Button>
         </div>
       ) : null}

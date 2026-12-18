@@ -3,10 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Calendar, CheckCircle2, ChevronRight, ExternalLink, Info, Rocket } from 'lucide-react';
 import { LaunchCard } from '@/components/launches/launch-card';
-import {
-  formatLaunchPrice,
-  LAUNCH_STAGE_LABELS,
-} from '@/lib/admin-catalogue/launch-schema';
+import { formatLaunchPrice, LAUNCH_STAGE_LABELS } from '@/lib/admin-catalogue/launch-schema';
 import {
   fetchLaunchBySlug,
   type PublicLaunchData,
@@ -45,10 +42,7 @@ function buildProductJsonLd(launch: PublicLaunchData): string {
   };
 
   if (launch.hero_image_url) {
-    payload.image = [
-      launch.hero_image_url,
-      ...launch.gallery_images.map((img) => img.url),
-    ];
+    payload.image = [launch.hero_image_url, ...launch.gallery_images.map((img) => img.url)];
   }
 
   if (launch.price_minor != null && launch.currency) {
@@ -132,9 +126,7 @@ export default async function LaunchDetailPage({ params }: { params: PageParams 
 
   const price = formatLaunchPrice(launch.price_minor, launch.currency);
   const formattedDate = formatLaunchDate(launch.launch_date);
-  const ctaRel = launch.is_sponsored
-    ? 'noopener noreferrer sponsored'
-    : 'noopener noreferrer';
+  const ctaRel = launch.is_sponsored ? 'noopener noreferrer sponsored' : 'noopener noreferrer';
 
   return (
     <div className="mx-auto max-w-content px-4 py-8 sm:px-6">
@@ -143,7 +135,10 @@ export default async function LaunchDetailPage({ params }: { params: PageParams 
         dangerouslySetInnerHTML={{ __html: buildProductJsonLd(launch) }}
       />
 
-      <nav aria-label="Breadcrumb" className="mb-6 flex flex-wrap items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+      <nav
+        aria-label="Breadcrumb"
+        className="mb-6 flex flex-wrap items-center gap-1.5 text-xs font-semibold text-muted-foreground"
+      >
         <Link href="/" className="hover:text-foreground hover:underline">
           Home
         </Link>
@@ -239,7 +234,9 @@ export default async function LaunchDetailPage({ params }: { params: PageParams 
                 <span className="block text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
                   Guide price
                 </span>
-                <span className="font-display text-2xl font-extrabold text-foreground">{price}</span>
+                <span className="font-display text-2xl font-extrabold text-foreground">
+                  {price}
+                </span>
               </div>
             ) : null}
             {formattedDate ? (
@@ -272,7 +269,10 @@ export default async function LaunchDetailPage({ params }: { params: PageParams 
                 ? `This product launch is a sponsored showcase paid for by ${launch.merchant.name}. `
                 : `This product launch is featured from ${launch.merchant.name}. `}
               You will be taken to the merchant&apos;s website to view availability and full terms.{' '}
-              <Link href="/affiliate-disclosure" className="font-semibold underline underline-offset-4">
+              <Link
+                href="/affiliate-disclosure"
+                className="font-semibold underline underline-offset-4"
+              >
                 How Freejoy makes money
               </Link>
               .
@@ -356,7 +356,10 @@ export default async function LaunchDetailPage({ params }: { params: PageParams 
       ) : null}
 
       {related.length > 0 ? (
-        <section aria-labelledby="related-launches-heading" className="mt-14 border-t border-border pt-10">
+        <section
+          aria-labelledby="related-launches-heading"
+          className="mt-14 border-t border-border pt-10"
+        >
           <div className="flex items-center justify-between gap-4">
             <h2
               id="related-launches-heading"
@@ -364,10 +367,7 @@ export default async function LaunchDetailPage({ params }: { params: PageParams 
             >
               More product launches
             </h2>
-            <Link
-              href="/launches"
-              className="text-sm font-bold text-accent-ink hover:underline"
-            >
+            <Link href="/launches" className="text-sm font-bold text-accent-ink hover:underline">
               View all launches
             </Link>
           </div>

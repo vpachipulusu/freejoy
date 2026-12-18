@@ -47,9 +47,11 @@ const LAUNCH_ERROR_MESSAGES: Record<string, string> = {
   permission_denied: 'You do not have permission to perform this action.',
 };
 
-function mapLaunchError(
-  result: { error?: string; code?: string; status?: number }
-): CatalogueActionResult<never> {
+function mapLaunchError(result: {
+  error?: string;
+  code?: string;
+  status?: number;
+}): CatalogueActionResult<never> {
   if (result.status === 403) {
     return { success: false, error: LAUNCH_ERROR_MESSAGES.permission_denied };
   }
@@ -169,11 +171,7 @@ export async function updateLaunchAction(
     const result = await patchAdminLaunch(idCheck.data, toUpdateBody(parsed.data));
     if (!result.success) return mapLaunchError(result);
 
-    revalidateLaunchPaths(
-      result.data.id,
-      result.data.slug,
-      result.data.status === 'PUBLISHED'
-    );
+    revalidateLaunchPaths(result.data.id, result.data.slug, result.data.status === 'PUBLISHED');
     return {
       success: true,
       data: {

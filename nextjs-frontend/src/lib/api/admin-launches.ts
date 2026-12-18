@@ -47,9 +47,7 @@ export function fetchAdminLaunches(params: AdminLaunchListParams = {}) {
 }
 
 export function fetchAdminLaunch(launchId: string) {
-  return callBackend((client) =>
-    adminReadLaunch({ client, path: { launch_id: launchId } })
-  );
+  return callBackend((client) => adminReadLaunch({ client, path: { launch_id: launchId } }));
 }
 
 export function createAdminLaunch(body: CreateLaunchRequest) {
@@ -63,19 +61,13 @@ export function patchAdminLaunch(launchId: string, body: UpdateLaunchRequest) {
 }
 
 export function publishAdminLaunch(launchId: string) {
-  return callBackend((client) =>
-    adminPublishLaunch({ client, path: { launch_id: launchId } })
-  );
+  return callBackend((client) => adminPublishLaunch({ client, path: { launch_id: launchId } }));
 }
 
 export function unpublishAdminLaunch(launchId: string) {
-  return callBackend((client) =>
-    adminUnpublishLaunch({ client, path: { launch_id: launchId } })
-  );
+  return callBackend((client) => adminUnpublishLaunch({ client, path: { launch_id: launchId } }));
 }
 
 export function archiveAdminLaunch(launchId: string) {
-  return callBackend((client) =>
-    adminArchiveLaunch({ client, path: { launch_id: launchId } })
-  );
+  return callBackend((client) => adminArchiveLaunch({ client, path: { launch_id: launchId } }));
 }

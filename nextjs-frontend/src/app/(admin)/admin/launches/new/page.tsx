@@ -10,10 +10,7 @@ export const metadata = { title: 'New product launch' };
 
 export default async function NewLaunchPage() {
   await requireAdminPage();
-  const [categories, merchants] = await Promise.all([
-    loadCategoryOptions(),
-    loadMerchantOptions(),
-  ]);
+  const [categories, merchants] = await Promise.all([loadCategoryOptions(), loadMerchantOptions()]);
 
   return (
     <div className="space-y-6">

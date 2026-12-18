@@ -40,7 +40,7 @@ export function LaunchCard({ launch }: { launch: LaunchCardItem }) {
   const topFeatures = launch.key_features.slice(0, 3);
 
   return (
-    <article className="focus-proxy relative group flex h-full flex-col overflow-hidden rounded-card border border-border bg-card shadow-card transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-editorial">
+    <article className="focus-proxy group relative flex h-full flex-col overflow-hidden rounded-card border border-border bg-card shadow-card transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-editorial">
       <div className="relative aspect-[16/10] bg-muted/50">
         {launch.hero_image_url ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -76,7 +76,10 @@ export function LaunchCard({ launch }: { launch: LaunchCardItem }) {
         </div>
 
         <h3 className="mt-1.5 font-display text-lg font-extrabold leading-snug tracking-tight text-foreground">
-          <Link href={`/launches/${launch.slug}`} className="after:absolute after:inset-0 hover:underline">
+          <Link
+            href={`/launches/${launch.slug}`}
+            className="after:absolute after:inset-0 hover:underline"
+          >
             {launch.title}
           </Link>
         </h3>
@@ -87,10 +90,7 @@ export function LaunchCard({ launch }: { launch: LaunchCardItem }) {
           <ul className="mt-4 space-y-1.5 border-t border-border/70 pt-3 text-xs text-muted-foreground">
             {topFeatures.map((feature, index) => (
               <li key={`${feature.title}-${index}`} className="flex items-start gap-1.5">
-                <Check
-                  aria-hidden="true"
-                  className="mt-0.5 size-3.5 shrink-0 text-accent-ink"
-                />
+                <Check aria-hidden="true" className="mt-0.5 size-3.5 shrink-0 text-accent-ink" />
                 <span className="line-clamp-1 font-medium text-foreground">{feature.title}</span>
               </li>
             ))}
