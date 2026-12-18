@@ -1,6 +1,7 @@
 import { cache } from 'react';
 import { InlineError } from '@/components/catalogue/inline-error';
 import { Skeleton } from '@/components/ui/skeleton';
+import { fetchHomepageLaunchesSafe } from '@/lib/api/launches';
 import {
   getCategories,
   getFeaturedOffers,
@@ -13,6 +14,7 @@ import {
 } from '@/lib/catalogue';
 import { CategoryGrid } from './category-grid';
 import { FreshlyFound } from './freshly-found';
+import { ProductLaunchesBand } from './product-launches-band';
 
 const FEATURED_COUNT = 8;
 
@@ -35,13 +37,14 @@ export const loadHomeData = cache(async (): Promise<Loaded<HomeData>> => {
   return { ok: true, data: { categories, offers, merchants } };
 });
 
-/** Category grid and featured offers, or the error state when the catalogue cannot be read. */
+/** Category grid, featured offers and product launches, or the error state when the catalogue cannot be read. */
 export async function HomeSections({ demo }: { demo: boolean }) {
-  const home = await loadHomeData();
+  const [home, launches] = await Promise.all([loadHomeData(), fetchHomepageLaunchesSafe(4)]);
   if (!home.ok) return <InlineError className="mt-10" />;
   return (
     <>
       <CategoryGrid categories={home.data.categories} />
+      <ProductLaunchesBand launches={launches} />
       <FreshlyFound offers={home.data.offers} merchants={home.data.merchants} demo={demo} />
     </>
   );

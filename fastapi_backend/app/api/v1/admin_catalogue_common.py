@@ -80,6 +80,7 @@ ERROR_DOCS: dict[int | str, dict[str, Any]] = {
 
 NOT_FOUND_MESSAGES = {
     "offer": "Offer not found",
+    "launch": "Product launch not found",
     "product": "Product not found",
     "link": "Affiliate link not found",
     "category": "Category not found",
@@ -88,6 +89,7 @@ NOT_FOUND_MESSAGES = {
 }
 INVALID_MESSAGES = {
     "invalid_url": "Supply a valid https URL",
+    "invalid_http_url": "Supply a valid http or https URL",
     "invalid_slug": "Supply a valid slug",
     "invalid_postage": "Postage amount and currency must match the postage kind",
     "invalid_window": "The end date must be after the start date",
@@ -99,6 +101,7 @@ INVALID_MESSAGES = {
     "invalid_label": "Supply a plain label that is not a key",
     "invalid_product_fields": "Supply at least one editable product field",
     "invalid_product_price": "Price and currency must both be valid",
+    "invalid_launch_price": "Price and currency must both be provided and valid",
     "invalid_awin_links": "Keep exactly one valid Awin tracking or join URL",
     "partner_merchant_fixed": "A retailer's submission cannot be moved to another merchant",
     "invalid_pending_payload": "The retailer update is not valid content: dismiss it",

@@ -14,9 +14,15 @@ import { absoluteUrl } from './urls';
 
 type SitemapEntry = MetadataRoute.Sitemap[number];
 
+export interface SitemapLaunch {
+  slug: string;
+  publishedAt?: string | null;
+}
+
 export interface SitemapInput {
   offers: readonly Offer[];
   categories: readonly Category[];
+  launches?: readonly SitemapLaunch[];
   today: string;
   source: CatalogueSource;
 }
@@ -38,6 +44,7 @@ function entry(path: string, lastModified: string | undefined): SitemapEntry {
 export function buildSitemapEntries({
   offers,
   categories,
+  launches = [],
   today,
   source,
 }: SitemapInput): SitemapEntry[] {
@@ -60,10 +67,22 @@ export function buildSitemapEntries({
     entry(`/freebies/${offer.slug}`, offerLastModified(offer))
   );
 
+  const launchesModified = newest(launches.map((l) => l.publishedAt ?? undefined));
+  const launchEntries =
+    source === 'api'
+      ? [
+          entry('/launches', launchesModified),
+          ...launches.map((launch) =>
+            entry(`/launches/${launch.slug}`, launch.publishedAt ?? undefined)
+          ),
+        ]
+      : [];
+
   return [
     entry('/', catalogueModified),
     entry('/freebies', catalogueModified),
     ...categoryEntries,
     ...offerEntries,
+    ...launchEntries,
   ];
 }

@@ -2,12 +2,22 @@ import { AnnouncementBar } from '@/components/site/announcement-bar';
 import { MobileTabBar } from '@/components/site/mobile-tab-bar';
 import { SiteFooter } from '@/components/site/site-footer';
 import { SiteHeader } from '@/components/site/site-header';
+import { fetchBannerLaunchSafe } from '@/lib/api/launches';
 
 /**
  * Chrome for every public page: no session, no redirects. Bottom padding keeps content clear of the
  * phone tab bar; the skip link targets the page's main landmark.
  */
-export default function PublicLayout({ children }: { children: React.ReactNode }) {
+export default async function PublicLayout({ children }: { children: React.ReactNode }) {
+  const bannerLaunch = await fetchBannerLaunchSafe();
+  const promotedLaunch = bannerLaunch
+    ? {
+        slug: bannerLaunch.slug,
+        title: bannerLaunch.title,
+        merchantName: bannerLaunch.merchant.name,
+      }
+    : null;
+
   return (
     <div className="flex min-h-screen flex-col">
       <a
@@ -16,7 +26,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
       >
         Skip to main content
       </a>
-      <AnnouncementBar />
+      <AnnouncementBar promotedLaunch={promotedLaunch} />
       <SiteHeader />
       <main
         id="main-content"
