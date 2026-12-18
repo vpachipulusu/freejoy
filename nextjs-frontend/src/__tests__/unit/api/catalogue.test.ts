@@ -184,6 +184,33 @@ describe('fetchOffers', () => {
     await expect(fetchOffers()).rejects.toBeInstanceOf(CatalogueUnavailableError);
   });
 
+  it.each([
+    ['a server error', failed(503)],
+    ['an unreachable backend', unreachable()],
+  ])('retries once after %s and recovers when the next request succeeds', async (_name, result) => {
+    mocks.listOffers.mockResolvedValueOnce(result).mockResolvedValueOnce(ok(LIST));
+
+    await expect(fetchOffers({ q: 'tea' })).resolves.toEqual(LIST);
+
+    expect(mocks.listOffers).toHaveBeenCalledTimes(2);
+  });
+
+  it('surfaces a persistent server error after one retry', async () => {
+    mocks.listOffers.mockResolvedValue(failed(503));
+
+    await expect(fetchOffers({ q: 'tea' })).rejects.toBeInstanceOf(CatalogueUnavailableError);
+
+    expect(mocks.listOffers).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not retry a rate-limited response', async () => {
+    mocks.listOffers.mockResolvedValue(failed(429, { success: false, error: 'Rate limit exceeded' }));
+
+    await expect(fetchOffers({ q: 'tea' })).rejects.toBeInstanceOf(CatalogueRateLimitedError);
+
+    expect(mocks.listOffers).toHaveBeenCalledOnce();
+  });
+
   it('gives up after the request timeout', async () => {
     const controller = new AbortController();
     const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(controller.signal);
