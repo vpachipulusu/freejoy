@@ -820,6 +820,86 @@ export type CreateCategoryRequest = {
 };
 
 /**
+ * CreateLaunchRequest
+ */
+export type CreateLaunchRequest = {
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Slug
+     */
+    slug?: string | null;
+    /**
+     * Tagline
+     */
+    tagline: string;
+    /**
+     * Description
+     */
+    description?: Array<string>;
+    /**
+     * Merchant Id
+     */
+    merchant_id: string;
+    /**
+     * Category Id
+     */
+    category_id?: string | null;
+    launch_stage?: LaunchStage;
+    /**
+     * Launch Date
+     */
+    launch_date?: string | null;
+    /**
+     * Key Features
+     */
+    key_features?: Array<FeatureItem>;
+    /**
+     * Specs
+     */
+    specs?: Array<SpecItem>;
+    /**
+     * Price Minor
+     */
+    price_minor?: number | null;
+    /**
+     * Currency
+     */
+    currency?: string | null;
+    /**
+     * Hero Image Url
+     */
+    hero_image_url?: string | null;
+    /**
+     * Hero Image Alt
+     */
+    hero_image_alt?: string | null;
+    /**
+     * Gallery Images
+     */
+    gallery_images?: Array<GalleryImageItem>;
+    /**
+     * Cta Url
+     */
+    cta_url: string;
+    /**
+     * Cta Label
+     */
+    cta_label?: string;
+    commercial_basis: CommercialBasis;
+    /**
+     * Featured
+     */
+    featured?: boolean;
+    /**
+     * Promote In Banner
+     */
+    promote_in_banner?: boolean;
+};
+
+/**
  * CreateLinkRequest
  */
 export type CreateLinkRequest = {
@@ -1438,6 +1518,34 @@ export type ExportSettings = {
 };
 
 /**
+ * FeatureItem
+ */
+export type FeatureItem = {
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Detail
+     */
+    detail: string;
+};
+
+/**
+ * GalleryImageItem
+ */
+export type GalleryImageItem = {
+    /**
+     * Url
+     */
+    url: string;
+    /**
+     * Alt
+     */
+    alt: string;
+};
+
+/**
  * GrantAdminRequest
  */
 export type GrantAdminRequest = {
@@ -1686,6 +1794,173 @@ export type IssuedPartnerKeyResponse = {
      */
     success?: true;
     data: IssuedPartnerKey;
+};
+
+/**
+ * LaunchAdminData
+ */
+export type LaunchAdminData = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Slug
+     */
+    slug: string;
+    /**
+     * Tagline
+     */
+    tagline: string;
+    /**
+     * Description
+     */
+    description: Array<string>;
+    /**
+     * Merchant Id
+     */
+    merchant_id: string;
+    /**
+     * Merchant Name
+     */
+    merchant_name: string;
+    /**
+     * Merchant Slug
+     */
+    merchant_slug: string;
+    /**
+     * Category Id
+     */
+    category_id: string | null;
+    /**
+     * Category Name
+     */
+    category_name: string | null;
+    /**
+     * Category Slug
+     */
+    category_slug: string | null;
+    launch_stage: LaunchStage;
+    /**
+     * Launch Date
+     */
+    launch_date: string | null;
+    /**
+     * Key Features
+     */
+    key_features: Array<FeatureItem>;
+    /**
+     * Specs
+     */
+    specs: Array<SpecItem>;
+    /**
+     * Price Minor
+     */
+    price_minor: number | null;
+    /**
+     * Currency
+     */
+    currency: string | null;
+    /**
+     * Hero Image Url
+     */
+    hero_image_url: string | null;
+    /**
+     * Hero Image Alt
+     */
+    hero_image_alt: string | null;
+    /**
+     * Gallery Images
+     */
+    gallery_images: Array<GalleryImageItem>;
+    /**
+     * Cta Url
+     */
+    cta_url: string;
+    /**
+     * Cta Label
+     */
+    cta_label: string;
+    commercial_basis: CommercialBasis;
+    status: LaunchStatus;
+    /**
+     * Featured
+     */
+    featured: boolean;
+    /**
+     * Promote In Banner
+     */
+    promote_in_banner: boolean;
+    /**
+     * Published At
+     */
+    published_at: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * LaunchAdminResponse
+ */
+export type LaunchAdminResponse = {
+    /**
+     * Success
+     */
+    success?: true;
+    data: LaunchAdminData;
+};
+
+/**
+ * LaunchStage
+ */
+export type LaunchStage = 'COMING_SOON' | 'JUST_LAUNCHED' | 'AVAILABLE';
+
+/**
+ * LaunchStatus
+ */
+export type LaunchStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
+
+/**
+ * LaunchesAdminPage
+ */
+export type LaunchesAdminPage = {
+    /**
+     * Launches
+     */
+    launches: Array<LaunchAdminData>;
+    /**
+     * Total Count
+     */
+    total_count: number;
+    /**
+     * Limit
+     */
+    limit: number;
+    /**
+     * Offset
+     */
+    offset: number;
+};
+
+/**
+ * LaunchesAdminPageResponse
+ */
+export type LaunchesAdminPageResponse = {
+    /**
+     * Success
+     */
+    success?: true;
+    data: LaunchesAdminPage;
 };
 
 /**
@@ -3396,6 +3671,258 @@ export type ProfileResponse = {
 };
 
 /**
+ * PublicLaunchCategory
+ */
+export type PublicLaunchCategory = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Slug
+     */
+    slug: string;
+    /**
+     * Short Name
+     */
+    short_name: string;
+};
+
+/**
+ * PublicLaunchData
+ */
+export type PublicLaunchData = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Slug
+     */
+    slug: string;
+    /**
+     * Tagline
+     */
+    tagline: string;
+    /**
+     * Description
+     */
+    description: Array<string>;
+    merchant: PublicLaunchMerchant;
+    category: PublicLaunchCategory | null;
+    launch_stage: LaunchStage;
+    /**
+     * Launch Date
+     */
+    launch_date: string | null;
+    /**
+     * Key Features
+     */
+    key_features: Array<PublicLaunchFeature>;
+    /**
+     * Specs
+     */
+    specs: Array<PublicLaunchSpec>;
+    /**
+     * Price Minor
+     */
+    price_minor: number | null;
+    /**
+     * Currency
+     */
+    currency: string | null;
+    /**
+     * Hero Image Url
+     */
+    hero_image_url: string | null;
+    /**
+     * Hero Image Alt
+     */
+    hero_image_alt: string | null;
+    /**
+     * Gallery Images
+     */
+    gallery_images: Array<PublicLaunchImage>;
+    /**
+     * Cta Url
+     */
+    cta_url: string;
+    /**
+     * Cta Label
+     */
+    cta_label: string;
+    /**
+     * Is Sponsored
+     */
+    is_sponsored: boolean;
+    /**
+     * Featured
+     */
+    featured: boolean;
+    /**
+     * Promote In Banner
+     */
+    promote_in_banner: boolean;
+    /**
+     * Published At
+     */
+    published_at: string | null;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * PublicLaunchDetailData
+ */
+export type PublicLaunchDetailData = {
+    launch: PublicLaunchData;
+    /**
+     * Related
+     */
+    related: Array<PublicLaunchData>;
+};
+
+/**
+ * PublicLaunchDetailResponse
+ */
+export type PublicLaunchDetailResponse = {
+    /**
+     * Success
+     */
+    success?: true;
+    data: PublicLaunchDetailData;
+};
+
+/**
+ * PublicLaunchFeature
+ */
+export type PublicLaunchFeature = {
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Detail
+     */
+    detail: string;
+};
+
+/**
+ * PublicLaunchImage
+ */
+export type PublicLaunchImage = {
+    /**
+     * Url
+     */
+    url: string;
+    /**
+     * Alt
+     */
+    alt: string;
+};
+
+/**
+ * PublicLaunchListData
+ */
+export type PublicLaunchListData = {
+    /**
+     * Launches
+     */
+    launches: Array<PublicLaunchData>;
+    /**
+     * Total Count
+     */
+    total_count: number;
+    /**
+     * Limit
+     */
+    limit: number;
+    /**
+     * Offset
+     */
+    offset: number;
+    /**
+     * Merchants
+     */
+    merchants: Array<PublicLaunchMerchantFacet>;
+};
+
+/**
+ * PublicLaunchListResponse
+ */
+export type PublicLaunchListResponse = {
+    /**
+     * Success
+     */
+    success?: true;
+    data: PublicLaunchListData;
+};
+
+/**
+ * PublicLaunchMerchant
+ */
+export type PublicLaunchMerchant = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Slug
+     */
+    slug: string;
+    /**
+     * Website
+     */
+    website: string | null;
+    /**
+     * Logo Url
+     */
+    logo_url: string | null;
+};
+
+/**
+ * PublicLaunchMerchantFacet
+ */
+export type PublicLaunchMerchantFacet = {
+    /**
+     * Slug
+     */
+    slug: string;
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
+ * PublicLaunchSpec
+ */
+export type PublicLaunchSpec = {
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Value
+     */
+    value: string;
+};
+
+/**
  * PublishRequest
  *
  * Publish needs the ``review_token`` of the offer the editor loaded (409 ``offer_changed`` if stale).
@@ -3684,6 +4211,20 @@ export type SignInRequest = {
      * Totp Code
      */
     totp_code?: null;
+};
+
+/**
+ * SpecItem
+ */
+export type SpecItem = {
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Value
+     */
+    value: string;
 };
 
 /**
@@ -4090,6 +4631,82 @@ export type UpdateCategoryRequest = {
      * Sort Order
      */
     sort_order?: number | null;
+};
+
+/**
+ * UpdateLaunchRequest
+ */
+export type UpdateLaunchRequest = {
+    /**
+     * Title
+     */
+    title?: string | null;
+    /**
+     * Tagline
+     */
+    tagline?: string | null;
+    /**
+     * Description
+     */
+    description?: Array<string> | null;
+    /**
+     * Merchant Id
+     */
+    merchant_id?: string | null;
+    /**
+     * Category Id
+     */
+    category_id?: string | null;
+    launch_stage?: LaunchStage | null;
+    /**
+     * Launch Date
+     */
+    launch_date?: string | null;
+    /**
+     * Key Features
+     */
+    key_features?: Array<FeatureItem> | null;
+    /**
+     * Specs
+     */
+    specs?: Array<SpecItem> | null;
+    /**
+     * Price Minor
+     */
+    price_minor?: number | null;
+    /**
+     * Currency
+     */
+    currency?: string | null;
+    /**
+     * Hero Image Url
+     */
+    hero_image_url?: string | null;
+    /**
+     * Hero Image Alt
+     */
+    hero_image_alt?: string | null;
+    /**
+     * Gallery Images
+     */
+    gallery_images?: Array<GalleryImageItem> | null;
+    /**
+     * Cta Url
+     */
+    cta_url?: string | null;
+    /**
+     * Cta Label
+     */
+    cta_label?: string | null;
+    commercial_basis?: CommercialBasis | null;
+    /**
+     * Featured
+     */
+    featured?: boolean | null;
+    /**
+     * Promote In Banner
+     */
+    promote_in_banner?: boolean | null;
 };
 
 /**
@@ -8377,6 +8994,441 @@ export type AdminUpdateOfferLinkResponses = {
 
 export type AdminUpdateOfferLinkResponse = AdminUpdateOfferLinkResponses[keyof AdminUpdateOfferLinkResponses];
 
+export type AdminListLaunchesData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Internal-Key
+         */
+        'X-Internal-Key'?: string | null;
+        /**
+         * X-Session-Token
+         */
+        'X-Session-Token'?: string | null;
+    };
+    path?: never;
+    query?: {
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Offset
+         */
+        offset?: number;
+        /**
+         * Search
+         */
+        search?: string | null;
+        /**
+         * Status
+         */
+        status?: LaunchStatus | null;
+        /**
+         * Merchant Id
+         */
+        merchant_id?: string | null;
+        /**
+         * Featured
+         */
+        featured?: boolean | null;
+    };
+    url: '/v1/admin/launches';
+};
+
+export type AdminListLaunchesErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: CatalogueErrorResponse;
+    /**
+     * Conflict
+     */
+    409: CatalogueErrorResponse;
+    /**
+     * Invalid request
+     */
+    422: CatalogueErrorResponse;
+    /**
+     * Internal server error
+     */
+    500: ErrorResponse;
+};
+
+export type AdminListLaunchesError = AdminListLaunchesErrors[keyof AdminListLaunchesErrors];
+
+export type AdminListLaunchesResponses = {
+    /**
+     * Successful Response
+     */
+    200: LaunchesAdminPageResponse;
+};
+
+export type AdminListLaunchesResponse = AdminListLaunchesResponses[keyof AdminListLaunchesResponses];
+
+export type AdminCreateLaunchData = {
+    body: CreateLaunchRequest;
+    headers?: {
+        /**
+         * X-Internal-Key
+         */
+        'X-Internal-Key'?: string | null;
+        /**
+         * X-Session-Token
+         */
+        'X-Session-Token'?: string | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/admin/launches';
+};
+
+export type AdminCreateLaunchErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: CatalogueErrorResponse;
+    /**
+     * Conflict
+     */
+    409: CatalogueErrorResponse;
+    /**
+     * Invalid request
+     */
+    422: CatalogueErrorResponse;
+    /**
+     * Internal server error
+     */
+    500: ErrorResponse;
+};
+
+export type AdminCreateLaunchError = AdminCreateLaunchErrors[keyof AdminCreateLaunchErrors];
+
+export type AdminCreateLaunchResponses = {
+    /**
+     * Successful Response
+     */
+    201: LaunchAdminResponse;
+};
+
+export type AdminCreateLaunchResponse = AdminCreateLaunchResponses[keyof AdminCreateLaunchResponses];
+
+export type AdminReadLaunchData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Internal-Key
+         */
+        'X-Internal-Key'?: string | null;
+        /**
+         * X-Session-Token
+         */
+        'X-Session-Token'?: string | null;
+    };
+    path: {
+        /**
+         * Launch Id
+         */
+        launch_id: string;
+    };
+    query?: never;
+    url: '/v1/admin/launches/{launch_id}';
+};
+
+export type AdminReadLaunchErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: CatalogueErrorResponse;
+    /**
+     * Conflict
+     */
+    409: CatalogueErrorResponse;
+    /**
+     * Invalid request
+     */
+    422: CatalogueErrorResponse;
+    /**
+     * Internal server error
+     */
+    500: ErrorResponse;
+};
+
+export type AdminReadLaunchError = AdminReadLaunchErrors[keyof AdminReadLaunchErrors];
+
+export type AdminReadLaunchResponses = {
+    /**
+     * Successful Response
+     */
+    200: LaunchAdminResponse;
+};
+
+export type AdminReadLaunchResponse = AdminReadLaunchResponses[keyof AdminReadLaunchResponses];
+
+export type AdminUpdateLaunchData = {
+    body: UpdateLaunchRequest;
+    headers?: {
+        /**
+         * X-Internal-Key
+         */
+        'X-Internal-Key'?: string | null;
+        /**
+         * X-Session-Token
+         */
+        'X-Session-Token'?: string | null;
+    };
+    path: {
+        /**
+         * Launch Id
+         */
+        launch_id: string;
+    };
+    query?: never;
+    url: '/v1/admin/launches/{launch_id}';
+};
+
+export type AdminUpdateLaunchErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: CatalogueErrorResponse;
+    /**
+     * Conflict
+     */
+    409: CatalogueErrorResponse;
+    /**
+     * Invalid request
+     */
+    422: CatalogueErrorResponse;
+    /**
+     * Internal server error
+     */
+    500: ErrorResponse;
+};
+
+export type AdminUpdateLaunchError = AdminUpdateLaunchErrors[keyof AdminUpdateLaunchErrors];
+
+export type AdminUpdateLaunchResponses = {
+    /**
+     * Successful Response
+     */
+    200: LaunchAdminResponse;
+};
+
+export type AdminUpdateLaunchResponse = AdminUpdateLaunchResponses[keyof AdminUpdateLaunchResponses];
+
+export type AdminPublishLaunchData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Internal-Key
+         */
+        'X-Internal-Key'?: string | null;
+        /**
+         * X-Session-Token
+         */
+        'X-Session-Token'?: string | null;
+    };
+    path: {
+        /**
+         * Launch Id
+         */
+        launch_id: string;
+    };
+    query?: never;
+    url: '/v1/admin/launches/{launch_id}/publish';
+};
+
+export type AdminPublishLaunchErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: CatalogueErrorResponse;
+    /**
+     * Conflict
+     */
+    409: CatalogueErrorResponse;
+    /**
+     * Invalid request
+     */
+    422: CatalogueErrorResponse;
+    /**
+     * Internal server error
+     */
+    500: ErrorResponse;
+};
+
+export type AdminPublishLaunchError = AdminPublishLaunchErrors[keyof AdminPublishLaunchErrors];
+
+export type AdminPublishLaunchResponses = {
+    /**
+     * Successful Response
+     */
+    200: LaunchAdminResponse;
+};
+
+export type AdminPublishLaunchResponse = AdminPublishLaunchResponses[keyof AdminPublishLaunchResponses];
+
+export type AdminUnpublishLaunchData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Internal-Key
+         */
+        'X-Internal-Key'?: string | null;
+        /**
+         * X-Session-Token
+         */
+        'X-Session-Token'?: string | null;
+    };
+    path: {
+        /**
+         * Launch Id
+         */
+        launch_id: string;
+    };
+    query?: never;
+    url: '/v1/admin/launches/{launch_id}/unpublish';
+};
+
+export type AdminUnpublishLaunchErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: CatalogueErrorResponse;
+    /**
+     * Conflict
+     */
+    409: CatalogueErrorResponse;
+    /**
+     * Invalid request
+     */
+    422: CatalogueErrorResponse;
+    /**
+     * Internal server error
+     */
+    500: ErrorResponse;
+};
+
+export type AdminUnpublishLaunchError = AdminUnpublishLaunchErrors[keyof AdminUnpublishLaunchErrors];
+
+export type AdminUnpublishLaunchResponses = {
+    /**
+     * Successful Response
+     */
+    200: LaunchAdminResponse;
+};
+
+export type AdminUnpublishLaunchResponse = AdminUnpublishLaunchResponses[keyof AdminUnpublishLaunchResponses];
+
+export type AdminArchiveLaunchData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Internal-Key
+         */
+        'X-Internal-Key'?: string | null;
+        /**
+         * X-Session-Token
+         */
+        'X-Session-Token'?: string | null;
+    };
+    path: {
+        /**
+         * Launch Id
+         */
+        launch_id: string;
+    };
+    query?: never;
+    url: '/v1/admin/launches/{launch_id}/archive';
+};
+
+export type AdminArchiveLaunchErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: CatalogueErrorResponse;
+    /**
+     * Conflict
+     */
+    409: CatalogueErrorResponse;
+    /**
+     * Invalid request
+     */
+    422: CatalogueErrorResponse;
+    /**
+     * Internal server error
+     */
+    500: ErrorResponse;
+};
+
+export type AdminArchiveLaunchError = AdminArchiveLaunchErrors[keyof AdminArchiveLaunchErrors];
+
+export type AdminArchiveLaunchResponses = {
+    /**
+     * Successful Response
+     */
+    200: LaunchAdminResponse;
+};
+
+export type AdminArchiveLaunchResponse = AdminArchiveLaunchResponses[keyof AdminArchiveLaunchResponses];
+
 export type AdminListProductsData = {
     body?: never;
     headers?: {
@@ -9500,6 +10552,152 @@ export type ListCategoriesResponses = {
 };
 
 export type ListCategoriesResponse = ListCategoriesResponses[keyof ListCategoriesResponses];
+
+export type ListLaunchesData = {
+    body?: never;
+    headers?: {
+        /**
+         * If-None-Match
+         *
+         * ETag from an earlier response
+         */
+        'if-none-match'?: string | null;
+        /**
+         * X-Internal-Key
+         */
+        'X-Internal-Key'?: string | null;
+    };
+    path?: never;
+    query?: {
+        /**
+         * Merchant
+         *
+         * Merchant slug
+         */
+        merchant?: string | null;
+        /**
+         * Category
+         *
+         * Category slug
+         */
+        category?: string | null;
+        /**
+         * Stage
+         */
+        stage?: LaunchStage | null;
+        /**
+         * Featured
+         */
+        featured?: boolean | null;
+        /**
+         * Banner
+         */
+        banner?: boolean | null;
+        /**
+         * Q
+         *
+         * Matches title, tagline or merchant
+         */
+        q?: string | null;
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Offset
+         */
+        offset?: number;
+    };
+    url: '/v1/catalogue/launches';
+};
+
+export type ListLaunchesErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Invalid request
+     */
+    422: ErrorResponse;
+    /**
+     * Rate limit exceeded
+     */
+    429: ErrorResponse;
+    /**
+     * Internal server error
+     */
+    500: ErrorResponse;
+};
+
+export type ListLaunchesError = ListLaunchesErrors[keyof ListLaunchesErrors];
+
+export type ListLaunchesResponses = {
+    /**
+     * Successful Response
+     */
+    200: PublicLaunchListResponse;
+};
+
+export type ListLaunchesResponse = ListLaunchesResponses[keyof ListLaunchesResponses];
+
+export type ReadLaunchData = {
+    body?: never;
+    headers?: {
+        /**
+         * If-None-Match
+         *
+         * ETag from an earlier response
+         */
+        'if-none-match'?: string | null;
+        /**
+         * X-Internal-Key
+         */
+        'X-Internal-Key'?: string | null;
+    };
+    path: {
+        /**
+         * Slug
+         */
+        slug: string;
+    };
+    query?: never;
+    url: '/v1/catalogue/launches/{slug}';
+};
+
+export type ReadLaunchErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Not published or unknown
+     */
+    404: ErrorResponse;
+    /**
+     * Invalid request
+     */
+    422: ErrorResponse;
+    /**
+     * Rate limit exceeded
+     */
+    429: ErrorResponse;
+    /**
+     * Internal server error
+     */
+    500: ErrorResponse;
+};
+
+export type ReadLaunchError = ReadLaunchErrors[keyof ReadLaunchErrors];
+
+export type ReadLaunchResponses = {
+    /**
+     * Successful Response
+     */
+    200: PublicLaunchDetailResponse;
+};
+
+export type ReadLaunchResponse = ReadLaunchResponses[keyof ReadLaunchResponses];
 
 export type ListProductsData = {
     body?: never;

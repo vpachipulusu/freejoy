@@ -4,6 +4,7 @@ from app.api.v1 import (
     admin_analytics,
     admin_audit_logs,
     admin_categories,
+    admin_launches,
     admin_merchants,
     admin_offers,
     admin_partner_keys,
@@ -13,6 +14,7 @@ from app.api.v1 import (
     auth,
     catalogue,
     catalogue_click,
+    catalogue_launches,
     catalogue_products,
     health,
     me,
@@ -39,11 +41,13 @@ api_router.include_router(admin_analytics.router)
 api_router.include_router(admin_categories.router)
 api_router.include_router(admin_merchants.router)
 api_router.include_router(admin_offers.router)
+api_router.include_router(admin_launches.router)
 api_router.include_router(admin_products.router)
 api_router.include_router(admin_partner_keys.router)
 api_router.include_router(organizations.router)
 api_router.include_router(settings.router)
 api_router.include_router(catalogue.router)
+api_router.include_router(catalogue_launches.router)
 api_router.include_router(catalogue_products.router)
 api_router.include_router(catalogue_click.router)
 api_router.include_router(subscribers.router)

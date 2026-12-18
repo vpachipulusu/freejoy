@@ -16,6 +16,7 @@ export const SITE_NAV_ITEMS: ReadonlyArray<SiteNavItem> = [
   { href: '/freebies', label: 'All freebies' },
   { href: '/freebies#categories', label: 'Categories' },
   { href: '/freebies?sort=newest', label: 'Just added' },
+  { href: '/launches', label: 'Launches' },
   { href: '/about#how-it-works', label: 'How it works', wideOnly: true },
   { href: '/products', label: 'Products' },
 ];

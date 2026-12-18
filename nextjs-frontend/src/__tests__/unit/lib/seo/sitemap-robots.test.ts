@@ -67,17 +67,36 @@ describe('buildSitemapEntries', () => {
       ...categories.map((category) => `${BASE}/category/${category.slug}`),
       `${BASE}/freebies/glow-sample`,
       `${BASE}/freebies/tea-trial`,
+      `${BASE}/launches`,
     ]);
     expect(urls(entries)).not.toContain(`${BASE}/category/off`);
   });
 
-  it('lists the home page, /freebies and the categories when API-backed with nothing live yet', () => {
+  it('lists the home page, /freebies, /launches and the categories when API-backed with nothing live yet', () => {
     const entries = buildSitemapEntries({ offers: [], categories, today: TODAY, source: 'api' });
 
     expect(urls(entries)).toEqual([
       `${BASE}/`,
       `${BASE}/freebies`,
       ...categories.map((category) => `${BASE}/category/${category.slug}`),
+      `${BASE}/launches`,
+    ]);
+  });
+
+  it('lists published product launches when API-backed', () => {
+    const entries = buildSitemapEntries({
+      offers: [],
+      categories: [],
+      launches: [{ slug: 'solar-lamp', publishedAt: '2026-04-15T09:00:00Z' }],
+      today: TODAY,
+      source: 'api',
+    });
+
+    expect(urls(entries)).toEqual([
+      `${BASE}/`,
+      `${BASE}/freebies`,
+      `${BASE}/launches`,
+      `${BASE}/launches/solar-lamp`,
     ]);
   });
 
