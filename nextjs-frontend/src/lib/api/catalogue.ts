@@ -42,6 +42,7 @@ export type {
 export const CATALOGUE_CACHE_TAG = 'catalogue';
 export const CATALOGUE_REVALIDATE_SECONDS = 60;
 export const CATALOGUE_REQUEST_TIMEOUT_MS = 3_000;
+const CATALOGUE_RETRY_BACKOFF_MS = 100;
 
 type ListQuery = NonNullable<ListOffersData['query']>;
 
@@ -83,6 +84,21 @@ function timeoutSignal(): AbortSignal {
   return AbortSignal.timeout(CATALOGUE_REQUEST_TIMEOUT_MS);
 }
 
+function isTransientFailure(result: ApiResult<unknown>): boolean {
+  return (
+    !result.success &&
+    (result.status === undefined || result.status === 408 || result.status >= 500)
+  );
+}
+
+async function retryTransientRead<T>(read: () => Promise<ApiResult<T>>): Promise<ApiResult<T>> {
+  const firstResult = await read();
+  if (!isTransientFailure(firstResult)) return firstResult;
+
+  await new Promise((resolve) => setTimeout(resolve, CATALOGUE_RETRY_BACKOFF_MS));
+  return read();
+}
+
 /** Logs the failure (never the search text) and throws the typed error callers turn into an error state. */
 function fail(operation: string, result: Extract<ApiResult<unknown>, { success: false }>): never {
   logger.warn('Catalogue read failed', { operation, status: result.status, error: result.error });
@@ -105,18 +121,22 @@ function toQuery(params: OfferListParams): ListQuery {
 }
 
 async function loadOffers(query: ListQuery): Promise<OfferListData> {
-  const result = await callBackend(
-    (client) => listOffers({ client, query, signal: timeoutSignal() }),
-    backendOptions()
+  const result = await retryTransientRead(() =>
+    callBackend(
+      (client) => listOffers({ client, query, signal: timeoutSignal() }),
+      backendOptions()
+    )
   );
   if (!result.success) fail('list_offers', result);
   return result.data;
 }
 
 async function loadCategories(): Promise<CategoryData[]> {
-  const result = await callBackend(
-    (client) => listCategories({ client, signal: timeoutSignal() }),
-    backendOptions()
+  const result = await retryTransientRead(() =>
+    callBackend(
+      (client) => listCategories({ client, signal: timeoutSignal() }),
+      backendOptions()
+    )
   );
   if (!result.success) fail('list_categories', result);
   return result.data;
@@ -158,12 +178,14 @@ function isOfferEnded(body: unknown): boolean {
 async function loadOffer(slug: string): Promise<OfferReadResult> {
   // callBackend folds an error body into a message; the 404 and 410 bodies are the ones we need, so keep them.
   let errorBody: unknown;
-  const result = await callBackend(async (client) => {
-    const response = await readOffer({ client, path: { slug }, signal: timeoutSignal() });
-    const status = response.response?.status;
-    if (status === 404 || status === 410) errorBody = response.error;
-    return response;
-  }, backendOptions());
+  const result = await retryTransientRead(() =>
+    callBackend(async (client) => {
+      const response = await readOffer({ client, path: { slug }, signal: timeoutSignal() });
+      const status = response.response?.status;
+      if (status === 404 || status === 410) errorBody = response.error;
+      return response;
+    }, backendOptions())
+  );
   if (result.success) return { kind: 'found', offer: result.data };
   // Only the backend's own answers are definitive, and pruning a saved offer is irreversible: a 404 or 410 from
   // anything else in the path (a proxy's HTML page, a wrong base URL, the backend's route-level "Not Found")

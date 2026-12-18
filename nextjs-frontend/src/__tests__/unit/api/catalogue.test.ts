@@ -212,8 +212,11 @@ describe('fetchOffers', () => {
   });
 
   it('gives up after the request timeout', async () => {
-    const controller = new AbortController();
-    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(controller.signal);
+    const controllers = [new AbortController(), new AbortController()];
+    let controllerIndex = 0;
+    const timeout = vi
+      .spyOn(AbortSignal, 'timeout')
+      .mockImplementation(() => controllers[controllerIndex++].signal);
     mocks.listOffers.mockImplementation(
       ({ signal }: { signal: AbortSignal }) =>
         new Promise((_resolve, reject) => {
@@ -224,11 +227,15 @@ describe('fetchOffers', () => {
     );
 
     const attempt = fetchOffers();
-    await vi.waitFor(() => expect(mocks.listOffers).toHaveBeenCalled());
-    controller.abort();
+    await vi.waitFor(() => expect(mocks.listOffers).toHaveBeenCalledTimes(1));
+    controllers[0].abort();
+    await vi.waitFor(() => expect(mocks.listOffers).toHaveBeenCalledTimes(2));
+    controllers[1].abort();
 
     await expect(attempt).rejects.toBeInstanceOf(CatalogueUnavailableError);
-    expect(timeout).toHaveBeenCalledWith(CATALOGUE_REQUEST_TIMEOUT_MS);
+    expect(timeout).toHaveBeenCalledTimes(2);
+    expect(timeout).toHaveBeenNthCalledWith(1, CATALOGUE_REQUEST_TIMEOUT_MS);
+    expect(timeout).toHaveBeenNthCalledWith(2, CATALOGUE_REQUEST_TIMEOUT_MS);
     expect(CATALOGUE_REQUEST_TIMEOUT_MS).toBe(3_000);
     timeout.mockRestore();
   });
