@@ -3,7 +3,7 @@ import os
 from logging.config import fileConfig
 
 from alembic import context
-from sqlalchemy import pool
+from sqlalchemy import pool, text
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
@@ -61,10 +61,23 @@ def run_migrations_offline() -> None:
         context.run_migrations()
 
 
+# Stable 64-bit PostgreSQL advisory lock key used to serialize concurrent
+# Alembic runs (for example, overlapping Vercel deployments against the same
+# database). Acquired transaction-scoped via pg_advisory_xact_lock so it is
+# released automatically on commit, rollback, or connection drop and works on
+# both direct and transaction-pooled connections.
+MIGRATION_ADVISORY_LOCK_ID = 7_482_913_601_524
+
+
 def do_run_migrations(connection: Connection) -> None:
     context.configure(connection=connection, target_metadata=target_metadata)
 
     with context.begin_transaction():
+        if connection.dialect.name == "postgresql":
+            connection.execute(
+                text("SELECT pg_advisory_xact_lock(:lock_id)"),
+                {"lock_id": MIGRATION_ADVISORY_LOCK_ID},
+            )
         context.run_migrations()
 
 

@@ -31,7 +31,9 @@ npm run vercel:pull && npm run vercel:build && npm run vercel:preview
 ```
 
 Each manual preview counts toward the daily limit. Preview deployments need their own preview environment variables
-(never production secrets); one built without them answers 503 on the routes that need them.
+(including their own preview `DATABASE_URL_DIRECT`, never production secrets); backend preview deployments
+automatically run `uv run python -m commands.deploy_migrate` (`alembic upgrade head`) against the preview database and
+fail the build if no database URL is configured.
 `.github/workflows/vercel-preview.yml` does the same from a manual workflow run when `VERCEL_TOKEN`,
 `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` are set as repository secrets.
 
@@ -58,6 +60,8 @@ bash scripts/vercel-ignore-build.test.sh
 1. Production branch `main`; Git fork protection on.
 2. Production environment variables for both services (names in the two `.env.example` files); the service binding
    provides `BACKEND_API_URL`.
-3. Run `uv run alembic upgrade head` against the production database before or right after the first deploy
-   ([platform-models.md](platform-models.md)); `GET /health/ready` answers 503 until then.
+3. Backend deployments automatically check and apply pending migrations via `uv run python -m commands.deploy_migrate`
+   (`alembic upgrade head` using `DATABASE_URL_DIRECT`, serialized with a PostgreSQL advisory lock; see
+   [platform-models.md](platform-models.md)). `GET /health/ready` answers 503 if the database is ever behind
+   `PLATFORM_HEAD`.
 4. `.github/workflows/post-deploy-smoke.yml` curls `/api/health` after each production deployment.

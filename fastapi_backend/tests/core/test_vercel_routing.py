@@ -160,7 +160,20 @@ def test_the_root_vercel_json_has_only_the_top_level_keys_it_has_today() -> None
         "root",
         "framework",
         "entrypoint",
+        "buildCommand",
     }
+
+
+def test_only_the_backend_vercel_configs_run_deploy_migrations() -> None:
+    root_config = json.loads(VERCEL_JSON.read_text(encoding="utf-8"))
+    backend_config = json.loads(BACKEND_VERCEL_JSON.read_text(encoding="utf-8"))
+
+    expected_build_command = "uv run python -m commands.deploy_migrate"
+    assert root_config["services"][BACKEND_SERVICE]["buildCommand"] == (
+        expected_build_command
+    )
+    assert backend_config["buildCommand"] == expected_build_command
+    assert root_config["services"][FRONTEND_SERVICE]["buildCommand"] == "npm run build"
 
 
 def test_the_backend_services_own_vercel_json_has_no_routing_keys() -> None:

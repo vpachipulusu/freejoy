@@ -124,10 +124,17 @@ consent records and click records, so run it only against a throwaway database (
 `PLATFORM_REVISIONS` in `app/core/platform_schema.py` (`tests/core/test_platform_schema.py` fails until you do), then
 run `upgrade head`, `alembic check` and `downgrade base` locally.
 
-**Deploying a migration.** No build or deploy runs migrations (ADR-011). Before or right after the deploy, run
-`uv run alembic upgrade head` from `fastapi_backend/` against the production database (`DATABASE_URL_DIRECT`). Until
-then every query on the changed tables fails, and `GET /health/ready` (header `X-Internal-Key`) answers 503
-`migrations_pending` with `migrations.current` and `migrations.head`.
+**Deploying a migration.** Every backend Vercel deployment (production, preview, and development) runs
+`uv run python -m commands.deploy_migrate` via `buildCommand` in `fastapi_backend/vercel.json` (and
+`services.fastapi_backend.buildCommand` in the root `vercel.json`). It checks and applies pending forward-only
+migrations with `uv run alembic upgrade head` against that deployment environment's own `DATABASE_URL_DIRECT`
+(preferred, unpooled) or `DATABASE_URL`. Frontend deployments never run migrations. Each environment must have its own
+scoped database URL configured in Vercel — preview deployments must never share production database credentials. If no
+database URL is configured or `alembic upgrade head` fails or times out, the build fails visibly and Vercel does not
+promote the deployment. Concurrent deployments against the same database serialize automatically on a PostgreSQL
+transaction-level advisory lock (`pg_advisory_xact_lock`) inside `alembic_migrations/env.py`. If a database is ever
+behind `PLATFORM_HEAD`, `GET /health/ready` (header `X-Internal-Key`) answers 503 `migrations_pending` with
+`migrations.current` and `migrations.head`.
 
 ## Rolling out migration 0006 (`offers.commercial_basis`)
 

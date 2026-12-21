@@ -41,8 +41,10 @@ uv run alembic upgrade head                      # only against a database you o
   when `requirements.txt` is out of sync.
 - **Alembic and models.** Platform models are in `app/models/platform/` (one aggregate per file, ids from
   `app.core.ids.new_id`, snake_case, timezone-aware timestamps); register new ones in its `__init__.py`.
-  `alembic_migrations/` has the baseline `0001`; `env.py` uses `DATABASE_URL_DIRECT` else `DATABASE_URL`. No
-  deploy runs `upgrade head` (ADR-011): run migrations yourself. Create a revision with
+  `alembic_migrations/` has the baseline `0001`; `env.py` uses `DATABASE_URL_DIRECT` else `DATABASE_URL` and
+  serializes concurrent runs with a PostgreSQL advisory lock. Backend Vercel deployments run
+  `uv run python -m commands.deploy_migrate` (`alembic upgrade head`) via `buildCommand` using that environment's
+  database URL; frontend builds never run migrations. Create a revision with
   `uv run alembic revision --autogenerate -m "<msg>"`, add its id to `PLATFORM_REVISIONS` in
   `app/core/platform_schema.py`, then run `upgrade head`, `alembic check` and `downgrade base` against a database
   you own (CI does it on a Postgres 17 container). See
