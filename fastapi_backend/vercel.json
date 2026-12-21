@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "uv run python -m commands.deploy_migrate",
   "git": {
     "deploymentEnabled": {
       "main": true,

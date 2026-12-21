@@ -23,7 +23,8 @@
     "fastapi_backend": {
       "root": "fastapi_backend",
       "framework": "fastapi",
-      "entrypoint": "app.main:app"
+      "entrypoint": "app.main:app",
+      "buildCommand": "uv run python -m commands.deploy_migrate"
     }
   },
   "rewrites": [

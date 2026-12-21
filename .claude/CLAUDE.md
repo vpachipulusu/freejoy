@@ -56,7 +56,9 @@ cannot run there (Firebase verification needs Node.js); every admin page and act
   rate limiting, the database seam and Sentry. Never import upward.
 - **Data.** Platform models in `app/models/platform/`; one Alembic baseline `0001`, ids from
   `app.core.ids.new_id`. Register new revisions in `PLATFORM_REVISIONS` (`app/core/platform_schema.py`).
-  `GET /health/ready` answers 503 while migrations are pending. No deploy runs migrations.
+  `GET /health/ready` answers 503 while migrations are pending. Backend Vercel deployments run
+  `uv run python -m commands.deploy_migrate` (`alembic upgrade head`) via `buildCommand` using that environment's
+  `DATABASE_URL_DIRECT`; frontend builds never run migrations.
 - **Organisations.** Users belong to organisations through memberships (owner, admin, staff). Plan limits and
   subscription state live on the organisation, never on the user.
 - **Server actions** (`src/app/actions/`): `"use server"`, validate with Zod, call `src/lib/api` wrappers,
