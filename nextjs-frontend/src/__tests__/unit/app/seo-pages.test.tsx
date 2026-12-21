@@ -304,7 +304,7 @@ describe('page JSON-LD', () => {
     const nodes = jsonLdOf(container);
 
     expect(nodes.map((node) => node['@type'])).toEqual(['WebSite', 'Organization']);
-    expect(nodes[1].logo).toBe('http://localhost:3000/icon.svg');
+    expect(nodes[1].logo).toBe('http://localhost:3000/icon.png');
     expect(JSON.stringify(nodes)).not.toMatch(/price|availability|rating|review|"Offer"|Product/i);
   });
 

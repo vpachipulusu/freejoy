@@ -9,6 +9,7 @@ const EXPLORE_LINKS = [
   { href: '/freebies?sort=newest', label: 'Just added' },
   { href: '/products', label: 'Products' },
   { href: '/saved', label: 'Saved offers' },
+  { href: '/about#how-it-works', label: 'How it works' },
   { href: '/alerts', label: 'Free alerts' },
 ] as const;
 

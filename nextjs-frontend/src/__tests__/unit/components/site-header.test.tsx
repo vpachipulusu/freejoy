@@ -22,12 +22,35 @@ describe('SiteHeader', () => {
     vi.unstubAllGlobals();
   });
 
-  it('renders the wordmark, the main nav, a search form and the alerts call to action', () => {
+  it('renders the custom brand logo, 5 non-wrapping desktop nav links, expandable search trigger, and alerts CTA', () => {
     render(<SiteHeader />);
 
-    expect(screen.getByRole('link', { name: 'GrabYourPerks home' })).toHaveAttribute('href', '/');
-    expect(screen.getByRole('link', { name: 'All freebies' })).toHaveAttribute('href', '/freebies');
-    expect(screen.getByRole('search')).toHaveAttribute('action', '/freebies');
+    const brand = screen.getByRole('link', { name: 'GrabYourPerks home' });
+    expect(brand).toHaveAttribute('href', '/');
+    expect(brand).toHaveClass('shrink-0', 'whitespace-nowrap');
+    const logoImg = brand.querySelector('img');
+    expect(logoImg).not.toBeNull();
+    expect(logoImg?.getAttribute('src')).toContain('brand-logo.png');
+
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    const navLinks = within(nav).getAllByRole('link');
+    expect(navLinks.map((link) => link.textContent)).toEqual([
+      'All freebies',
+      'Categories',
+      'Just added',
+      'Launches',
+      'Products',
+    ]);
+    for (const link of navLinks) {
+      expect(link).toHaveClass('shrink-0', 'whitespace-nowrap');
+    }
+    expect(within(nav).queryByRole('link', { name: 'How it works' })).not.toBeInTheDocument();
+
+    expect(screen.queryByRole('search')).not.toBeInTheDocument();
+    const [desktopSearchBtn] = screen.getAllByRole('button', { name: 'Search freebies' });
+    expect(desktopSearchBtn).toHaveAttribute('aria-expanded', 'false');
+    expect(desktopSearchBtn).toHaveAttribute('aria-controls', 'site-header-search');
+
     expect(screen.getAllByRole('link', { name: 'Get free alerts' })[0]).toHaveAttribute(
       'href',
       '/alerts'
@@ -35,26 +58,44 @@ describe('SiteHeader', () => {
     expect(screen.getAllByRole('link', { name: 'Log in' })[0]).toHaveAttribute('href', '/login');
   });
 
-  it('opens and closes the phone menu sheet', async () => {
+  it('opens and closes the phone menu sheet, including How it works', async () => {
     const user = setupUser();
     render(<SiteHeader />);
 
     await user.click(screen.getByRole('button', { name: 'Open menu' }));
-    expect(screen.getByRole('dialog', { name: 'Menu' })).toBeInTheDocument();
+    const dialog = screen.getByRole('dialog', { name: 'Menu' });
+    expect(dialog).toBeInTheDocument();
+    expect(within(dialog).getByRole('link', { name: 'How it works' })).toHaveAttribute(
+      'href',
+      '/about#how-it-works'
+    );
 
     await user.click(screen.getByRole('button', { name: 'Close menu' }));
     expect(screen.queryByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument();
   });
 
-  it('toggles the phone search form', async () => {
+  it('toggles the expandable search bar via button click and closes on Escape', async () => {
     const user = setupUser();
     render(<SiteHeader />);
 
-    await user.click(screen.getByRole('button', { name: 'Search freebies' }));
-    expect(screen.getAllByRole('search')).toHaveLength(2);
+    const [desktopSearchBtn] = screen.getAllByRole('button', { name: 'Search freebies' });
+    await user.click(desktopSearchBtn);
 
-    await user.click(screen.getByRole('button', { name: 'Close search' }));
-    expect(screen.getAllByRole('search')).toHaveLength(1);
+    const searchForm = screen.getByRole('search');
+    expect(searchForm).toHaveAttribute('action', '/freebies');
+    expect(desktopSearchBtn).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('searchbox')).toHaveFocus();
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('search')).not.toBeInTheDocument();
+    expect(desktopSearchBtn).toHaveAttribute('aria-expanded', 'false');
+
+    const [, mobileSearchBtn] = screen.getAllByRole('button', { name: 'Search freebies' });
+    await user.click(mobileSearchBtn);
+    expect(screen.getByRole('search')).toBeInTheDocument();
+
+    await user.click(screen.getAllByRole('button', { name: 'Close search' })[1]);
+    expect(screen.queryByRole('search')).not.toBeInTheDocument();
   });
 });
 

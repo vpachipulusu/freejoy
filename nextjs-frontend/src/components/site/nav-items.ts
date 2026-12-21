@@ -3,22 +3,25 @@ import { Bell, Heart, Home, Search, type LucideIcon } from 'lucide-react';
 export interface SiteNavItem {
   href: string;
   label: string;
-  /** Left out of the header row below 1200px, where the row is full (the menu sheet still lists it). */
-  wideOnly?: boolean;
 }
 
 export interface SiteTabItem extends SiteNavItem {
   icon: LucideIcon;
 }
 
-/** Header navigation (design screens 01-04). Only routes that exist have an entry. */
+/** Desktop primary navigation: 5 concise links that stay on a single row from 1024px upward. */
 export const SITE_NAV_ITEMS: ReadonlyArray<SiteNavItem> = [
   { href: '/freebies', label: 'All freebies' },
   { href: '/freebies#categories', label: 'Categories' },
   { href: '/freebies?sort=newest', label: 'Just added' },
   { href: '/launches', label: 'Launches' },
-  { href: '/about#how-it-works', label: 'How it works', wideOnly: true },
   { href: '/products', label: 'Products' },
+];
+
+/** Mobile menu sheet links: includes How it works alongside the primary navigation. */
+export const MOBILE_NAV_ITEMS: ReadonlyArray<SiteNavItem> = [
+  ...SITE_NAV_ITEMS,
+  { href: '/about#how-it-works', label: 'How it works' },
 ];
 
 /** The Saved list (FREEJ-28): the header's desktop entry point and the third phone tab. */

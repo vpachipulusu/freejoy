@@ -1,7 +1,8 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 
-/** The coral spark used across the brand: logo tile, hero accents and empty states. */
+/** The coral spark used across the brand: hero accents, cards and empty states. */
 export function Spark({ className }: { className?: string }) {
   return (
     <svg
@@ -16,33 +17,31 @@ export function Spark({ className }: { className?: string }) {
 }
 
 interface BrandMarkProps {
-  /** Light wordmark for the ink admin sidebar. */
+  /** Subtle light pill backing for dark ink surfaces like the admin sidebar. */
   inverse?: boolean;
   className?: string;
 }
 
-/** Wordmark: coral spark tile, "grabyourperks" and the coral full stop. */
+/** GrabYourPerks custom logo lockup (shopping bag with grabbing-hand G + stacked wordmark). */
 export function BrandMark({ inverse = false, className }: BrandMarkProps) {
   return (
     <Link
       href="/"
-      className={cn('inline-flex min-h-11 items-center gap-2.5 rounded-pill pr-2', className)}
+      className={cn(
+        'inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-input',
+        inverse ? 'bg-background/95 px-2.5 py-1 shadow-sm' : 'pr-1',
+        className
+      )}
       aria-label="GrabYourPerks home"
     >
-      <span className="flex h-9 w-9 items-center justify-center rounded-input bg-cta text-white shadow-sm">
-        <Spark className="h-4 w-4" />
-      </span>
-      <span
-        className={cn(
-          'font-display text-2xl font-extrabold tracking-tight',
-          inverse ? 'text-background' : 'text-foreground'
-        )}
-      >
-        grabyourperks
-        <span className="text-cta" aria-hidden="true">
-          .
-        </span>
-      </span>
+      <Image
+        src="/brand-logo.png"
+        alt=""
+        width={720}
+        height={286}
+        priority
+        className="h-10 w-auto shrink-0 sm:h-11"
+      />
     </Link>
   );
 }
