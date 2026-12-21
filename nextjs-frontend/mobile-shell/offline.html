@@ -7,8 +7,8 @@
     <!-- The site the Retry button reloads. The copy in the app is rewritten from server.url in
          capacitor.config.ts by scripts/stamp-offline-page.mjs (the capacitor:copy:after hook); this value is only
          used when the page is opened on its own. The page makes no network requests of its own. -->
-    <meta name="freejoy-server-url" content="https://freejoy.vercel.app" />
-    <title>Freejoy could not load</title>
+    <meta name="grabyourperks-server-url" content="https://grabyourperks.vercel.app" />
+    <title>GrabYourPerks could not load</title>
     <style>
       /* Brand tokens from src/app/globals.css: ivory paper, deep navy ink, brass call to action. */
       :root {
@@ -107,8 +107,8 @@
   </head>
   <body>
     <main>
-      <p class="brand">Freejoy</p>
-      <h1>Freejoy couldn't load this page</h1>
+      <p class="brand">GrabYourPerks</p>
+      <h1>GrabYourPerks couldn't load this page</h1>
       <p>Something went wrong while loading it. Please try again in a moment.</p>
       <p id="offline-hint" hidden>
         You appear to be offline. Check your Wi-Fi or mobile data connection, then try again.
@@ -121,7 +121,7 @@
     </main>
     <script>
       (function () {
-        var meta = document.querySelector('meta[name="freejoy-server-url"]');
+        var meta = document.querySelector('meta[name="grabyourperks-server-url"]');
         var serverUrl = meta ? meta.getAttribute('content') : '';
         var button = document.getElementById('retry');
         var status = document.getElementById('status');

@@ -24,7 +24,7 @@ import { NOINDEX_ROBOTS, openGraphFor } from '@/lib/seo/metadata';
 
 const TITLE = 'Partner API';
 const DESCRIPTION =
-  'How a retailer that Freejoy has agreed to work with sends its offers for review, checks their status and reads its own click counts: the key, each endpoint with examples, the answers and limits, and what a click means.';
+  'How a retailer that GrabYourPerks has agreed to work with sends its offers for review, checks their status and reads its own click counts: the key, each endpoint with examples, the answers and limits, and what a click means.';
 const PATH = '/developers/partner-api';
 
 /**
@@ -59,22 +59,23 @@ export default function PartnerApiPage() {
   const version = PARTNER_OPENAPI.info.version;
   return (
     <LegalPage
-      title="Freejoy partner API"
-      summary="How a retailer that Freejoy has agreed to work with sends its offers for review, checks their status and reads its own click counts. What it sends is only ever a draft: an editor decides what is published."
+      title="GrabYourPerks partner API"
+      summary="How a retailer that GrabYourPerks has agreed to work with sends its offers for review, checks their status and reads its own click counts. What it sends is only ever a draft: an editor decides what is published."
       lastReviewed="Not yet reviewed"
     >
       <h2>Before you start</h2>
       <p>
-        The partner API (application programming interface) is not open to every retailer. Freejoy
-        gives a key to a retailer by hand, after agreeing to work together. The{' '}
-        <Link href="/contact">contact page</Link> will show how to reach Freejoy once a contact
-        route is published. When it does, use it to ask for a key, and say who you are and who will
-        use the key. We cannot say when a request will be answered.
+        The partner API (application programming interface) is not open to every retailer.
+        GrabYourPerks gives a key to a retailer by hand, after agreeing to work together. The{' '}
+        <Link href="/contact">contact page</Link> will show how to reach GrabYourPerks once a
+        contact route is published. When it does, use it to ask for a key, and say who you are and
+        who will use the key. We cannot say when a request will be answered.
       </p>
       <p>
-        Nothing is published through this API. What you send is stored as a draft. Freejoy&apos;s
-        editors check and write every listing before it goes live, and no call here changes that. See the{' '}
-        <Link href="/partners">page for retailers</Link> for how listings are checked.
+        Nothing is published through this API. What you send is stored as a draft.
+        GrabYourPerks&apos;s editors check and write every listing before it goes live, and no call
+        here changes that. See the <Link href="/partners">page for retailers</Link> for how listings
+        are checked.
       </p>
 
       <h2>Making a request</h2>
@@ -84,13 +85,13 @@ export default function PartnerApiPage() {
         or an app is no longer secret.
       </p>
       <p>
-        In the examples, <code className={CODE}>$FREEJOY_PARTNER_URL</code> is the address of the
-        Freejoy website followed by <code className={CODE}>/partner/v1</code>. For example, if the
-        website were <code className={CODE}>https://www.freejoy.example</code> it would be{' '}
-        <code className={CODE}>{PARTNER_BASE_EXAMPLE}</code>. So{' '}
+        In the examples, <code className={CODE}>$GRABYOURPERKS_PARTNER_URL</code> is the address of
+        the GrabYourPerks website followed by <code className={CODE}>/partner/v1</code>. For
+        example, if the website were <code className={CODE}>https://www.grabyourperks.example</code>{' '}
+        it would be <code className={CODE}>{PARTNER_BASE_EXAMPLE}</code>. So{' '}
         <code className={CODE}>GET /partner/v1/me</code> is called as{' '}
-        <code className={CODE}>$FREEJOY_PARTNER_URL/me</code>. We give you the real address with
-        your key. <code className={CODE}>$FREEJOY_PARTNER_KEY</code> is your key.
+        <code className={CODE}>$GRABYOURPERKS_PARTNER_URL/me</code>. We give you the real address
+        with your key. <code className={CODE}>$GRABYOURPERKS_PARTNER_KEY</code> is your key.
       </p>
       <p>
         Answers are JSON, a common text format for data. A success is{' '}
@@ -113,16 +114,18 @@ export default function PartnerApiPage() {
         refused, so send none.
       </p>
       <ul>
-        <li>A key belongs to one merchant and reaches only that merchant&apos;s offers and counts.</li>
         <li>
-          Freejoy shows you the key once, when it is made, and keeps only a one-way hash. If you
-          lose it, ask the person at Freejoy who gave you the key for a new one. The old one is then
-          revoked.
+          A key belongs to one merchant and reaches only that merchant&apos;s offers and counts.
+        </li>
+        <li>
+          GrabYourPerks shows you the key once, when it is made, and keeps only a one-way hash. If
+          you lose it, ask the person at GrabYourPerks who gave you the key for a new one. The old
+          one is then revoked.
         </li>
         <li>A key works only in the environment it was made for.</li>
         <li>
           Keep the key out of web pages, apps, URLs and repositories. If it may have leaked, tell
-          the person at Freejoy who gave you the key straight away, so that it can be revoked.
+          the person at GrabYourPerks who gave you the key straight away, so that it can be revoked.
         </li>
       </ul>
 
@@ -148,8 +151,9 @@ export default function PartnerApiPage() {
       <h2>Answers and errors</h2>
       <p>
         An error has one of these messages, except a refused date range, which has its own message
-        and the code <code className={CODE}>invalid_range</code> (below). A request that a rule refuses
-        keeps the general message and adds its own code. No error repeats anything you sent. What a status means for one endpoint can be more specific: see its own table.
+        and the code <code className={CODE}>invalid_range</code> (below). A request that a rule
+        refuses keeps the general message and adds its own code. No error repeats anything you sent.
+        What a status means for one endpoint can be more specific: see its own table.
       </p>
       <ScrollTable
         caption="Statuses and messages"
@@ -202,15 +206,16 @@ export default function PartnerApiPage() {
       <h2>What a click means</h2>
       <p>{clickDefinition()}</p>
       <p>
-        Freejoy&apos;s own click counts are the only figure this API gives. Your own orders and
-        visits are the measure of what the clicks became. Freejoy does not call clicks sales.
+        GrabYourPerks&apos;s own click counts are the only figure this API gives. Your own orders
+        and visits are the measure of what the clicks became. GrabYourPerks does not call clicks
+        sales.
       </p>
 
       <h2>Download the API description</h2>
       <p>
         The full description is an OpenAPI document (a standard way to describe an API)
         {version ? `, version ${version}` : ''}. There is no live interactive page for it.{' '}
-        <a href={PARTNER_OPENAPI_PUBLIC_PATH} download="freejoy-partner-openapi.json">
+        <a href={PARTNER_OPENAPI_PUBLIC_PATH} download="grabyourperks-partner-openapi.json">
           Download the OpenAPI document (JSON)
         </a>
         .

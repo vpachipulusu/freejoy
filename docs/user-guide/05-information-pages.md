@@ -16,15 +16,15 @@
 
 ## Step 2. About
 
-The About page ("About Freejoy") explains in plain words:
+The About page ("About GrabYourPerks") explains in plain words:
 
-- **What Freejoy is**: a UK guide to free samples, trials, cashback, vouchers and competitions. Freejoy does not run
+- **What GrabYourPerks is**: a UK guide to free samples, trials, cashback, vouchers and competitions. GrabYourPerks does not run
   the offers; the brand does.
 - **Not everything is free**: a free sample may have postage; a free trial may ask for a card and start charging;
   cashback and vouchers are not free; a competition is an entry, not a prize.
 - **How we intend to check offers** and **How it works** (the page the header's **How it works** link jumps to):
   find something, read the terms first, claim it on the brand's site.
-- **How Freejoy plans to pay for itself**: commission on some links, with a link to the affiliate disclosure.
+- **How GrabYourPerks plans to pay for itself**: commission on some links, with a link to the affiliate disclosure.
 - **Keeping in touch**.
 
 ![The About page](images/legal-about-d.png)
@@ -45,14 +45,14 @@ Phone:
 2. You will see a form (First name, Last name, Email, Company, Subject, Message), but it is **switched off**: it is
    labelled "This form is unavailable and does not send messages", and the **Send message** button says "Message
    sending is coming soon."
-3. A **Support Contact** note says email, phone and sales channels are not available yet, and **Who runs Freejoy**
+3. A **Support Contact** note says email, phone and sales channels are not available yet, and **Who runs GrabYourPerks**
    says the operator's name, address and contact email will be added before any real offer goes live.
 
 ![The Contact page](images/legal-contact-d.png)
 
 ## Step 4. Privacy notice
 
-The **Privacy notice** says what Freejoy collects, in sections: **What this release collects**, **If you create an
+The **Privacy notice** says what GrabYourPerks collects, in sections: **What this release collects**, **If you create an
 account**, **Email alerts**, **If you use an offer button** and **Your rights**. Key points it makes today:
 
 - If you sign up for alerts: your email address, your categories and how often, and a record of your agreement. Your
@@ -70,11 +70,11 @@ Phone:
 
 ## Step 5. Cookie notice, Terms and Affiliate disclosure
 
-- **Cookie notice**: see [What Freejoy stores in your browser](#what-freejoy-stores-in-your-browser) below.
+- **Cookie notice**: see [What GrabYourPerks stores in your browser](#what-grabyourperks-stores-in-your-browser) below.
 - **Terms of use**: **Using the site**, **Accuracy of listings** (offers change at the brand, so check before you
   claim) and **Our responsibility**.
-- **Affiliate disclosure**: **How Freejoy earns money** (a commission, paid by the brand, never by you), **How the
-  links work** (offer buttons go through a Freejoy address starting `/go/`, and are marked as paid links for
+- **Affiliate disclosure**: **How GrabYourPerks earns money** (a commission, paid by the brand, never by you), **How the
+  links work** (offer buttons go through a GrabYourPerks address starting `/go/`, and are marked as paid links for
   search engines), **What a click records**, **What we aim to keep separate** (commission should not change the terms
   shown) and **Paid placements** (none planned; they would be labelled as ads).
 
@@ -97,9 +97,9 @@ Phone:
 
 ![The 404 page on a phone](images/404-m.png)
 
-## What Freejoy stores in your browser
+## What GrabYourPerks stores in your browser
 
-**No cookie banner is shown**, and that is deliberate: while you only browse the public pages, Freejoy sets no
+**No cookie banner is shown**, and that is deliberate: while you only browse the public pages, GrabYourPerks sets no
 cookies and stores nothing in your browser's local storage (the guide's author checked this by opening the home,
 catalogue, offer, alerts and About pages in a fresh browser and listing its cookies and storage: both were empty).
 The one exception is the list of freebies you choose to save with the heart, described in the table below; it
@@ -110,13 +110,13 @@ What can be stored, and when:
 | When | What | Why |
 | --- | --- | --- |
 | Browsing the public pages, searching, filtering, using the alerts form | Nothing | The catalogue state lives in the page address |
-| You press the heart on a freebie | In your browser's local storage, under the name `freejoy.saved.v1`: the page names (slugs) of the freebies you saved, up to 200, and nothing about you. It is not a cookie. It stays until you remove the freebies or clear your browser data. The Saved page sends those names to Freejoy's server only to look the freebies up, and they are not kept | Your saved list, which you asked for |
-| You click an offer's claim button | Nothing on your device. Freejoy counts the click on its own server (offer, minute, referring website name, rough device type). The brand's site may set its own cookies | Click counting |
+| You press the heart on a freebie | In your browser's local storage, under the name `grabyourperks.saved.v1`: the page names (slugs) of the freebies you saved, up to 200, and nothing about you. It is not a cookie. It stays until you remove the freebies or clear your browser data. The Saved page sends those names to GrabYourPerks's server only to look the freebies up, and they are not kept | Your saved list, which you asked for |
+| You click an offer's claim button | Nothing on your device. GrabYourPerks counts the click on its own server (offer, minute, referring website name, rough device type). The brand's site may set its own cookies | Click counting |
 | You open the **Log in** or **Sign up** page | The sign-in service prepares storage in your browser, even if you do not sign in | Signing in only |
 | You sign in | A cookie called `session` that keeps you signed in for up to five days | Keeping you signed in |
 
 The draft Cookie notice also says that if optional cookies such as analytics are ever added, the notice will list
-each one and Freejoy will ask for consent first. The draft's reviewer checklist lists "whether the conclusion that no
+each one and GrabYourPerks will ask for consent first. The draft's reviewer checklist lists "whether the conclusion that no
 banner is needed on the public pages holds" as an open question for legal review. If error monitoring is switched on
 by the site owner, the privacy notice describes it; addresses and one-use codes are removed from error reports first.
 

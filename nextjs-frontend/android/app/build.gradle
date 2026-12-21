@@ -13,10 +13,10 @@ def requireSigningEnv = { String name ->
 }
 
 android {
-    namespace = "uk.co.freejoy.app"
+    namespace = "uk.co.grabyourperks.app"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "uk.co.freejoy.app"
+        applicationId "uk.co.grabyourperks.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         // The release pipeline passes -PversionCode (the run number) and -PversionName (the mobile-v* tag) through

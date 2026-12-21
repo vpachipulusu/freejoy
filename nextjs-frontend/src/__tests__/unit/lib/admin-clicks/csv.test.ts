@@ -193,7 +193,7 @@ describe('buildClicksCsv', () => {
 describe('clicksCsvFilename', () => {
   it('is built from the merchant slug and the dates', () => {
     expect(clicksCsvFilename('acme', '2026-03-10', '2026-03-31')).toBe(
-      'freejoy-clicks-acme-2026-03-10-to-2026-03-31.csv'
+      'grabyourperks-clicks-acme-2026-03-10-to-2026-03-31.csv'
     );
   });
 
@@ -206,7 +206,7 @@ describe('clicksCsvFilename', () => {
     ['café', 'caf'],
   ])('sanitises the slug %j to %j', (slug, safe) => {
     expect(clicksCsvFilename(slug, '2026-03-10', '2026-03-11')).toBe(
-      `freejoy-clicks-${safe}-2026-03-10-to-2026-03-11.csv`
+      `grabyourperks-clicks-${safe}-2026-03-10-to-2026-03-11.csv`
     );
   });
 
@@ -214,7 +214,7 @@ describe('clicksCsvFilename', () => {
     const name = clicksCsvFilename('a'.repeat(300), '2026-03-10', '2026-03-11');
 
     expect(name.length).toBeLessThan(120);
-    expect(name).toMatch(/^freejoy-clicks-a+-2026-03-10-to-2026-03-11\.csv$/);
+    expect(name).toMatch(/^grabyourperks-clicks-a+-2026-03-10-to-2026-03-11\.csv$/);
   });
 });
 
@@ -299,7 +299,7 @@ describe('clicksCsvFilename from unvalidated input', () => {
   it('never carries a path or odd characters, whatever the dates are', () => {
     expect(clicksCsvFilename('acme', '../../evil', 'x/y')).toMatch(/^[a-z0-9.-]+\.csv$/);
     expect(clicksCsvFilename('acme', '../../evil', 'x/y')).toBe(
-      'freejoy-clicks-acme-date-to-date.csv'
+      'grabyourperks-clicks-acme-date-to-date.csv'
     );
   });
 });

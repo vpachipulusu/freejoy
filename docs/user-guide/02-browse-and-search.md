@@ -70,7 +70,7 @@ Phone:
 
 1. Under **AVAILABILITY** (or in the phone drawer) tick **No postage required**.
 2. Only offers whose postage is listed as **free** remain. An offer whose postage says "Check terms" is not
-   included, because Freejoy cannot say it is free.
+   included, because GrabYourPerks cannot say it is free.
 
 ![Offers with no postage required](images/catalogue-postage-d.png)
 
@@ -122,10 +122,10 @@ Every card, and the top of every offer page, has a **heart** button.
 
 **Your list stays on this device.** It is kept in your browser, not in an account. It is not copied to your other
 phones or computers, another browser on the same computer has its own list, and clearing your browser data (or
-using a private window) removes it. Freejoy does not record that you saved or removed a freebie.
+using a private window) removes it. GrabYourPerks does not record that you saved or removed a freebie.
 
 If a freebie you saved has ended or been taken down, it quietly disappears from your list and a line says how many
-were removed. If Freejoy cannot load some of your saved freebies right now, they stay saved, and a **Try again**
+were removed. If GrabYourPerks cannot load some of your saved freebies right now, they stay saved, and a **Try again**
 button appears.
 
 You can save up to 200 freebies; saving more drops the oldest. The Saved page loads 24 at a time: press **Show

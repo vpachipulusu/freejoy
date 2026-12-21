@@ -49,7 +49,9 @@ describe('partner API page (FREEJ-59)', () => {
     render(<PartnerApiPage />);
 
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Freejoy partner API');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      'GrabYourPerks partner API'
+    );
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(
       SECTION_HEADINGS
     );
@@ -195,15 +197,15 @@ describe('partner API page (FREEJ-59)', () => {
 
     const text = pageText(container);
     expect(text).toMatch(
-      /\$FREEJOY_PARTNER_URL is the address of the Freejoy website followed by \/partner\/v1/
+      /\$GRABYOURPERKS_PARTNER_URL is the address of the GrabYourPerks website followed by \/partner\/v1/
     );
     expect(text).toContain(PARTNER_BASE_EXAMPLE);
-    expect(text).toContain('GET /partner/v1/me is called as $FREEJOY_PARTNER_URL/me');
+    expect(text).toContain('GET /partner/v1/me is called as $GRABYOURPERKS_PARTNER_URL/me');
     for (const operation of listOperations()) {
       const relative = operation.path.slice('/partner/v1'.length);
       // A templated path is called with a concrete id: the part before the first `{` is the same.
       expect(OPERATION_CONTENT[operation.operationId].request).toContain(
-        `$FREEJOY_PARTNER_URL${relative.split('{')[0]}`
+        `$GRABYOURPERKS_PARTNER_URL${relative.split('{')[0]}`
       );
     }
   });
@@ -224,11 +226,11 @@ describe('partner API page (FREEJ-59)', () => {
 
     const text = pageText(container);
     expect(text).toMatch(
-      /contact page will show how to reach Freejoy once a contact route is published\. When it does, use it to ask for a key/
+      /contact page will show how to reach GrabYourPerks once a contact route is published\. When it does, use it to ask for a key/
     );
     expect(screen.getByRole('link', { name: 'contact page' })).toHaveAttribute('href', '/contact');
     expect(text).not.toMatch(/tell us|we will revoke|we will/i);
-    expect(text).toMatch(/ask the person at Freejoy who gave you the key/);
+    expect(text).toMatch(/ask the person at GrabYourPerks who gave you the key/);
   });
 
   it('says nothing is published without an editor, and that what is sent is a draft', () => {
@@ -306,7 +308,7 @@ describe('partner API page (FREEJ-59)', () => {
 
     const link = screen.getByRole('link', { name: 'Download the OpenAPI document (JSON)' });
     expect(link).toHaveAttribute('href', '/partner-openapi.json');
-    expect(link).toHaveAttribute('download', 'freejoy-partner-openapi.json');
+    expect(link).toHaveAttribute('download', 'grabyourperks-partner-openapi.json');
     expect(screen.getByText(/version 1\.0\.0\./)).toBeInTheDocument();
   });
 

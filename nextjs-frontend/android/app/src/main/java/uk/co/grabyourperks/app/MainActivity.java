@@ -1,4 +1,4 @@
-package uk.co.freejoy.app;
+package uk.co.grabyourperks.app;
 
 import com.getcapacitor.BridgeActivity;
 

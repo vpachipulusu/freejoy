@@ -13,7 +13,7 @@ import {
 const FRONTEND_ROOT = path.resolve(__dirname, '../../../..');
 const SCRIPT = path.join(FRONTEND_ROOT, 'scripts', 'stamp-offline-page.mjs');
 const SOURCE_PAGE = readFileSync(path.join(FRONTEND_ROOT, 'mobile-shell', 'offline.html'), 'utf8');
-const URL_META = /<meta name="freejoy-server-url" content="([^"]*)"/;
+const URL_META = /<meta name="grabyourperks-server-url" content="([^"]*)"/;
 
 const retryUrlOf = (html: string) => html.match(URL_META)?.[1];
 

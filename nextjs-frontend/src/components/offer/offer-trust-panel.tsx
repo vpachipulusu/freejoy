@@ -37,7 +37,7 @@ export function OfferTrustPanel({ offer }: OfferTrustPanelProps) {
           </p>
           <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
             {offer.demo
-              ? 'Sample listing: Freejoy has not checked this offer.'
+              ? 'Sample listing: GrabYourPerks has not checked this offer.'
               : 'Availability and eligibility can change at the provider.'}
           </p>
         </div>

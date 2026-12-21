@@ -4,14 +4,22 @@
  * reads it from here. The backend's 2FA issuer is its own `TOTP_ISSUER` setting; keep the two equal.
  */
 export const siteConfig = {
-  name: process.env.NEXT_PUBLIC_APP_NAME || 'Freejoy',
+  name: process.env.NEXT_PUBLIC_APP_NAME || 'GrabYourPerks',
   description:
-    'Discover UK free samples, trials and offers, with postage and terms shown before you click.',
-  keywords: ['free samples UK', 'freebies', 'free trials', 'UK offers', 'free stuff'],
-  tagline: 'Good things, terms upfront.',
+    'Discover UK freebies, free samples, vouchers and new brand launches, with postage, card requirements and terms shown before you click.',
+  keywords: [
+    'UK freebies',
+    'free samples UK',
+    'vouchers UK',
+    'free trials',
+    'product launches',
+    'UK offers',
+  ],
+  tagline: 'Good perks, terms upfront.',
   url: process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
   supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'support@example.com',
-  ogImage: '/og-image.png',
+  ogImage: '/opengraph-image',
+  logo: '/icon.svg',
 };
 
 export type SiteConfig = typeof siteConfig;

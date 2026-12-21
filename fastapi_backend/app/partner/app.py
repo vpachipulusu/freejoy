@@ -22,7 +22,7 @@ from app.partner.offer_routes import router as offers_router
 from app.partner.routes import router
 from app.partner.surface import PARTNER_PREFIX, PartnerSurface
 
-PARTNER_API_TITLE = "Freejoy Partner API"
+PARTNER_API_TITLE = "GrabYourPerks Partner API"
 # The partner contract is versioned on its own (ADR-008 amendment), not with the internal API.
 PARTNER_API_VERSION = "1.0.0"
 

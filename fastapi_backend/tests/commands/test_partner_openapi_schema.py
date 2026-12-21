@@ -41,7 +41,7 @@ def test_every_path_of_the_committed_partner_schema_is_under_the_prefix() -> Non
 def test_the_partner_schema_has_its_own_title_and_version() -> None:
     schema = json.loads(PARTNER_SCHEMA.read_text(encoding="utf-8"))
 
-    assert schema["info"] == {"title": "Freejoy Partner API", "version": "1.0.0"}
+    assert schema["info"] == {"title": "GrabYourPerks Partner API", "version": "1.0.0"}
 
 
 def test_paths_are_written_as_a_retailer_calls_them() -> None:
@@ -98,8 +98,8 @@ def test_the_internal_schema_file_does_not_mention_the_partner_surface() -> None
         "PartnerSubmissionOut",
         "PartnerUpdateRequest",
     }
-    assert "x-freejoy-surface" not in text.lower()
-    assert "Freejoy Partner API" not in text
+    assert "x-grabyourperks-surface" not in text.lower()
+    assert "GrabYourPerks Partner API" not in text
     partner_paths = [p for p in paths if "partner" in p.lower()]
     assert partner_paths
     assert all(

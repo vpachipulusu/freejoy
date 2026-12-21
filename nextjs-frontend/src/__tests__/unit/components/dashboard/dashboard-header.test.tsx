@@ -31,7 +31,7 @@ describe('DashboardHeader account menu', () => {
       'Dashboard',
       'Profile',
       'Security',
-      'Back to Freejoy',
+      'Back to GrabYourPerks',
       'Log out',
     ]);
     expect(screen.queryByRole('menuitem', { name: 'Admin' })).not.toBeInTheDocument();
@@ -46,7 +46,7 @@ describe('DashboardHeader account menu', () => {
       'Profile',
       'Security',
       'Admin',
-      'Back to Freejoy',
+      'Back to GrabYourPerks',
       'Log out',
     ]);
     const separators = screen.getAllByRole('separator');
@@ -87,7 +87,7 @@ describe('DashboardHeader account menu', () => {
   it('links back to the public home page', async () => {
     render(<DashboardHeader user={base} />);
     await openMenu(setupUser());
-    expect(await screen.findByRole('menuitem', { name: 'Back to Freejoy' })).toHaveAttribute(
+    expect(await screen.findByRole('menuitem', { name: 'Back to GrabYourPerks' })).toHaveAttribute(
       'href',
       '/'
     );

@@ -3,7 +3,7 @@ import { LegalPage, ReviewerChecklist } from '@/components/legal/legal-page';
 
 export const metadata: Metadata = {
   title: 'Terms of use',
-  description: 'Draft terms of use for Freejoy, pending legal review.',
+  description: 'Draft terms of use for GrabYourPerks, pending legal review.',
   robots: { index: false },
 };
 
@@ -11,14 +11,14 @@ export default function TermsPage() {
   return (
     <LegalPage
       title="Terms of use"
-      summary="The rules for using Freejoy. This is a draft."
+      summary="The rules for using GrabYourPerks. This is a draft."
       lastReviewed="Not yet reviewed"
     >
       <h2>Using the site</h2>
       <p>
-        Freejoy lists offers run by other companies. We do not sell the items, run the offers or
-        control who is accepted, so any claim is between you and the brand. Competitions are run by
-        the organiser named in the listing, not by Freejoy.
+        GrabYourPerks lists offers run by other companies. We do not sell the items, run the offers
+        or control who is accepted, so any claim is between you and the brand. Competitions are run
+        by the organiser named in the listing, not by GrabYourPerks.
       </p>
       <h2>Accuracy of listings</h2>
       <p>

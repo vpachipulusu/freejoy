@@ -15,7 +15,7 @@ import {
 import { CLICKS_STATUS_ID } from './status-announcer';
 
 export const CLICK_MEANING_TEXT =
-  'A click is one visitor sent through a Freejoy link to the retailer’s page. It is not a sale, a ' +
+  'A click is one visitor sent through a GrabYourPerks link to the retailer’s page. It is not a sale, a ' +
   'sign-up or a claim, and it does not count unique people: someone who clicks twice counts twice. ' +
   'Clicks from visitors identified as bots are left out.';
 export const RANGE_REFUSED_TEXT = 'No report was run. Pick a valid date range above.';

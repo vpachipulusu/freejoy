@@ -19,7 +19,7 @@ import type { Offer } from '@/lib/catalogue/types';
 
 const COMMISSION = /is paid a commission by the brand/i;
 const MAY_EARN = /may also earn a commission/i;
-const SPONSORED = /sponsored listing: the brand pays Freejoy/i;
+const SPONSORED = /sponsored listing: the brand pays GrabYourPerks/i;
 
 const base: Offer = { ...OFFERS[0], demo: false, source: 'api' };
 const merchant = MERCHANTS.find((item) => item.slug === base.merchantSlug)!;
@@ -293,12 +293,12 @@ describe('the demo offer wording', () => {
     );
 
     expect(container).toHaveTextContent(
-      'Affiliate disclosure: real offers that earn Freejoy a commission are marked "Ad" and say how Freejoy is paid.'
+      'Affiliate disclosure: real offers that earn GrabYourPerks a commission are marked "Ad" and say how GrabYourPerks is paid.'
     );
     screen.getByRole('button', { name: CTA_LABELS.voucher }).click();
     expect(
       await screen.findByText(
-        'Real offers will link to the brand through a Freejoy redirect. A link that earns Freejoy a commission is marked "Ad" next to the button.'
+        'Real offers will link to the brand through a GrabYourPerks redirect. A link that earns GrabYourPerks a commission is marked "Ad" next to the button.'
       )
     ).toBeInTheDocument();
   });

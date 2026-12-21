@@ -21,7 +21,7 @@ from tests.confinement_walker import (
 )
 from tests.partner_world import PartnerWorld
 
-SURFACE_HEADER = "x-freejoy-surface"
+SURFACE_HEADER = "x-grabyourperks-surface"
 # /health answers from the database; it is open by design and has no use for a credential.
 NOT_CALLED = frozenset({"/health"})
 

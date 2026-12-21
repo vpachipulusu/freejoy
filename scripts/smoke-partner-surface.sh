@@ -2,7 +2,7 @@
 # Post-deploy smoke for the partner surface (ADR-013): scripts/smoke-partner-surface.sh <https-base-url>
 #
 # Needs no secret. It requests paths under and around /partner/v1 on the real domain and fails when the
-# backend answers one of them WITHOUT the X-Freejoy-Surface: partner header, which would mean a request
+# backend answers one of them WITHOUT the X-GrabYourPerks-Surface: partner header, which would mean a request
 # reached the backend by some other route than the partner sub-app. It passes whether
 # PARTNER_API_ENABLED is on or off: the surface sets the header either way. Off, every path is the same 404. On,
 # authentication comes before routing (FREEJ-57), so a request without a key gets 401 whatever the path.
@@ -58,7 +58,7 @@ probe() {  # probe <must|may> <path>
     --write-out '%{http_code}' "$EFFECTIVE_BASE$path")" || { fail "no response"; return; }
 
   local surface request_id envelope=0
-  surface="$(header x-freejoy-surface)"
+  surface="$(header x-grabyourperks-surface)"
   request_id="$(header x-request-id)"
   head -c 20 "$WORK/body" | grep -q '^{"success"' && envelope=1
 

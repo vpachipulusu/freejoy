@@ -291,7 +291,7 @@ async def test_success_and_a_refused_range_are_no_store(world: PartnerWorld) -> 
 
     for response in (good, bad):
         assert response.header("cache-control") == "no-store, private"
-        assert response.header("x-freejoy-surface") == "partner"
+        assert response.header("x-grabyourperks-surface") == "partner"
         assert response.header("set-cookie") is None
 
 

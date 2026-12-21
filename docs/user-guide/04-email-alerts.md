@@ -2,7 +2,7 @@
 
 [Back to the guide index](README.md)
 
-You can ask Freejoy to email you about new freebies in the categories you pick. Freejoy uses a **double opt-in**:
+You can ask GrabYourPerks to email you about new freebies in the categories you pick. GrabYourPerks uses a **double opt-in**:
 nothing starts until you open a link in an email and press a button. You never need an account.
 
 > **Status today.** The sign-up form, the confirmation email, confirming and unsubscribing all work. The site only
@@ -25,7 +25,7 @@ Phone:
 
 1. Click **Get free alerts** in the header, the **Alerts** tab on a phone, or the button in the home page's
    "Make your inbox a happier place" band.
-2. The page "Create your free alerts" opens. (Nothing is typed into the address bar for you: Freejoy never puts an
+2. The page "Create your free alerts" opens. (Nothing is typed into the address bar for you: GrabYourPerks never puts an
    email address in a page address.)
 
 ![The alerts sign-up form on a desktop screen](images/alerts-d.png)
@@ -41,7 +41,7 @@ Phone:
    Health & wellness). You must pick at least one.
 3. **How often?**: choose **Daily highlights** or **Weekly round-up**. One is always selected; **Daily highlights**
    is selected to begin with.
-4. Tick **I agree to receive freebie emails from Freejoy. I can unsubscribe at any time.** The words "privacy
+4. Tick **I agree to receive freebie emails from GrabYourPerks. I can unsubscribe at any time.** The words "privacy
    policy" link to the (draft) [privacy notice](05-information-pages.md).
 
 ![A completed form](images/alerts-filled-d.png)
@@ -89,31 +89,31 @@ Phone:
 
 The email is sent a moment after you press the button. In the test used for this guide the email provider was a
 "fake" one that writes each email to a file, so there is no inbox screenshot. This is the text of the email that was
-captured (the two long codes are shortened to `<code>` and the local test address is replaced by `<freejoy address>`; real
+captured (the two long codes are shortened to `<code>` and the local test address is replaced by `<grabyourperks address>`; real
 links carry one-use codes):
 
 ```text
-Subject: Confirm your Freejoy alerts
+Subject: Confirm your GrabYourPerks alerts
 
 Hello,
 
-Someone, hopefully you, asked for Freejoy alerts using this email address.
+Someone, hopefully you, asked for GrabYourPerks alerts using this email address.
 
 To confirm, open this link within 24 hours:
-https://<freejoy address>/alerts/confirm?token=<code>
+https://<grabyourperks address>/alerts/confirm?token=<code>
 
 If this was not you, do nothing: you will not be added to the list. To make sure we never email this address, use
 this link instead:
-https://<freejoy address>/alerts/unsubscribe?token=<code>
+https://<grabyourperks address>/alerts/unsubscribe?token=<code>
 
-Freejoy
+GrabYourPerks
 ```
 
 The email also carries the
 standard "unsubscribe" header, so many mail apps show their own **Unsubscribe** button.
 
 If it never arrives, look in your spam folder, then submit the form again. If the same address is waiting for
-confirmation, Freejoy re-sends the link (at most about once an hour).
+confirmation, GrabYourPerks re-sends the link (at most about once an hour).
 
 ## Step 6. Confirm
 
@@ -150,7 +150,7 @@ Phone:
 There is **no preferences page** yet. Your categories and frequency are the ones you chose on the form.
 
 - Before you confirm, submitting the form again with the same address (once about an hour has passed, because
-  Freejoy limits how often it re-sends the link) updates your categories and frequency and sends a new link.
+  GrabYourPerks limits how often it re-sends the link) updates your categories and frequency and sends a new link.
 - After you confirm, submitting the form again changes nothing (anyone could type your address, so the form is not
   allowed to alter a confirmed subscriber).
 - If you want something different, you currently have to unsubscribe (Step 8). Note that an unsubscribed address
@@ -162,10 +162,10 @@ You can unsubscribe from any email, in one step, with no login.
 
 1. Open the **unsubscribe** link in the email (or use your mail app's **Unsubscribe** button, which does the same
    thing without opening a page).
-2. The page "Unsubscribe from Freejoy alerts" says "Press the button and we will stop sending you alerts."
+2. The page "Unsubscribe from GrabYourPerks alerts" says "Press the button and we will stop sending you alerts."
 3. Press the button.
 4. The page says **You are unsubscribed**: "We will not send you any more alerts. We keep your address on a
-   do-not-email list for 12 months so it is not emailed again, then delete it." (**Back to Freejoy** returns to the
+   do-not-email list for 12 months so it is not emailed again, then delete it." (**Back to GrabYourPerks** returns to the
    home page.)
 
 ![The unsubscribe page](images/alerts-unsubscribe-page-d.png)
@@ -184,8 +184,8 @@ Phone:
 - An address you unsubscribed stays on a do-not-email list for 12 months. During that time the sign-up form
   accepts the address but sends nothing, to protect you from someone else re-adding it. Bringing it back is
   currently something the site operator does by hand.
-- Freejoy stores your address, your categories and frequency, and a record of your consent (the wording you saw, when
+- GrabYourPerks stores your address, your categories and frequency, and a record of your consent (the wording you saw, when
   you agreed and which form). It does not store your IP address in that record. See the draft
   [privacy notice](05-information-pages.md) for the details, which are pending legal review.
-- Freejoy limits how often one address, and one network, can use the form, so a very quick run of attempts may be
+- GrabYourPerks limits how often one address, and one network, can use the form, so a very quick run of attempts may be
   slowed down.

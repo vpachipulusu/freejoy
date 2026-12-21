@@ -5,8 +5,9 @@ import { isAlertsFormLive } from '@/lib/alerts/live';
 import { getCatalogueSource } from '@/lib/catalogue';
 
 export const metadata: Metadata = {
-  title: 'About Freejoy',
-  description: 'What Freejoy is, how we look at offers and how to get the most from the site.',
+  title: 'About GrabYourPerks',
+  description:
+    'What GrabYourPerks is, how we look at offers and how to get the most from the site.',
   robots: { index: false },
 };
 
@@ -30,7 +31,7 @@ const STEPS = [
   {
     title: 'Claim it on the brand’s site',
     detail:
-      'You finish the claim with the brand itself. Freejoy does not collect your claim details.',
+      'You finish the claim with the brand itself. GrabYourPerks does not collect your claim details.',
   },
 ];
 
@@ -40,15 +41,15 @@ export default async function AboutPage() {
 
   return (
     <LegalPage
-      title="About Freejoy"
-      summary="Freejoy is a small UK guide to freebies, samples, trials and offers worth a look."
+      title="About GrabYourPerks"
+      summary="GrabYourPerks is a small UK guide to freebies, samples, trials and offers worth a look."
       lastReviewed="Not yet reviewed"
     >
-      <h2>What Freejoy is</h2>
+      <h2>What GrabYourPerks is</h2>
       <p>
-        Freejoy is planned to list free samples, free trials, cashback, vouchers and competitions
-        from brands people in the UK might enjoy, with the terms in plain words next to each one. We
-        do not run the offers; the brand does.
+        GrabYourPerks is planned to list free samples, free trials, cashback, vouchers and
+        competitions from brands people in the UK might enjoy, with the terms in plain words next to
+        each one. We do not run the offers; the brand does.
       </p>
       <h2>Not everything is free</h2>
       <p>
@@ -72,10 +73,10 @@ export default async function AboutPage() {
           </li>
         ))}
       </ol>
-      <h2>How Freejoy plans to pay for itself</h2>
+      <h2>How GrabYourPerks plans to pay for itself</h2>
       <p>
-        Only some links to brands will earn Freejoy a commission once real offers go live, and those
-        links will be marked &ldquo;Ad&rdquo;. Read the{' '}
+        Only some links to brands will earn GrabYourPerks a commission once real offers go live, and
+        those links will be marked &ldquo;Ad&rdquo;. Read the{' '}
         <Link href="/affiliate-disclosure">affiliate disclosure</Link> for how that is planned to
         work.
       </p>

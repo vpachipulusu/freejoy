@@ -39,10 +39,10 @@ export interface OperationContent {
 /** Placeholder for a key, shown in prose. Not a string that matches the real key pattern. */
 export const KEY_PLACEHOLDER = 'fj_production_<key id>_<secret>';
 
-/** What `$FREEJOY_PARTNER_URL` is, with a reserved `.example` host: the site origin followed by `/partner/v1`. */
-export const PARTNER_BASE_EXAMPLE = 'https://www.freejoy.example/partner/v1';
+/** What `$GRABYOURPERKS_PARTNER_URL` is, with a reserved `.example` host: the site origin followed by `/partner/v1`. */
+export const PARTNER_BASE_EXAMPLE = 'https://www.grabyourperks.example/partner/v1';
 
-const CURL = 'curl --header "Authorization: Bearer $FREEJOY_PARTNER_KEY"';
+const CURL = 'curl --header "Authorization: Bearer $GRABYOURPERKS_PARTNER_KEY"';
 /** A backslash and a real line break: the way a shell command continues on the next line. */
 const CONTINUE = ' \\\n  ';
 
@@ -57,7 +57,7 @@ const CLICKS_DATA = {
     {
       title: 'Free sample of Example Tea',
       slug: 'example-tea-sample',
-      url: 'https://freejoy.example/freebies/example-tea-sample',
+      url: 'https://grabyourperks.example/freebies/example-tea-sample',
       total_clicks: 7,
       days: [
         { date: '2026-03-04', clicks: 3 },
@@ -67,7 +67,7 @@ const CLICKS_DATA = {
     {
       title: 'Example Coffee trial',
       slug: 'example-coffee-trial',
-      url: 'https://freejoy.example/freebies/example-coffee-trial',
+      url: 'https://grabyourperks.example/freebies/example-coffee-trial',
       total_clicks: 0,
       days: [],
     },
@@ -119,7 +119,7 @@ const LIVE_VIEW = {
   ref: 'example-coffee-trial',
   status: 'live',
   title: 'Example Coffee trial',
-  public_url: 'https://freejoy.example/freebies/example-coffee-trial',
+  public_url: 'https://grabyourperks.example/freebies/example-coffee-trial',
   update_pending: true,
 };
 
@@ -129,9 +129,9 @@ export const OPERATION_CONTENT: Readonly<Record<string, OperationContent>> = {
     intro:
       'Returns the name of the merchant your key belongs to and the label the key was given. It changes nothing, so it is a safe first call to check that your key and the address work.',
     notes: [
-      'The merchant name is the one Freejoy holds for you. The label is the name Freejoy gave the key, for example the system that uses it.',
+      'The merchant name is the one GrabYourPerks holds for you. The label is the name GrabYourPerks gave the key, for example the system that uses it.',
     ],
-    request: `${CURL}${CONTINUE}"$FREEJOY_PARTNER_URL/me"`,
+    request: `${CURL}${CONTINUE}"$GRABYOURPERKS_PARTNER_URL/me"`,
     response: json({
       success: true,
       data: { merchant_name: 'Example Shop', key_label: 'Production feed' },
@@ -145,7 +145,7 @@ export const OPERATION_CONTENT: Readonly<Record<string, OperationContent>> = {
   },
   'partner-clicks': {
     intro:
-      'Counts the clicks on your published and ended offers, as one count per offer per UTC day. Use it to see what Freejoy sent to your site.',
+      'Counts the clicks on your published and ended offers, as one count per offer per UTC day. Use it to see what GrabYourPerks sent to your site.',
     notes: [
       'You always get your own offers. There is no merchant or offer parameter, and the key decides whose counts you read.',
       'Offers are listed busiest first. An offer with no clicks in the range is listed with an empty `days` list. A draft or archived offer is never listed.',
@@ -153,7 +153,7 @@ export const OPERATION_CONTENT: Readonly<Record<string, OperationContent>> = {
       'When `starts_before_retention` is true, the days before `earliest_complete_date` can be missing clicks, because old click records are deleted.',
       'Each of `from` and `to` must appear once. Repeating one is refused.',
     ],
-    request: `${CURL}${CONTINUE}"$FREEJOY_PARTNER_URL/clicks?from=2026-03-01&to=2026-03-31"`,
+    request: `${CURL}${CONTINUE}"$GRABYOURPERKS_PARTNER_URL/clicks?from=2026-03-01&to=2026-03-31"`,
     response: json({
       success: true,
       data: { ...CLICKS_DATA, definition: clickDefinition() },
@@ -181,7 +181,7 @@ export const OPERATION_CONTENT: Readonly<Record<string, OperationContent>> = {
       'A `FREE_TRIAL` needs `subscription_terms`. A `COST` postage needs `postage_amount_minor` and `postage_currency`, and no other postage kind may send them.',
       'An offer one of our editors archived is always refused with `offer_closed`, and that is permanent: use a new `ref`.',
     ],
-    request: `${CURL}${CONTINUE}--request PUT${CONTINUE}--header "Content-Type: application/json"${CONTINUE}--data @offer.json${CONTINUE}"$FREEJOY_PARTNER_URL/offers/example-tea-sample"`,
+    request: `${CURL}${CONTINUE}--request PUT${CONTINUE}--header "Content-Type: application/json"${CONTINUE}--data @offer.json${CONTINUE}"$GRABYOURPERKS_PARTNER_URL/offers/example-tea-sample"`,
     requestBody: json(OFFER_BODY),
     response: json({
       success: true,
@@ -218,7 +218,7 @@ export const OPERATION_CONTENT: Readonly<Record<string, OperationContent>> = {
       'Use `limit` and `offset` to page through the list. `total_count` is how many you have in all.',
       'The status is `pending_review`, `live`, `ended` or `declined`. It is worked out from what our editors did, so it can change without you sending anything.',
     ],
-    request: `${CURL}${CONTINUE}"$FREEJOY_PARTNER_URL/offers?limit=20&offset=0"`,
+    request: `${CURL}${CONTINUE}"$GRABYOURPERKS_PARTNER_URL/offers?limit=20&offset=0"`,
     response: json({
       success: true,
       data: { offers: [LIVE_VIEW, SUBMISSION_VIEW], total_count: 2, limit: 20, offset: 0 },
@@ -237,7 +237,7 @@ export const OPERATION_CONTENT: Readonly<Record<string, OperationContent>> = {
       'A ref that is not yours is answered exactly like one that does not exist.',
       '`update_pending` going back to false does not mean the update was applied. Read the title and the page to see what is published.',
     ],
-    request: `${CURL}${CONTINUE}"$FREEJOY_PARTNER_URL/offers/example-coffee-trial"`,
+    request: `${CURL}${CONTINUE}"$GRABYOURPERKS_PARTNER_URL/offers/example-coffee-trial"`,
     response: json({ success: true, data: LIVE_VIEW }),
     statuses: {
       '404': {
@@ -258,7 +258,7 @@ export const OPERATION_CONTENT: Readonly<Record<string, OperationContent>> = {
       'An update that was waiting for our editors when you ended the offer is discarded.',
       'Calling it again changes nothing: `changed` is false.',
     ],
-    request: `${CURL}${CONTINUE}--request POST${CONTINUE}"$FREEJOY_PARTNER_URL/offers/example-coffee-trial/end"`,
+    request: `${CURL}${CONTINUE}--request POST${CONTINUE}"$GRABYOURPERKS_PARTNER_URL/offers/example-coffee-trial/end"`,
     response: json({
       success: true,
       data: {
@@ -350,7 +350,7 @@ export const STATUS_ROWS: readonly StatusRow[] = [
     status: '503',
     message: 'Service temporarily unavailable',
     meaning:
-      'Freejoy could not answer, for example because a service it depends on is not available. Try again after the number of seconds in the `Retry-After` header.',
+      'GrabYourPerks could not answer, for example because a service it depends on is not available. Try again after the number of seconds in the `Retry-After` header.',
   },
 ];
 
@@ -401,7 +401,7 @@ export const ERROR_CODE_ROWS: readonly ErrorCodeRow[] = [
     code: 'link_host_not_allowed',
     status: '422',
     meaning:
-      'The offer `url` is not on your own website. Freejoy holds one website for you; send an address on that host (or its `www` form).',
+      'The offer `url` is not on your own website. GrabYourPerks holds one website for you; send an address on that host (or its `www` form).',
   },
   {
     code: 'unknown_category',

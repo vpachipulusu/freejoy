@@ -133,7 +133,7 @@ async def test_a_root_path_of_the_prefix_cannot_move_a_request_into_a_main_app_r
 
     # Off: the 404. On: the 401 of a caller with no key. Never a main-app answer (no key, no 401 from there).
     assert response.status == (401 if switch else 404)
-    assert response.header("x-freejoy-surface") == "partner"
+    assert response.header("x-grabyourperks-surface") == "partner"
     assert response.json() == (
         {"success": False, "error": "Unauthorized"}
         if switch
@@ -185,4 +185,4 @@ async def test_a_mount_added_last_would_lose_to_such_a_route() -> None:
     response = await call_raw(application, "GET", "/partner/v1/x")
 
     assert response.status == 401
-    assert "x-freejoy-surface" not in response.header_names()
+    assert "x-grabyourperks-surface" not in response.header_names()

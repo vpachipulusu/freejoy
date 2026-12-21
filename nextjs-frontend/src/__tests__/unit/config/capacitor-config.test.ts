@@ -24,9 +24,9 @@ describe('capacitor.config', () => {
       vi.stubEnv('CAP_SERVER_URL', '');
       const config = await loadConfig();
 
-      expect(config.appId).toBe('uk.co.freejoy.app');
-      expect(config.appName).toBe('Freejoy');
-      expect(config.server?.url).toBe('https://freejoy.vercel.app');
+      expect(config.appId).toBe('uk.co.grabyourperks.app');
+      expect(config.appName).toBe('GrabYourPerks');
+      expect(config.server?.url).toBe('https://grabyourperks.vercel.app');
     });
 
     it('ignores APP_ID and APP_NAME, which are fixed in the committed native projects', async () => {
@@ -34,8 +34,8 @@ describe('capacitor.config', () => {
       vi.stubEnv('APP_NAME', 'Other');
       const config = await loadConfig();
 
-      expect(config.appId).toBe('uk.co.freejoy.app');
-      expect(config.appName).toBe('Freejoy');
+      expect(config.appId).toBe('uk.co.grabyourperks.app');
+      expect(config.appName).toBe('GrabYourPerks');
     });
 
     it('is a remote shell: bundled webDir, user agent marker, https scheme, no cleartext', async () => {
@@ -43,7 +43,7 @@ describe('capacitor.config', () => {
       const config = await loadConfig();
 
       expect(config.webDir).toBe('mobile-shell');
-      expect(config.appendUserAgent).toBe('FreejoyApp');
+      expect(config.appendUserAgent).toBe('GrabYourPerksApp');
       expect(config.server?.androidScheme).toBe('https');
       expect(config.server).not.toHaveProperty('cleartext');
     });
@@ -115,17 +115,17 @@ describe('capacitor.config', () => {
 
     it('refuses a *.vercel.app host, even when set explicitly', async () => {
       vi.stubEnv('CAP_RELEASE', '1');
-      vi.stubEnv('CAP_SERVER_URL', 'https://freejoy.vercel.app');
+      vi.stubEnv('CAP_SERVER_URL', 'https://grabyourperks.vercel.app');
 
       await expect(loadConfig()).rejects.toThrow(/vercel\.app/);
     });
 
     it('accepts an explicit custom domain', async () => {
       vi.stubEnv('CAP_RELEASE', '1');
-      vi.stubEnv('CAP_SERVER_URL', 'https://www.freejoy.co.uk');
+      vi.stubEnv('CAP_SERVER_URL', 'https://www.grabyourperks.co.uk');
       const config = await loadConfig();
 
-      expect(config.server?.url).toBe('https://www.freejoy.co.uk');
+      expect(config.server?.url).toBe('https://www.grabyourperks.co.uk');
     });
 
     it('still allows the default for development when CAP_RELEASE is not 1', async () => {
@@ -133,7 +133,7 @@ describe('capacitor.config', () => {
       vi.stubEnv('CAP_SERVER_URL', '');
       const config = await loadConfig();
 
-      expect(config.server?.url).toBe('https://freejoy.vercel.app');
+      expect(config.server?.url).toBe('https://grabyourperks.vercel.app');
     });
   });
 
@@ -142,7 +142,7 @@ describe('capacitor.config', () => {
       vi.stubEnv('CAP_SERVER_URL', '');
       const config = await loadConfig();
 
-      expect(config.server?.allowNavigation).toEqual(['freejoy.vercel.app']);
+      expect(config.server?.allowNavigation).toEqual(['grabyourperks.vercel.app']);
     });
 
     it('points errorPath at a file that exists in webDir', async () => {
@@ -238,7 +238,9 @@ describe('capacitor.config', () => {
     });
 
     it('offline.html is valid on its own: it carries an https fallback Retry URL', () => {
-      const match = read('offline.html').match(/<meta name="freejoy-server-url" content="([^"]+)"/);
+      const match = read('offline.html').match(
+        /<meta name="grabyourperks-server-url" content="([^"]+)"/
+      );
 
       expect(match?.[1]).toMatch(/^https:\/\/[^/]+$/);
     });
@@ -263,7 +265,7 @@ describe('capacitor.config', () => {
     it('offline.html is neutral (Android shows it for HTTP errors too) and makes no false claims', () => {
       const html = read('offline.html');
 
-      expect(html).toContain("Freejoy couldn't load this page");
+      expect(html).toContain("GrabYourPerks couldn't load this page");
       expect(html).not.toMatch(/saved offers/i);
       // The connection hint is hidden unless the device reports it is offline.
       expect(html).toMatch(/<p id="offline-hint" hidden>/);

@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-        <string>Freejoy</string>
+        <string>GrabYourPerks</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -26,7 +26,7 @@
 	     first entry equal to the host of server.url; localhost serves the bundled offline page. A unit test checks it. -->
 	<key>WKAppBoundDomains</key>
 	<array>
-		<string>freejoy.vercel.app</string>
+		<string>grabyourperks.vercel.app</string>
 		<string>localhost</string>
 	</array>
 	<key>LSRequiresIPhoneOS</key>

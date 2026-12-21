@@ -149,7 +149,7 @@ Publishing does **not** do this for you. Verify first, every time you re-check a
 ## Step 7. Publish
 
 1. Press **Publish**.
-2. Freejoy checks that: the category is **enabled**, the merchant is **active**, the offer has a **Source URL** or an
+2. GrabYourPerks checks that: the category is **enabled**, the merchant is **active**, the offer has a **Source URL** or an
    active affiliate link, the end date is not in the past, and the offer has been **verified**.
 3. If any rule fails you get a red message such as "Could not publish - This offer cannot be published yet: it has
    not been verified." and the offer stays as it was. Fix the cause and try again.

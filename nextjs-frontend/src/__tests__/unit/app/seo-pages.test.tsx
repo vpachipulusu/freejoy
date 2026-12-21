@@ -45,7 +45,7 @@ vi.mock('@/lib/catalogue', async (importOriginal) => {
 
 import CategoryPage, * as categoryRoute from '@/app/(public)/category/[slug]/page';
 import OfferPage, * as offerRoute from '@/app/(public)/freebies/[slug]/page';
-import * as freebiesRoute from '@/app/(public)/freebies/page';
+import FreebiesPage, * as freebiesRoute from '@/app/(public)/freebies/page';
 import HomePage, * as homeRoute from '@/app/(public)/page';
 import { generateMetadata as alertsGenerateMetadata } from '@/app/(public)/alerts/page';
 import { HomeSections } from '@/components/home/home-sections';
@@ -125,7 +125,15 @@ describe('fixture-backed catalogue', () => {
 
     expect(metadata.robots).toEqual({ index: false });
     expect(metadata.alternates?.canonical).toBe('/category/beauty');
-    expect(metadata.openGraph).toMatchObject({ url: '/category/beauty', siteName: 'Freejoy' });
+    expect(metadata.openGraph).toMatchObject({
+      url: '/category/beauty',
+      siteName: 'GrabYourPerks',
+      images: [expect.objectContaining({ url: '/opengraph-image' })],
+    });
+    expect(metadata.twitter).toMatchObject({
+      card: 'summary_large_image',
+      images: ['/opengraph-image'],
+    });
   });
 });
 
@@ -291,12 +299,28 @@ describe('API offers that have ended', () => {
 });
 
 describe('page JSON-LD', () => {
-  it('puts WebSite and Organization on the home page and nothing priced', async () => {
+  it('puts WebSite and Organization (with logo) on the home page and nothing priced', async () => {
     const { container } = render(await HomePage());
     const nodes = jsonLdOf(container);
 
     expect(nodes.map((node) => node['@type'])).toEqual(['WebSite', 'Organization']);
+    expect(nodes[1].logo).toBe('http://localhost:3000/icon.svg');
     expect(JSON.stringify(nodes)).not.toMatch(/price|availability|rating|review|"Offer"|Product/i);
+  });
+
+  it('puts a Home > All freebies BreadcrumbList on /freebies', async () => {
+    const page = await FreebiesPage({ searchParams: Promise.resolve({}) });
+    const children = (page as ReactElement<{ children: ReactElement[] }>).props.children;
+    const jsonLd = children.find((child) => child.type === JsonLd);
+    const { container } = render(jsonLd as ReactElement);
+    const [breadcrumbs] = jsonLdOf(container);
+
+    expect(breadcrumbs['@type']).toBe('BreadcrumbList');
+    expect(breadcrumbs.itemListElement.map((item: { name: string }) => item.name)).toEqual([
+      'Home',
+      'All freebies',
+    ]);
+    expect(breadcrumbs.itemListElement[1].item).toBe('http://localhost:3000/freebies');
   });
 
   it('puts a Home > category > offer BreadcrumbList on an offer page', async () => {

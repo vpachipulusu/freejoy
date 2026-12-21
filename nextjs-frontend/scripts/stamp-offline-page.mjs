@@ -12,7 +12,7 @@ export const COPIED_OFFLINE_PAGES = {
   ios: 'ios/App/App/public/offline.html',
 };
 
-const SERVER_URL_META = /(<meta\s+name="freejoy-server-url"\s+content=")[^"]*(")/;
+const SERVER_URL_META = /(<meta\s+name="grabyourperks-server-url"\s+content=")[^"]*(")/;
 
 const escapeAttribute = (value) =>
   value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -20,7 +20,7 @@ const escapeAttribute = (value) =>
 /** Returns the page with the Retry URL set to serverUrl. Throws when the page has no URL meta tag. */
 export function stampOfflinePage(html, serverUrl) {
   if (!SERVER_URL_META.test(html)) {
-    throw new Error('offline.html has no <meta name="freejoy-server-url"> tag to stamp');
+    throw new Error('offline.html has no <meta name="grabyourperks-server-url"> tag to stamp');
   }
   // A replacer function, so "$" in the URL is never read as a replacement pattern.
   return html.replace(

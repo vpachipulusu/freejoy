@@ -105,7 +105,7 @@ def _title(schema: dict[str, object]) -> object:
 def test_the_command_runs_from_a_shell_with_nothing_exported(tmp_path: Path) -> None:
     schema = _generate(tmp_path, tmp_path / "openapi.json")
 
-    assert _title(schema) == "Freejoy API"
+    assert _title(schema) == "GrabYourPerks API"
 
 
 def test_the_generated_schema_does_not_depend_on_a_local_dotenv_file(
@@ -121,7 +121,7 @@ def test_the_generated_schema_does_not_depend_on_a_local_dotenv_file(
     dirty = _generate(dirty_dir, tmp_path / "dirty.json")
 
     assert dirty == clean
-    assert _title(dirty) == "Freejoy API"
+    assert _title(dirty) == "GrabYourPerks API"
 
 
 def test_the_generated_schema_does_not_depend_on_exported_settings(

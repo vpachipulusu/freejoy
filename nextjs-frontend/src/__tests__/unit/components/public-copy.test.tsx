@@ -155,7 +155,9 @@ describe('call to action conditions line', () => {
 
     const link = screen.getByRole('link', { name: 'Request this sample' });
     // The commission sentence of an offer that earns is described too (FREEJ-60), after the conditions line.
-    expect(link).toHaveAccessibleDescription(/^Postage: £2\.99\. Freejoy is paid a commission/);
+    expect(link).toHaveAccessibleDescription(
+      /^Postage: £2\.99\. GrabYourPerks is paid a commission/
+    );
     expect(link).not.toHaveAttribute('aria-label');
   });
 
@@ -184,7 +186,7 @@ describe('call to action conditions line', () => {
       text.indexOf('A payment card is required')
     );
     expect(text.indexOf('A payment card is required')).toBeLessThan(
-      text.indexOf('Freejoy is paid')
+      text.indexOf('GrabYourPerks is paid')
     );
   });
 

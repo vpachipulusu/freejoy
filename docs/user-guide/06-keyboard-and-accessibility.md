@@ -2,13 +2,13 @@
 
 [Back to the guide index](README.md)
 
-Freejoy is designed to work with a keyboard, a screen reader, a phone and a zoomed-in screen. These are the tips
+GrabYourPerks is designed to work with a keyboard, a screen reader, a phone and a zoomed-in screen. These are the tips
 that matter most. They describe what the app does today; they are not a certification (the project's own
 accessibility checks are described in the developer documentation).
 
 ## Step 1. Skip the menu
 
-1. Load any Freejoy page.
+1. Load any GrabYourPerks page.
 2. Press **Tab** once. A box labelled **Skip to main content** appears at the top left with a thick dark outline.
 3. Press **Enter** to jump straight to the page content, past the header and menu.
 

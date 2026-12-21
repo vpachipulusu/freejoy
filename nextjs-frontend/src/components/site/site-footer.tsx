@@ -28,7 +28,8 @@ export function SiteFooter() {
           <div className="space-y-4">
             <BrandMark />
             <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">
-              <span className="font-semibold text-foreground">freejoy</span> · {siteConfig.tagline}
+              <span className="font-semibold text-foreground">grabyourperks</span> ·{' '}
+              {siteConfig.tagline}
             </p>
             <div className="pt-1">
               <Link
@@ -44,7 +45,7 @@ export function SiteFooter() {
             </div>
           </div>
 
-          <nav aria-label="Explore Freejoy">
+          <nav aria-label="Explore GrabYourPerks">
             <p className="text-xs font-extrabold uppercase tracking-wider text-accent-ink">
               Explore
             </p>

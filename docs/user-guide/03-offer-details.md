@@ -2,7 +2,7 @@
 
 [Back to the guide index](README.md)
 
-Every offer has its own page. This page is built so you can see the conditions **before** you leave Freejoy.
+Every offer has its own page. This page is built so you can see the conditions **before** you leave GrabYourPerks.
 (In the screenshots the brand is "Good Beans (Sample)" and the dates are sample dates: see
 [the note in the index](README.md#the-data-in-the-screenshots-is-sample-data).)
 
@@ -36,14 +36,14 @@ On a phone the same content is stacked in one column:
 ## Step 3. Understand the claim button and the "Ad" label
 
 1. When the button leads to the brand through an affiliate link, you see the word **AD** above the coral button. It
-   tells you the brand pays Freejoy if you take up the offer through it. A button that goes straight to the brand's own
-   website earns Freejoy nothing, so it has no **AD** label and no commission sentence.
+   tells you the brand pays GrabYourPerks if you take up the offer through it. A button that goes straight to the brand's own
+   website earns GrabYourPerks nothing, so it has no **AD** label and no commission sentence.
 2. The button is named for the kind of offer: **Request this sample**, **Start the trial**, **Get this cashback**,
    **Get this voucher** or **Enter this competition**.
 3. Directly below the button is a line of conditions that travels with it:
    - for a free sample, "Postage: £2.99." (or "Postage: Free." or "Postage: Check the brand's terms.");
    - for a free trial that needs a card, "A payment card is required to start."
-4. Under that, in smaller type: "Freejoy is paid a commission by the brand if you take up this offer through this
+4. Under that, in smaller type: "GrabYourPerks is paid a commission by the brand if you take up this offer through this
    link." (only when the **AD** label is shown) and "This takes you to the brand's website to request your sample." with a link to the
    **Affiliate disclosure** page ([page 5](05-information-pages.md)).
 
@@ -80,11 +80,11 @@ The last block shows up to four more offers from the same category. Use it to ke
 ## Step 7. Claim the offer
 
 1. Click the coral button.
-2. Your browser goes to a Freejoy address that starts with `/go/` and is **immediately** sent on to the brand's
+2. Your browser goes to a GrabYourPerks address that starts with `/go/` and is **immediately** sent on to the brand's
    own website. You will not see the `/go/` page; it only counts the click and passes you on.
-3. You are now on the brand's site. Complete the claim there. **Freejoy does not collect your claim details**, and
-   Freejoy cannot change what the brand decides.
-4. Press **Back** in your browser to return to Freejoy.
+3. You are now on the brand's site. Complete the claim there. **GrabYourPerks does not collect your claim details**, and
+   GrabYourPerks cannot change what the brand decides.
+4. Press **Back** in your browser to return to GrabYourPerks.
 
 What the click counts: which offer, the time to the nearest minute, the name of the website you came from (not the
 page) and a rough device type (desktop, mobile, tablet or automated). It does not store your IP address, set a
@@ -92,7 +92,7 @@ cookie or store any identifier for you. The brand's website, or the affiliate ne
 your visit under their own policies and may set cookies of their own.
 
 > **No screenshot for this step.** After the click you are on another company's website, which is not part of
-> Freejoy. In the test setup used for this guide, the browser was also prevented from reaching any outside site,
+> GrabYourPerks. In the test setup used for this guide, the browser was also prevented from reaching any outside site,
 > and the sample destination is a placeholder on `example.com`.
 
 ## Step 8. What happens when an offer has ended
@@ -117,7 +117,7 @@ The same happens straight away for an offer that was never published or has been
 
 ### If you click a saved or old claim link
 
-If you had saved or bookmarked a claim link (`/go/...`) for an offer that has since ended, Freejoy does not send you
+If you had saved or bookmarked a claim link (`/go/...`) for an offer that has since ended, GrabYourPerks does not send you
 to the brand. It sends you to the ended page above:
 
 ![What you see after following an old claim link for an ended offer](images/go-ended-d.png)

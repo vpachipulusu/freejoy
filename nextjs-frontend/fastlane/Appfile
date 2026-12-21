@@ -3,7 +3,7 @@
 # capacitor.config.ts. There is no team id here: Apple's team id is the APPLE_TEAM_ID environment variable (a
 # repository variable in CI, not a secret), and the Play service account key is passed in by the lane
 # (PLAY_SERVICE_ACCOUNT_JSON_BASE64, never a file), so nothing account-specific is committed.
-app_identifier("uk.co.freejoy.app")
-package_name("uk.co.freejoy.app")
+app_identifier("uk.co.grabyourperks.app")
+package_name("uk.co.grabyourperks.app")
 
 team_id(ENV["APPLE_TEAM_ID"]) unless ENV["APPLE_TEAM_ID"].to_s.empty?

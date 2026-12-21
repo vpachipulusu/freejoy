@@ -29,7 +29,7 @@ function Field({ id, label, hint, required, ...inputProps }: FieldProps) {
 
 export const metadata = {
   title: 'Contact Us',
-  description: 'Contact details for Freejoy are coming soon. Draft.',
+  description: 'Contact details for GrabYourPerks are coming soon. Draft.',
   robots: { index: false },
 };
 
@@ -147,7 +147,7 @@ export default async function ContactPage({
             </Card>
             <Card className="rounded-card">
               <CardHeader>
-                <CardTitle className="text-lg">Who runs Freejoy</CardTitle>
+                <CardTitle className="text-lg">Who runs GrabYourPerks</CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="text-sm text-muted-foreground">

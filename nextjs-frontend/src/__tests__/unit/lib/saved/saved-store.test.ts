@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 type Store = typeof import('@/lib/saved/saved-store');
 
-const KEY = 'freejoy.saved.v1';
+const KEY = 'grabyourperks.saved.v1';
+const LEGACY_KEY = 'freejoy.saved.v1';
 
 /** A fresh module per test: the store keeps a small in-memory cache that must not leak between cases. */
 async function loadStore(): Promise<Store> {
@@ -104,6 +105,22 @@ describe('saved store: reading', () => {
     store.getSavedSnapshot();
 
     expect(window.localStorage.getItem(KEY)).toBe('foreign');
+  });
+
+  it('falls back to reading the legacy freejoy.saved.v1 key and migrates on next write', async () => {
+    window.localStorage.setItem(LEGACY_KEY, JSON.stringify({ v: 1, slugs: ['legacy-offer'] }));
+    const store = await loadStore();
+
+    expect(store.getSavedSnapshot()).toEqual(['legacy-offer']);
+    // Reading alone does not mutate storage.
+    expect(window.localStorage.getItem(KEY)).toBeNull();
+    expect(window.localStorage.getItem(LEGACY_KEY)).not.toBeNull();
+
+    store.addSaved('new-offer');
+
+    expect(store.getSavedSnapshot()).toEqual(['legacy-offer', 'new-offer']);
+    expect(stored()).toEqual({ v: 1, slugs: ['legacy-offer', 'new-offer'] });
+    expect(window.localStorage.getItem(LEGACY_KEY)).toBeNull();
   });
 });
 

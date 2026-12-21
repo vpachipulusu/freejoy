@@ -1,4 +1,4 @@
-<svg width="192" height="192" viewBox="0 0 192 192" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect width="192" height="192" fill="#000000"/>
-  <text x="96" y="96" font-family="Arial" font-size="48" fill="#ffffff" text-anchor="middle" dominant-baseline="middle">S</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192" fill="none">
+  <rect width="192" height="192" rx="48" fill="#F66A54"/>
+  <path d="M101.4 33c3.3 27.9 26.7 51.3 54.6 54.6v10.8c-27.9 3.3-51.3 26.7-54.6 54.6H90.6c-3.3-27.9-26.7-51.3-54.6-54.6V87.6C63.9 84.3 87.3 60.9 90.6 33h10.8Z" fill="#FFFFFF"/>
 </svg>

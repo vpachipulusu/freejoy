@@ -111,12 +111,19 @@ describe('homepage', () => {
     expect(container.querySelectorAll('a[href^="http"]')).toHaveLength(0);
   });
 
-  it('sets the canonical url and title in metadata', async () => {
+  it('sets the canonical url and non-duplicated absolute title in metadata', async () => {
     const homeMetadata = await homeGenerateMetadata();
 
-    expect(homeMetadata.title).toBe('Freejoy – UK freebies, samples and offers');
+    expect(homeMetadata.title).toEqual({
+      absolute: 'GrabYourPerks – UK Freebies, Samples, Vouchers & Launches',
+    });
     expect(homeMetadata.robots).toEqual({ index: false });
     expect(homeMetadata.alternates?.canonical).toBe('/');
+    expect(homeMetadata.openGraph?.images).toBeDefined();
+    expect(homeMetadata.twitter).toMatchObject({
+      card: 'summary_large_image',
+      title: 'GrabYourPerks – UK Freebies, Samples, Vouchers & Launches',
+    });
   });
 });
 
@@ -169,7 +176,7 @@ describe('affiliate disclosure page', () => {
     expect(container.textContent).toContain('/go/');
     expect(container.textContent).toMatch(/marked as a paid link for search engines/i);
     expect(container.textContent).toMatch(/“Ad”/);
-    expect(container.textContent).toMatch(/the brand pays Freejoy/i);
+    expect(container.textContent).toMatch(/the brand pays GrabYourPerks/i);
     expect(container.textContent).toMatch(/paid by the brand, not by you/i);
     expect(container.textContent).not.toMatch(/rel=|sponsored nofollow/i);
   });
@@ -191,7 +198,7 @@ describe('affiliate disclosure page', () => {
     expect(screen.getByText(DRAFT_BANNER)).toBeInTheDocument();
     expect(container.textContent).toMatch(/Not yet reviewed/);
     expect(container.textContent).not.toMatch(/may earn/i);
-    expect(container.textContent).not.toMatch(/some links on freejoy are affiliate links/i);
+    expect(container.textContent).not.toMatch(/some links on grabyourperks are affiliate links/i);
     expect(container.textContent).not.toMatch(/never changes the terms/i);
   });
 });
@@ -202,7 +209,7 @@ describe('affiliate disclosure page: sponsored listings', () => {
 
     const heading = screen.getByRole('heading', { name: 'Sponsored listings' });
     expect(heading).toHaveAttribute('id', 'sponsored-listings');
-    expect(container.textContent).toMatch(/the brand pays Freejoy, or gives it a benefit/i);
+    expect(container.textContent).toMatch(/the brand pays GrabYourPerks, or gives it a benefit/i);
     expect(container.textContent).toMatch(/“Sponsored” label on its card and on its own page/);
     expect(container.textContent).toMatch(/written out in words, not shown by colour alone/i);
     expect(container.textContent).toMatch(/marked as a paid link for search engines/i);
@@ -214,19 +221,19 @@ describe('affiliate disclosure page: sponsored listings', () => {
 
     expect(screen.getByRole('heading', { name: 'Two labels, two meanings' })).toBeInTheDocument();
     expect(text).toMatch(
-      /a listing that a retailer pays for, or gives Freejoy any other benefit for, is labelled “Sponsored”/i
+      /a listing that a retailer pays for, or gives GrabYourPerks any other benefit for, is labelled “Sponsored”/i
     );
     expect(text).toMatch(
-      /“Ad”: shown before the button on an offer page only when that button.s link earns Freejoy a commission\./i
+      /“Ad”: shown before the button on an offer page only when that button.s link earns GrabYourPerks a commission\./i
     );
-    expect(text).toMatch(/whose link also earns Freejoy a commission shows both labels/i);
+    expect(text).toMatch(/whose link also earns GrabYourPerks a commission shows both labels/i);
     expect(text).toMatch(/whose link earns no commission shows “Sponsored” only/i);
     expect(text).toMatch(/the label describes the link the button follows/i);
-    expect(text).not.toMatch(/always describes|actually follows|earns Freejoy nothing/i);
-    expect(text).not.toMatch(/including links that earn freejoy no commission/i);
+    expect(text).not.toMatch(/always describes|actually follows|earns GrabYourPerks nothing/i);
+    expect(text).not.toMatch(/including links that earn grabyourperks no commission/i);
     expect(text).not.toMatch(/appear for every such button/i);
     expect(text).not.toMatch(
-      /links that earn freejoy a commission through an affiliate network carry/i
+      /links that earn grabyourperks a commission through an affiliate network carry/i
     );
   });
 
@@ -237,12 +244,14 @@ describe('affiliate disclosure page: sponsored listings', () => {
     expect(text).not.toMatch(
       /where an offer has a link to a brand, that link is an affiliate link/i
     );
-    expect(text).toMatch(/only some links on freejoy earn freejoy a commission/i);
+    expect(text).toMatch(/only some links on grabyourperks earn grabyourperks a commission/i);
     expect(text).not.toMatch(/most links to brands are affiliate links/i);
-    expect(text).toMatch(/other links go to the brand and pay Freejoy no commission/i);
+    expect(text).toMatch(/other links go to the brand and pay GrabYourPerks no commission/i);
     // A link to the brand's own website can earn a commission too, so no sentence says it never does.
     expect(text).toMatch(/link to a brand.s own website can earn a commission too/i);
-    expect(text).not.toMatch(/straight to the brand.s own website and pay Freejoy no commission/i);
+    expect(text).not.toMatch(
+      /straight to the brand.s own website and pay GrabYourPerks no commission/i
+    );
   });
 
   it('commits to labelling every paid listing instead of claiming an unlabelled one is not sponsored', () => {
@@ -250,7 +259,7 @@ describe('affiliate disclosure page: sponsored listings', () => {
     const text = container.textContent ?? '';
 
     expect(text).toMatch(
-      /we label every listing that a brand pays for, or gives Freejoy any other benefit for/i
+      /we label every listing that a brand pays for, or gives GrabYourPerks any other benefit for/i
     );
     expect(text).not.toMatch(/without the .Sponsored. label is not sponsored/i);
   });
@@ -284,7 +293,7 @@ describe('about page', () => {
     const { container } = render(await AboutPage());
 
     expect(screen.getByText(DRAFT_BANNER)).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('About Freejoy');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('About GrabYourPerks');
     const anchor = container.querySelector('#how-it-works');
     expect(anchor).not.toBeNull();
     expect(anchor?.nextElementSibling?.tagName).toBe('OL');
@@ -473,7 +482,7 @@ describe('saved freebies in the legal drafts (FREEJ-28)', () => {
     const { container } = render(<CookiesPage />);
 
     expect(screen.getByRole('heading', { name: 'If you save freebies' })).toBeInTheDocument();
-    expect(container.textContent).toMatch(/freejoy\.saved\.v1/);
+    expect(container.textContent).toMatch(/grabyourperks\.saved\.v1/);
     expect(container.textContent).toMatch(/It is not a cookie/);
     expect(container.textContent).toMatch(/still to be confirmed in review/i);
     expect(container.textContent).toMatch(/draft/i);
@@ -491,8 +500,8 @@ describe('saved freebies in the legal drafts (FREEJ-28)', () => {
     expect(text).toMatch(/30 days/);
     expect(text).not.toMatch(/short-lived/i);
     expect(text).not.toMatch(/name of a button/i);
-    expect(container.querySelector('code')).toHaveTextContent('freejoy.saved.v1');
-    expect(text).not.toContain('`freejoy.saved.v1`');
+    expect(container.querySelector('code')).toHaveTextContent('grabyourperks.saved.v1');
+    expect(text).not.toContain('`grabyourperks.saved.v1`');
   });
 
   it('the privacy notice says the same, and asks the reviewer about backend and host log retention', () => {
@@ -524,7 +533,7 @@ describe('saved freebies in the legal drafts (FREEJ-28)', () => {
 });
 
 describe('terms and about copy', () => {
-  it('terms say competitions are run by the organiser, not Freejoy', () => {
+  it('terms say competitions are run by the organiser, not GrabYourPerks', () => {
     render(<TermsPage />);
 
     expect(screen.getByText(/competitions are run by the organiser/i)).toBeInTheDocument();
@@ -535,12 +544,12 @@ describe('terms and about copy', () => {
     const text = container.textContent ?? '';
 
     expect(text).toMatch(
-      /only some links to brands will earn Freejoy a commission once real offers go live, and those links will be marked .Ad./i
+      /only some links to brands will earn GrabYourPerks a commission once real offers go live, and those links will be marked .Ad./i
     );
     expect(text).not.toMatch(/are expected to earn|are marked .Ad./i);
   });
 
-  it('the disclosure points from how Freejoy earns money to the sponsored listings section', () => {
+  it('the disclosure points from how GrabYourPerks earns money to the sponsored listings section', () => {
     render(<AffiliatePage />);
 
     expect(screen.getByRole('link', { name: 'sponsored listings' })).toHaveAttribute(

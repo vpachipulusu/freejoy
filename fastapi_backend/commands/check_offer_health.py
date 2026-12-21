@@ -124,7 +124,7 @@ def database_units(maker: async_sessionmaker[AsyncSession]) -> UnitOpener:
 
 
 def build_user_agent(app_name: str, site_url: str) -> str:
-    """A neutral, ASCII user agent that names the site, for example ``Freejoy-LinkCheck/1.0 (+https://...)``."""
+    """A neutral, ASCII user agent that names the site, for example ``GrabYourPerks-LinkCheck/1.0 (+https://...)``."""
     words = re.findall(r"[A-Za-z0-9]+", app_name)
     product = words[0] if words else "Site"
     return f"{product}-LinkCheck/{USER_AGENT_VERSION} (+{site_url})".encode(

@@ -21,13 +21,13 @@ interface BrandMarkProps {
   className?: string;
 }
 
-/** Wordmark: coral spark tile, "freejoy" and the coral full stop (design screen 09). */
+/** Wordmark: coral spark tile, "grabyourperks" and the coral full stop. */
 export function BrandMark({ inverse = false, className }: BrandMarkProps) {
   return (
     <Link
       href="/"
       className={cn('inline-flex min-h-11 items-center gap-2.5 rounded-pill pr-2', className)}
-      aria-label="Freejoy home"
+      aria-label="GrabYourPerks home"
     >
       <span className="flex h-9 w-9 items-center justify-center rounded-input bg-cta text-white shadow-sm">
         <Spark className="h-4 w-4" />
@@ -38,7 +38,7 @@ export function BrandMark({ inverse = false, className }: BrandMarkProps) {
           inverse ? 'text-background' : 'text-foreground'
         )}
       >
-        freejoy
+        grabyourperks
         <span className="text-cta" aria-hidden="true">
           .
         </span>

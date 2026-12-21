@@ -3,7 +3,7 @@ import { LegalPage, ReviewerChecklist } from '@/components/legal/legal-page';
 
 export const metadata: Metadata = {
   title: 'Cookie notice',
-  description: 'Draft cookie notice for Freejoy, pending legal review.',
+  description: 'Draft cookie notice for GrabYourPerks, pending legal review.',
   robots: { index: false },
 };
 
@@ -11,7 +11,7 @@ export default function CookiesPage() {
   return (
     <LegalPage
       title="Cookie notice"
-      summary="What Freejoy stores in your browser. This is a draft."
+      summary="What GrabYourPerks stores in your browser. This is a draft."
       lastReviewed="Not yet reviewed"
     >
       <h2>Cookies in this release</h2>
@@ -25,7 +25,7 @@ export default function CookiesPage() {
       <h2>If you save freebies</h2>
       <p>
         The heart on a freebie saves it to a list on this device. The list is kept in your
-        browser&apos;s local storage under the name <code>freejoy.saved.v1</code>. It is not a
+        browser&apos;s local storage under the name <code>grabyourperks.saved.v1</code>. It is not a
         cookie. It holds only the page names (slugs) of the freebies you saved, up to 200, and
         nothing about you. It stays until you remove the freebies or clear your browser data, and it
         is not copied to your other devices. It is not stored in a database or against an account.
@@ -54,7 +54,7 @@ export default function CookiesPage() {
         items={[
           'Final cookie and local-storage list, including strictly necessary items from the framework and sign-in',
           'Whether the conclusion that no banner is needed on the public pages holds',
-          'Whether the saved-freebies list in local storage (freejoy.saved.v1) is storage the visitor asked for, so that no consent is needed',
+          'Whether the saved-freebies list in local storage (grabyourperks.saved.v1) is storage the visitor asked for, so that no consent is needed',
           'Retention of the server logs of the backend and the hosting service for Saved page lookups (the periods for the application itself are stated above), and whether page addresses of freebies a visitor opens in error and timing reports need wording',
           'Whether error monitoring needs any wording here or only in the privacy notice',
           'Consent mechanism and wording before any optional cookie, analytics or affiliate pixel is added',

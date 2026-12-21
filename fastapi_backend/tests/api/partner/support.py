@@ -21,7 +21,7 @@ from app.partner.auth import PartnerContext
 SURFACE_HEADERS = {
     "cache-control": "no-store, private",
     "x-content-type-options": "nosniff",
-    "x-freejoy-surface": "partner",
+    "x-grabyourperks-surface": "partner",
 }
 
 

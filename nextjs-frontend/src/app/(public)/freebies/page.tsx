@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
 import { CatalogueHeader } from '@/components/catalogue/catalogue-header';
 import { CatalogueLayout } from '@/components/catalogue/catalogue-layout';
+import { JsonLd } from '@/components/seo/json-ld';
 import { getCatalogueSource, parseCatalogueParams } from '@/lib/catalogue';
 import { isCatalogueApiBacked, isRefinedQuery } from '@/lib/seo/indexing';
-import { listingRobots, openGraphFor } from '@/lib/seo/metadata';
+import { buildBreadcrumbList } from '@/lib/seo/json-ld';
+import { listingRobots, openGraphFor, twitterFor } from '@/lib/seo/metadata';
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -30,6 +32,7 @@ export async function generateMetadata({
     description: DESCRIPTION,
     alternates: { canonical: '/freebies' },
     openGraph: openGraphFor({ title: OG_TITLE, description: DESCRIPTION, path: '/freebies' }),
+    twitter: twitterFor({ title: OG_TITLE, description: DESCRIPTION }),
     robots: listingRobots({ indexable, refined: isRefinedQuery(query) }),
   };
 }
@@ -42,6 +45,12 @@ export default async function FreebiesPage({ searchParams }: { searchParams: Sea
     <>
       <CatalogueHeader query={query} demo={demo} />
       <CatalogueLayout query={query} />
+      <JsonLd
+        data={buildBreadcrumbList([
+          { name: 'Home', path: '/' },
+          { name: 'All freebies', path: '/freebies' },
+        ])}
+      />
     </>
   );
 }

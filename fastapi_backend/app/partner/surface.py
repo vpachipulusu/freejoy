@@ -18,7 +18,7 @@ For every partner response it:
   never buffered by the surface). Application code cannot turn it into something else, see
   ``_Exchange``;
 * sets ``Cache-Control: no-store, private``, ``X-Content-Type-Options: nosniff`` and
-  ``X-Freejoy-Surface: partner``, and removes ``Set-Cookie`` and every ``Access-Control-*`` header.
+  ``X-GrabYourPerks-Surface: partner``, and removes ``Set-Cookie`` and every ``Access-Control-*`` header.
 
 Middleware of the main app wraps this surface from outside and cannot be undone from in here, so
 a test (``tests/api/partner/test_partner_surface.py``) pins the main app's middleware list.
@@ -40,7 +40,7 @@ from app.partner.auth import CONTEXT_SCOPE_KEY, Authenticator
 logger = logging.getLogger("yourapp.partner")
 
 PARTNER_PREFIX = "/partner/v1"
-SURFACE_HEADER = "X-Freejoy-Surface"
+SURFACE_HEADER = "X-GrabYourPerks-Surface"
 SURFACE_NAME = "partner"
 CACHE_CONTROL = "no-store, private"
 # Partner submissions are small JSON drafts; raise this deliberately when a real endpoint needs more.

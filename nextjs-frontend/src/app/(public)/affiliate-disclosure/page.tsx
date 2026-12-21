@@ -3,7 +3,8 @@ import { LegalPage, ReviewerChecklist } from '@/components/legal/legal-page';
 
 export const metadata: Metadata = {
   title: 'Affiliate disclosure',
-  description: 'How links on Freejoy work and how Freejoy earns money from them. Draft.',
+  description:
+    'How links on GrabYourPerks work and how GrabYourPerks earns money from them. Draft.',
   robots: { index: false },
 };
 
@@ -11,41 +12,42 @@ export default function AffiliateDisclosurePage() {
   return (
     <LegalPage
       title="Affiliate disclosure"
-      summary="How links to brands work on Freejoy and how Freejoy earns money from them."
+      summary="How links to brands work on GrabYourPerks and how GrabYourPerks earns money from them."
       lastReviewed="Not yet reviewed"
     >
-      <h2>How Freejoy earns money</h2>
+      <h2>How GrabYourPerks earns money</h2>
       <p>
-        Only some links on Freejoy earn Freejoy a commission. If you take up an offer through one of
-        them, the brand pays Freejoy. The commission is paid by the brand, not by you. Most of those
-        are affiliate links through an affiliate network. A link to a brand&apos;s own website can
-        earn a commission too, if the brand runs its own affiliate scheme. Other links go to the
-        brand and pay Freejoy no commission. Listings that are marked as a demo or sample are
-        illustrations and do not link to a brand, so they earn nothing. Some listings are paid for
-        in other ways: see <a href="#sponsored-listings">sponsored listings</a> below.
+        Only some links on GrabYourPerks earn GrabYourPerks a commission. If you take up an offer
+        through one of them, the brand pays GrabYourPerks. The commission is paid by the brand, not
+        by you. Most of those are affiliate links through an affiliate network. A link to a
+        brand&apos;s own website can earn a commission too, if the brand runs its own affiliate
+        scheme. Other links go to the brand and pay GrabYourPerks no commission. Listings that are
+        marked as a demo or sample are illustrations and do not link to a brand, so they earn
+        nothing. Some listings are paid for in other ways: see{' '}
+        <a href="#sponsored-listings">sponsored listings</a> below.
       </p>
       <h2>How the links work</h2>
       <ul>
         <li>
-          An offer button that leads to a brand goes through a Freejoy address that starts with /go/
-          on the way to the brand&apos;s own website. The address of the brand&apos;s website is
-          stored by Freejoy and is never taken from the link you click.
+          An offer button that leads to a brand goes through a GrabYourPerks address that starts
+          with /go/ on the way to the brand&apos;s own website. The address of the brand&apos;s
+          website is stored by GrabYourPerks and is never taken from the link you click.
         </li>
         <li>These links are marked as a paid link for search engines.</li>
         <li>
-          A button whose link earns Freejoy a commission carries an &ldquo;Ad&rdquo; label before
-          the button, with a plain sentence about commission. A button whose link earns Freejoy no
-          commission carries neither. The label describes the link the button follows. This page is
-          the longer explanation, not a replacement for the label.
+          A button whose link earns GrabYourPerks a commission carries an &ldquo;Ad&rdquo; label
+          before the button, with a plain sentence about commission. A button whose link earns
+          GrabYourPerks no commission carries neither. The label describes the link the button
+          follows. This page is the longer explanation, not a replacement for the label.
         </li>
       </ul>
       <h2>What a click records</h2>
       <p>
-        When you use one of those buttons, Freejoy counts the click. The count keeps which offer it
-        was, the time to the nearest minute, the name of the website you came from (not the page)
-        and a rough device type: desktop, mobile, tablet or automated visitor. It does not keep your
-        IP address, set a cookie or store any identifier for you, and nothing that identifies you is
-        added to the link.
+        When you use one of those buttons, GrabYourPerks counts the click. The count keeps which
+        offer it was, the time to the nearest minute, the name of the website you came from (not the
+        page) and a rough device type: desktop, mobile, tablet or automated visitor. It does not
+        keep your IP address, set a cookie or store any identifier for you, and nothing that
+        identifies you is added to the link.
       </p>
       <p>
         Once you reach the brand&apos;s website, or the affiliate network that tracks the click,
@@ -54,8 +56,8 @@ export default function AffiliateDisclosurePage() {
       </p>
       <h2 id="sponsored-listings">Sponsored listings</h2>
       <p>
-        Some listings are sponsored. That means the brand pays Freejoy, or gives it a benefit, for
-        the listing or for where it appears on the site. A sponsored listing carries a
+        Some listings are sponsored. That means the brand pays GrabYourPerks, or gives it a benefit,
+        for the listing or for where it appears on the site. A sponsored listing carries a
         &ldquo;Sponsored&rdquo; label on its card and on its own page. The label is written out in
         words, not shown by colour alone, so screen readers read it too.
       </p>
@@ -63,22 +65,22 @@ export default function AffiliateDisclosurePage() {
         A sponsored listing may link to the brand through an affiliate link, or straight to the
         brand&apos;s own website. Either way its link is marked as a paid link for search engines,
         like every other link to a brand. We label every listing that a brand pays for, or gives
-        Freejoy any other benefit for.
+        GrabYourPerks any other benefit for.
       </p>
       <h2>Two labels, two meanings</h2>
       <ul>
         <li>
-          &ldquo;Sponsored&rdquo;: a listing that a retailer pays for, or gives Freejoy any other
-          benefit for, is labelled &ldquo;Sponsored&rdquo;.
+          &ldquo;Sponsored&rdquo;: a listing that a retailer pays for, or gives GrabYourPerks any
+          other benefit for, is labelled &ldquo;Sponsored&rdquo;.
         </li>
         <li>
           &ldquo;Ad&rdquo;: shown before the button on an offer page only when that button&apos;s
-          link earns Freejoy a commission.
+          link earns GrabYourPerks a commission.
         </li>
       </ul>
       <p>
-        The two are separate. A sponsored listing whose link also earns Freejoy a commission shows
-        both labels. A sponsored listing whose link earns no commission shows
+        The two are separate. A sponsored listing whose link also earns GrabYourPerks a commission
+        shows both labels. A sponsored listing whose link earns no commission shows
         &ldquo;Sponsored&rdquo; only.
       </p>
       <h2>What we aim to keep separate</h2>
