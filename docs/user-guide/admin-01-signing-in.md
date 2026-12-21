@@ -3,7 +3,7 @@
 [Back to the guide index](README.md)
 
 The admin area is where staff look after the catalogue (offers, categories, merchants) and see users and
-reports. It is at the address `/admin` on the Freejoy site. Visitors cannot use it.
+reports. It is at the address `/admin` on the GrabYourPerks site. Visitors cannot use it.
 
 > **Screenshots in the admin guide.** The admin screens were captured through the project's test-only identity
 > server on a private test database (details in the [index](README.md#how-the-screenshots-were-taken)), so the
@@ -53,7 +53,7 @@ not use anyone's real credentials.
 ## Step 2. Open the admin area
 
 1. Open the **account menu** on your dashboard (the round button with your picture or initial). If your account is an
-   admin, the menu has an **Admin** link. You can also type `/admin` after the Freejoy address. There is no link to the
+   admin, the menu has an **Admin** link. You can also type `/admin` after the GrabYourPerks address. There is no link to the
    admin area on the public site, and ordinary accounts do not see the **Admin** link.
 2. What happens depends on who you are:
 
@@ -65,7 +65,7 @@ not use anyone's real credentials.
 | Signed in and the system no longer accepts your session | The session is cleared and you go back to sign in |
 | An admin | The admin shell, below |
 
-The return address only works for pages of the Freejoy site. If the address in `?redirect=` is anything else (another
+The return address only works for pages of the GrabYourPerks site. If the address in `?redirect=` is anything else (another
 website, the sign-in pages themselves, or a technical address), it is ignored and you land on your dashboard. Only the
 page path is remembered, not anything after a `?` such as a search or a page number. An ordinary account that returns to
 `/admin` is sent on to its own dashboard.
@@ -77,7 +77,7 @@ the same reason as the sign-in result above.
 
 On a desktop screen (900 pixels wide or more) the shell has:
 
-1. A dark **sidebar** on the left with the site name ("Freejoy") and the word **ADMIN**. The name is the one the
+1. A dark **sidebar** on the left with the site name ("GrabYourPerks") and the word **ADMIN**. The name is the one the
    site is configured with, so it follows the site name. (The screenshots below were taken before the sidebar showed
    the site name and still read "Your App".)
 2. The sidebar links, in this order: **Dashboard**, **Freebies**, **Categories**, **Merchants**, **Users**,

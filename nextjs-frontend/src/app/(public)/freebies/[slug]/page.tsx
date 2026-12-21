@@ -21,7 +21,7 @@ import {
 import { forcesDisclosure } from '@/lib/outbound/disclosure';
 import { endedOfferState } from '@/lib/seo/indexing';
 import { buildBreadcrumbList } from '@/lib/seo/json-ld';
-import { NOINDEX_FOLLOW_ROBOTS, offerRobots, openGraphFor } from '@/lib/seo/metadata';
+import { NOINDEX_FOLLOW_ROBOTS, offerRobots, openGraphFor, twitterFor } from '@/lib/seo/metadata';
 
 /**
  * Rendered per request. The offer read behind it is cached for a minute, so an offer that has just
@@ -58,12 +58,13 @@ export async function generateMetadata({
     // More than 30 days after it ended the page is gone: a 404 for now (no real 410, see the SEO doc).
     if (endedOfferState(result.ended, today) === 'gone') return NOT_FOUND_METADATA;
     const path = `/freebies/${result.ended.slug}`;
-    const description = `This offer has ended. See more ${result.ended.categoryName} freebies on Freejoy.`;
+    const description = `This offer has ended. See more ${result.ended.categoryName} freebies on GrabYourPerks.`;
     return {
       title: result.ended.title,
       description,
       alternates: { canonical: path },
       openGraph: openGraphFor({ title: result.ended.title, description, path, type: 'article' }),
+      twitter: twitterFor({ title: result.ended.title, description }),
       robots: NOINDEX_FOLLOW_ROBOTS,
     };
   }
@@ -82,6 +83,7 @@ export async function generateMetadata({
       path,
       type: 'article',
     }),
+    twitter: twitterFor({ title: offer.title, description }),
     // Indexable only for a live API offer; ended offers are noindex, follow (see lib/seo).
     robots: offerRobots(offer, today),
   };

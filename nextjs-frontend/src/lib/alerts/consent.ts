@@ -5,7 +5,7 @@
  */
 
 export const CONSENT_LEAD =
-  'I agree to receive freebie emails from Freejoy. I can unsubscribe at any time. See the ';
+  'I agree to receive freebie emails from GrabYourPerks. I can unsubscribe at any time. See the ';
 export const CONSENT_LINK_TEXT = 'privacy policy';
 export const CONSENT_TAIL = '.';
 

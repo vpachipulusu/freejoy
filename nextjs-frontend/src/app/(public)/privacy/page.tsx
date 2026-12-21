@@ -4,7 +4,7 @@ import { CONFIRM_WINDOW_TEXT } from '@/lib/alerts/consent';
 
 export const metadata: Metadata = {
   title: 'Privacy notice',
-  description: 'Draft privacy notice for Freejoy, pending legal review.',
+  description: 'Draft privacy notice for GrabYourPerks, pending legal review.',
   robots: { index: false },
 };
 
@@ -12,7 +12,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy notice"
-      summary="How Freejoy intends to handle personal information. This is a draft."
+      summary="How GrabYourPerks intends to handle personal information. This is a draft."
       lastReviewed="Not yet reviewed"
     >
       <h2>What this release collects</h2>
@@ -23,12 +23,12 @@ export default function PrivacyPage() {
         contact form is switched off. Accounts are different: see the next section.
       </p>
       <p>
-        Like any website, the service that hosts Freejoy handles technical details of each request,
-        such as your IP address and browser type, to deliver pages and keep the site secure. If
-        error reporting is switched on, details of a fault, and a small sample of page-load timing
-        reports, which include the page address and browser details, may be sent to our
-        error-monitoring provider. Who these providers are and how long they keep the details will
-        be added here.
+        Like any website, the service that hosts GrabYourPerks handles technical details of each
+        request, such as your IP address and browser type, to deliver pages and keep the site
+        secure. If error reporting is switched on, details of a fault, and a small sample of
+        page-load timing reports, which include the page address and browser details, may be sent to
+        our error-monitoring provider. Who these providers are and how long they keep the details
+        will be added here.
       </p>
       <p>
         The email address you give for alerts is sent to us in the body of a request, never in the
@@ -77,12 +77,12 @@ export default function PrivacyPage() {
       <p>Alerts are a plan, not something running today.</p>
       <h2>If you use an offer button</h2>
       <p>
-        When you use an offer&apos;s button to go to a brand, Freejoy counts the click. The record
-        holds which offer, the time to the nearest minute, the name of the website you came from
-        (not the page) and a rough device type. It holds no IP address, no cookie identifier and no
-        account identifier, and the redirect sets no cookie. Click records are deleted after 13
-        months (395 days). The brand&apos;s website and the affiliate network that tracks the click
-        are separate and may use their own cookies.
+        When you use an offer&apos;s button to go to a brand, GrabYourPerks counts the click. The
+        record holds which offer, the time to the nearest minute, the name of the website you came
+        from (not the page) and a rough device type. It holds no IP address, no cookie identifier
+        and no account identifier, and the redirect sets no cookie. Click records are deleted after
+        13 months (395 days). The brand&apos;s website and the affiliate network that tracks the
+        click are separate and may use their own cookies.
       </p>
       <p>
         Details of who processes this data, how long it is kept and how to ask for it to be removed

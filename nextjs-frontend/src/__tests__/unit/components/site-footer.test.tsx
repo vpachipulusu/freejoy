@@ -35,7 +35,7 @@ describe('site footer links', () => {
   it('includes storefront explore links, offer-type shortcuts, and an alerts CTA', () => {
     render(<SiteFooter />);
 
-    const explore = screen.getByRole('navigation', { name: 'Explore Freejoy' });
+    const explore = screen.getByRole('navigation', { name: 'Explore GrabYourPerks' });
     expect(within(explore).getByRole('link', { name: 'All freebies' })).toHaveAttribute(
       'href',
       '/freebies'

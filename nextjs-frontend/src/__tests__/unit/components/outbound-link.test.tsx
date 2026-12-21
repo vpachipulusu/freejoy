@@ -85,7 +85,7 @@ describe('AffiliateCta', () => {
     expect(label.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(label).not.toHaveAttribute('aria-hidden');
     expect(container).toHaveTextContent(
-      'Freejoy is paid a commission by the brand if you take up this offer through this link.'
+      'GrabYourPerks is paid a commission by the brand if you take up this offer through this link.'
     );
     expect(container).not.toHaveTextContent(/may earn/i);
     expect(screen.getByRole('link', { name: /affiliate disclosure/i })).toHaveAttribute(

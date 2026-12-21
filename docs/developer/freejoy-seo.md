@@ -1,4 +1,4 @@
-# Freejoy SEO (FREEJ-25, updated in FREEJ-21)
+# GrabYourPerks SEO (FREEJ-25, updated in FREEJ-21)
 
 How the public site decides what search engines may index, what the sitemap and robots.txt contain,
 and which structured data it emits. FREEJ-21 switched the catalogue from fixtures to the catalogue API;
@@ -164,18 +164,17 @@ visible content.
 
 | Page | Schemas |
 |---|---|
-| `/` | `WebSite` (with a `SearchAction` to `/freebies?q={search_term_string}`) and `Organization` |
+| `/` | `WebSite` (with a `SearchAction` to `/freebies?q={search_term_string}`) and `Organization` (with `logo`) |
+| `/freebies` | `BreadcrumbList` (Home, All freebies) |
 | `/category/[slug]` | `BreadcrumbList` (Home, category) |
 | `/freebies/[slug]` | `BreadcrumbList` (Home, category, offer) |
 
-`Organization` has a name and URL only. A `logo` is added only when `buildOrganization` is given the
-path of a real brand asset; the current `public/icon-*.png.svg` files are placeholders (a black tile
-with the letter "S"), so none is declared.
+`Organization` includes the site name, URL, and `logo` (`siteConfig.logo`, pointing to `public/icon.svg`).
 
 ### Why there is no `Offer` or `Product` schema
 
 Google's `Offer` and `Product` rich results describe something the page sells, with a price,
-availability and often ratings. Freejoy sells nothing: it links to other merchants' promotions, the
+availability and often ratings. GrabYourPerks sells nothing: it links to other merchants' promotions, the
 terms change without notice, and it holds no price, stock level or review that it could state
 truthfully. Marking up a free sample as an `Offer` with `price: 0` would claim a transaction the site
 cannot honour, and invented availability or ratings would be misleading structured data that can lead
@@ -186,9 +185,10 @@ fits (for example `Event` for a dated competition) and data the editors verify.
 
 ## Metadata details
 
-- Canonical and Open Graph (`og:url`, title, description, `en_GB`, site name) are set per page
-  through `openGraphFor`. A page-level `openGraph` replaces the root layout's, so the root
-  `og-image.png` is not inherited (see the follow-ups: that file does not exist).
+- Canonical, Open Graph (`og:url`, title, description, `en_GB`, site name, and default `/opengraph-image`
+  card), and Twitter card metadata are set per page through `openGraphFor` and `twitterFor`. Because
+  `openGraphFor` includes the default `images` array, child pages keep the OG card even when overriding
+  the root layout's `openGraph`.
 - The site origin comes from `NEXT_PUBLIC_APP_URL` (`lib/seo/urls.ts`, read at call time and
   shared by canonicals, the sitemap, robots.txt and JSON-LD). In production off Vercel, rendering
   throws if it is unset, and a value must be a valid https URL (a loopback host is allowed over

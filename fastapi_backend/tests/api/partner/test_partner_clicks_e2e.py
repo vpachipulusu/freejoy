@@ -422,7 +422,7 @@ async def test_the_response_is_no_store_and_the_range_is_refused_with_the_same_h
     assert body["code"] == "invalid_range"
     for headers in (ok_headers, bad_headers):
         assert headers["cache-control"] == "no-store, private"
-        assert headers["x-freejoy-surface"] == "partner"
+        assert headers["x-grabyourperks-surface"] == "partner"
 
 
 async def test_a_statement_given_another_merchants_offer_ids_returns_nothing_of_theirs(

@@ -41,10 +41,11 @@ export const COMMERCIAL_BASIS_LABELS: Record<string, string> = {
 
 /** One line under each choice. Sponsored is the only one visitors are told about. */
 export const COMMERCIAL_BASIS_HELP: Record<string, string> = {
-  EDITORIAL: 'Freejoy gets no payment or benefit for this listing.',
-  AFFILIATE: 'Freejoy earns a commission through an affiliate network if someone takes it up.',
+  EDITORIAL: 'GrabYourPerks gets no payment or benefit for this listing.',
+  AFFILIATE:
+    'GrabYourPerks earns a commission through an affiliate network if someone takes it up.',
   SPONSORED:
-    'The merchant pays Freejoy, or gives it a benefit, for the listing or where it appears. Visitors see a "Sponsored" label.',
+    'The merchant pays GrabYourPerks, or gives it a benefit, for the listing or where it appears. Visitors see a "Sponsored" label.',
 };
 
 export function commercialBasisLabel(value: string): string {

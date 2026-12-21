@@ -52,7 +52,7 @@ describe('json-ld builders', () => {
     expect(site).toMatchObject({
       '@context': 'https://schema.org',
       '@type': 'WebSite',
-      name: 'Freejoy',
+      name: 'GrabYourPerks',
       url: 'http://localhost:3000',
       potentialAction: {
         '@type': 'SearchAction',
@@ -69,7 +69,7 @@ describe('json-ld builders', () => {
     expect(buildOrganization()).toEqual({
       '@context': 'https://schema.org',
       '@type': 'Organization',
-      name: 'Freejoy',
+      name: 'GrabYourPerks',
       url: 'http://localhost:3000',
     });
     expect(buildOrganization('/brand/logo.png').logo).toBe('http://localhost:3000/brand/logo.png');

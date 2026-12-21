@@ -51,7 +51,7 @@ async def test_a_valid_key_reads_its_merchant_and_label(world: PartnerWorld) -> 
         "success": True,
         "data": {"merchant_name": "Shop", "key_label": "Feed"},
     }
-    assert response.header("x-freejoy-surface") == "partner"
+    assert response.header("x-grabyourperks-surface") == "partner"
 
 
 async def test_a_valid_key_moves_last_used_and_commits_once(

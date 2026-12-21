@@ -107,7 +107,7 @@ function successSchema(operation: OperationView): ShapeNode | string {
 /** A path with `{templated}` parts as a pattern, for a request example that uses a concrete id. */
 function pathPattern(relative: string): RegExp {
   const escaped = relative.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{[^}]+\}/g, '[^/"?\\s]+');
-  return new RegExp(`\\$FREEJOY_PARTNER_URL${escaped}(?=["?\\s])`);
+  return new RegExp(`\\$GRABYOURPERKS_PARTNER_URL${escaped}(?=["?\\s])`);
 }
 
 describe('the partner OpenAPI document the page is built from', () => {
@@ -174,7 +174,7 @@ describe('the prose and examples keyed by operation id', () => {
         expect(line.endsWith('\\\\')).toBe(false);
       }
       expect(lines[lines.length - 1].endsWith('\\')).toBe(false);
-      expect(request).toContain('Authorization: Bearer $FREEJOY_PARTNER_KEY');
+      expect(request).toContain('Authorization: Bearer $GRABYOURPERKS_PARTNER_KEY');
     }
   });
 
@@ -392,7 +392,9 @@ describe('the limits stated on the page', () => {
       `${policy('PARTNER_CLICKS_POLICY', limits)} requests a minute`
     );
     expect(value('Clicks reads')).toContain(`the ${policy('PARTNER_READ_POLICY', limits)} above`);
-    expect(value('Writes')).toContain(`${policy('PARTNER_WRITE_POLICY', limits)} requests a minute`);
+    expect(value('Writes')).toContain(
+      `${policy('PARTNER_WRITE_POLICY', limits)} requests a minute`
+    );
     expect(value('Writes')).toContain(
       `${number(limits, /PARTNER_MERCHANT_WRITE_POLICY = RateLimitPolicy\(\s*"[a-z_]+", limit=(\d+)/).toLocaleString('en-GB')} a day`
     );

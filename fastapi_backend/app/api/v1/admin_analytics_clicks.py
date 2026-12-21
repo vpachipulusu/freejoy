@@ -13,7 +13,7 @@ from app.core.iso_day import IsoDay
 from app.services.merchant_click_report import ClickReport
 
 CLICK_DEFINITION = (
-    "A click is one visitor sent through a Freejoy link to the destination. It is not a sale, a "
+    "A click is one visitor sent through a GrabYourPerks link to the destination. It is not a sale, a "
     "sign-up or a claim, and it does not count unique people: a person who clicks twice counts twice."
 )
 BOT_RULE = (

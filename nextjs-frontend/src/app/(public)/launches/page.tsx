@@ -10,14 +10,20 @@ import {
 import { fetchLaunches, LAUNCH_PAGE_SIZE } from '@/lib/api/launches';
 import { getCategories, settle } from '@/lib/catalogue';
 import { CATALOGUE_UNAVAILABLE_MESSAGE, CatalogueUnavailableError } from '@/lib/catalogue/errors';
+import { openGraphFor, twitterFor } from '@/lib/seo/metadata';
 
 export const dynamic = 'force-dynamic';
 
+const TITLE = 'Product Launches';
+const DESCRIPTION =
+  'Discover new UK product launches from partner merchants, with key features, specifications, guide prices, and launch availability.';
+
 export const metadata: Metadata = {
-  title: 'Product Launches',
-  description:
-    'Discover new product launches from partner merchants, with key features, specifications, and launch availability.',
+  title: TITLE,
+  description: DESCRIPTION,
   alternates: { canonical: '/launches' },
+  openGraph: openGraphFor({ title: TITLE, description: DESCRIPTION, path: '/launches' }),
+  twitter: twitterFor({ title: TITLE, description: DESCRIPTION }),
 };
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;

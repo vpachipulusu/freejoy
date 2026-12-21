@@ -10,6 +10,7 @@ import {
   type PublicLaunchDetail,
 } from '@/lib/api/launches';
 import { CATALOGUE_UNAVAILABLE_MESSAGE, CatalogueUnavailableError } from '@/lib/catalogue/errors';
+import { openGraphFor, twitterFor } from '@/lib/seo/metadata';
 import { absoluteUrl } from '@/lib/seo/urls';
 
 export const dynamic = 'force-dynamic';
@@ -69,15 +70,24 @@ export async function generateMetadata({ params }: { params: PageParams }): Prom
       return { title: 'Launch not found', robots: { index: false, follow: false } };
     }
     const { launch } = detail;
+    const ogTitle = `${launch.title} — ${launch.merchant.name}`;
+    const path = `/launches/${launch.slug}`;
     return {
       title: `${launch.title} by ${launch.merchant.name}`,
       description: launch.tagline,
-      alternates: { canonical: `/launches/${launch.slug}` },
-      openGraph: {
-        title: `${launch.title} — ${launch.merchant.name}`,
+      alternates: { canonical: path },
+      openGraph: openGraphFor({
+        title: ogTitle,
         description: launch.tagline,
+        path,
+        type: 'article',
         images: launch.hero_image_url ? [{ url: launch.hero_image_url }] : undefined,
-      },
+      }),
+      twitter: twitterFor({
+        title: ogTitle,
+        description: launch.tagline,
+        images: launch.hero_image_url ? [launch.hero_image_url] : undefined,
+      }),
     };
   } catch {
     return {
@@ -273,7 +283,7 @@ export default async function LaunchDetailPage({ params }: { params: PageParams 
                 href="/affiliate-disclosure"
                 className="font-semibold underline underline-offset-4"
               >
-                How Freejoy makes money
+                How GrabYourPerks makes money
               </Link>
               .
             </p>

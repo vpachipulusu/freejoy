@@ -199,7 +199,7 @@ platform :ios do
       skip_profile_detection: true,
       xcargs: "CURRENT_PROJECT_VERSION=#{version_number} MARKETING_VERSION=#{version_name}",
       output_directory: File.join(frontend_root, "build", "mobile", "ios"),
-      output_name: "Freejoy"
+      output_name: "GrabYourPerks"
     )
 
     upload_to_testflight(

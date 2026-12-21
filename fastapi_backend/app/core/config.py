@@ -35,7 +35,7 @@ def _is_public_https_origin(origin: str) -> bool:
 
 class Settings(BaseSettings):
     # Application
-    APP_NAME: str = "Freejoy API"
+    APP_NAME: str = "GrabYourPerks API"
     APP_VERSION: str = "0.1.0"
     LOG_LEVEL: str = "INFO"
 
@@ -86,7 +86,7 @@ class Settings(BaseSettings):
     FIREBASE_CLOCK_SKEW_SECONDS: Annotated[int, Field(ge=0, le=60)] = 10
     TOTP_ENCRYPTION_KEY: SecretStr | None = None
     # Name shown in the authenticator app next to the account (the brand, as on the website).
-    TOTP_ISSUER: str = "Freejoy"
+    TOTP_ISSUER: str = "GrabYourPerks"
 
     # Stripe Billing (optional module). Unset webhook secret means the webhook answers 503.
     STRIPE_WEBHOOK_SECRET: SecretStr | None = None
@@ -107,7 +107,7 @@ class Settings(BaseSettings):
     EMAIL_PROVIDER_API_KEY: SecretStr | None = None
     EMAIL_PROVIDER_LIST_ID: str = ""
     EMAIL_FROM: str = ""
-    EMAIL_FROM_NAME: str = "Freejoy"
+    EMAIL_FROM_NAME: str = "GrabYourPerks"
     # Where the "fake" provider appends each message as a JSON line (local/test only).
     EMAIL_FAKE_OUTBOX: str = ""
     # Public origin of the website, used for the links in emails (no path).

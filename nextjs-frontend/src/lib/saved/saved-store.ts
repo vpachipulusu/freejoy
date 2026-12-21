@@ -4,11 +4,12 @@
  * `loadSavedOffersAction` server action to look the offers up (the action keeps nothing).
  *
  * Contract (documented in docs/developer/freejoy-frontend.md):
- * - One versioned key, `freejoy.saved.v1`, holding `{ "v": 1, "slugs": ["glow-cream", ...] }`: slugs
- *   only, oldest first. No titles, no ids of people, nothing else.
+ * - One versioned key, `grabyourperks.saved.v1` (with read fallback from the legacy `freejoy.saved.v1` key),
+ *   holding `{ "v": 1, "slugs": ["glow-cream", ...] }`: slugs only, oldest first. No titles, no ids of
+ *   people, nothing else.
  * - Read defensively. Anything that is not that envelope (bad JSON, another version, too large) is
  *   treated as an empty list and never thrown; an invalid entry inside a good envelope is dropped.
- *   A read never rewrites the stored value; the next save replaces it.
+ *   A read never rewrites the stored value; the next save replaces it (and cleans up the legacy key).
  * - At most `MAX_SAVED_OFFERS` entries; saving past the cap drops the oldest.
  * - Storage can be missing or throw (private mode, blocked site data, quota). Reads then see an empty
  *   list and writes keep the list in memory for this page, so the heart still works until the tab closes.
@@ -19,7 +20,8 @@
  */
 import { isValidSlug } from '@/lib/catalogue/slug';
 
-export const SAVED_STORAGE_KEY = 'freejoy.saved.v1';
+export const SAVED_STORAGE_KEY = 'grabyourperks.saved.v1';
+export const LEGACY_SAVED_STORAGE_KEY = 'freejoy.saved.v1';
 export const MAX_SAVED_OFFERS = 200;
 
 const STORAGE_VERSION = 1;
@@ -72,7 +74,9 @@ function parseStored(raw: string | null): SavedList {
 
 function readRaw(): RawRead {
   try {
-    return { readable: true, raw: window.localStorage.getItem(SAVED_STORAGE_KEY) };
+    const raw = window.localStorage.getItem(SAVED_STORAGE_KEY);
+    if (raw !== null) return { readable: true, raw };
+    return { readable: true, raw: window.localStorage.getItem(LEGACY_SAVED_STORAGE_KEY) };
   } catch {
     return { readable: false };
   }
@@ -103,6 +107,7 @@ function commit(slugs: readonly string[]): void {
   const raw = JSON.stringify({ v: STORAGE_VERSION, slugs: next });
   try {
     window.localStorage.setItem(SAVED_STORAGE_KEY, raw);
+    window.localStorage.removeItem(LEGACY_SAVED_STORAGE_KEY);
     // A write that lands in storage we cannot read back would vanish from the UI: keep it in memory too.
     memoryList = readRaw().readable ? null : next;
     cachedRaw = raw;
@@ -149,7 +154,13 @@ export function toggleSaved(slug: string): boolean {
 
 function onStorageEvent(event: StorageEvent): void {
   // `key` is null when another tab cleared all storage.
-  if (event.key !== null && event.key !== SAVED_STORAGE_KEY) return;
+  if (
+    event.key !== null &&
+    event.key !== SAVED_STORAGE_KEY &&
+    event.key !== LEGACY_SAVED_STORAGE_KEY
+  ) {
+    return;
+  }
   memoryList = null;
   notify();
 }

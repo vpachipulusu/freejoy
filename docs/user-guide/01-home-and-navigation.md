@@ -2,16 +2,16 @@
 
 [Back to the guide index](README.md)
 
-Freejoy lists UK free samples, trials, cashback, vouchers and competitions, with the postage, eligibility and card
+GrabYourPerks lists UK free samples, trials, cashback, vouchers and competitions, with the postage, eligibility and card
 requirements shown before you click. You do not need an account to browse. (The brands in these screenshots are
 sample data: see [the note in the index](README.md#the-data-in-the-screenshots-is-sample-data).)
 
 ## Step 1. Open the home page
 
-1. Go to the Freejoy address in your browser. The home page opens.
+1. Go to the GrabYourPerks address in your browser. The home page opens.
 2. Read it from the top:
    - The thin **mint strip** at the very top: "UK samples, trials and offers, with the terms in plain words."
-   - The **header**: the freejoy logo, then **All freebies**, **Categories**, **Just added** and **How it works**,
+   - The **header**: the grabyourperks logo, then **All freebies**, **Categories**, **Just added** and **How it works**,
      a **Search freebies** box, **Log in** and the coral **Get free alerts** button.
    - The **hero**: "Small treats. Big free energy." with two buttons, **Explore freebies** (opens the full list)
      and **How it works** (opens the About page at its "how it works" section).
@@ -24,11 +24,11 @@ sample data: see [the note in the index](README.md#the-data-in-the-screenshots-i
 
 Desktop (1440 wide):
 
-![The Freejoy home page on a desktop screen](images/home-d.png)
+![The GrabYourPerks home page on a desktop screen](images/home-d.png)
 
 Phone (390 wide):
 
-![The Freejoy home page on a phone](images/home-m.png)
+![The GrabYourPerks home page on a phone](images/home-m.png)
 
 ## Step 2. Use the header menu
 
@@ -78,7 +78,7 @@ Each card shows, from top to bottom:
 3. The **offer title**.
 4. For free samples only, a **Postage** line: "Postage: £2.99", "Postage: Free" or "Postage: Check terms".
 5. A small clock label, **New today** or **Just added**, when the offer has one. These are labels an editor sets.
-   Freejoy does not show urgency labels such as "Ending soon" or "Popular" on real offers.
+   GrabYourPerks does not show urgency labels such as "Ending soon" or "Popular" on real offers.
 6. **View freebie**, which opens the offer page ([page 3](03-offer-details.md)). The whole card is clickable.
 7. A **heart** button in the top-right corner of the picture, which saves the freebie
    ([page 2](02-browse-and-search.md#step-9-save-a-freebie-for-later)). It is a separate button, so pressing it does
@@ -86,6 +86,6 @@ Each card shows, from top to bottom:
 
 ## What you will not find
 
-There are no visitor counts and no countdown timers. Browsing does not set cookies. The only thing Freejoy keeps in
+There are no visitor counts and no countdown timers. Browsing does not set cookies. The only thing GrabYourPerks keeps in
 your browser is the list of freebies you choose to save with the heart (see
-[page 5](05-information-pages.md#what-freejoy-stores-in-your-browser)).
+[page 5](05-information-pages.md#what-grabyourperks-stores-in-your-browser)).

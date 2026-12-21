@@ -51,7 +51,7 @@ from app.core.call_limiter import SlidingWindowLimiter
 
 BASE_URL = "https://api.awin.com"
 PUBLIC_BASE_URL = f"{BASE_URL}/public"
-USER_AGENT = "Freejoy-AwinImport/1.0"
+USER_AGENT = "GrabYourPerks-AwinImport/1.0"
 REGION_CODES = ("GB",)
 TRANSACTIONS_MAX_RANGE = timedelta(
     days=31

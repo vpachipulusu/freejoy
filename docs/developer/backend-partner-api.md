@@ -1,6 +1,6 @@
 # Backend: the partner surface
 
-The partner API is how retailers submit offers to Freejoy and read what Freejoy sent them. This page covers what exists after
+The partner API is how retailers submit offers to GrabYourPerks and read what GrabYourPerks sent them. This page covers what exists after
 FREEJ-56, FREEJ-57, FREEJ-58 and FREEJ-59: the switched-off surface and its confinement tests, **per-merchant API keys, partner
 authentication, rate limits and the restricted database role**, one harmless endpoint (`GET /partner/v1/me`) that proves the whole
 path, **offer submissions** (create, update, status, end), which only ever produce drafts (see *Offer submissions* below), and
@@ -37,7 +37,7 @@ path, **offer submissions** (create, update, status, end), which only ever produ
 
 Every response under `/partner/v1`, errors and 404s included:
 
-- `Cache-Control: no-store, private`, `X-Content-Type-Options: nosniff`, `X-Freejoy-Surface: partner`;
+- `Cache-Control: no-store, private`, `X-Content-Type-Options: nosniff`, `X-GrabYourPerks-Surface: partner`;
 - never `Set-Cookie`, and no `Access-Control-*` header, including on `OPTIONS` (a retailer calls from a server);
 - the usual envelope, `{"success": false, "error": "<fixed text>"}`. The messages are a closed set (`Unauthorized`,
   `Not Found`, `Method Not Allowed`, `Payload too large`, `Invalid request`, `Too many requests`, `Internal server
@@ -270,7 +270,7 @@ database, and ties its column grants to the Core table definitions so a new Core
 
 ## Click counts (`GET /partner/v1/clicks`, FREEJ-59)
 
-What Freejoy sent to a retailer, as the retailer can read it: counts only, per offer per UTC day, for **the key's own merchant**.
+What GrabYourPerks sent to a retailer, as the retailer can read it: counts only, per offer per UTC day, for **the key's own merchant**.
 Code: `app/partner/clicks_routes.py` (route, response models, the range error), `app/partner/clicks_report.py` (the rules, no HTTP),
 `app/partner/clicks_store.py` (the query). It reuses the query semantics of the admin report ([backend-admin-analytics.md](backend-admin-analytics.md)).
 
@@ -308,7 +308,7 @@ public site: the role has no grant on `last_verified_at`, so the code cannot tel
 - **Retention.** Click rows are deleted after `CLICK_RETENTION_DAYS` (395, `app/core/click_retention.py`). `earliest_complete_date`
   comes from `earliest_complete_date()` in that module (the admin service uses it too); `starts_before_retention` says the range starts before it.
 - **What a click is** (`definition`, one fixed text, `CLICK_DEFINITION` in `clicks_report.py`, also in the partner schema and on the public page): one
-  visitor sent from Freejoy to the destination; not a sale, a sign-up or a claim; not different people (a person who clicks twice counts
+  visitor sent from GrabYourPerks to the destination; not a sale, a sign-up or a claim; not different people (a person who clicks twice counts
   twice); visitors identified as automated are left out and nothing else is filtered, and the count can also be overstated by automated traffic that does not identify itself as automated (FREEJ-63); days are UTC; **recording is rate limited for each offer, so in a very
   busy minute, or when many clicks on one offer come from one network in a minute, some clicks are not recorded and the count can be low**; rows are deleted after 395 days; no visitor identity is kept. The public text gives
   **no figure and no description of the limiter**. The figure is internal: recording is limited to 600 clicks for one offer in a minute
@@ -395,7 +395,7 @@ docs or schema route; the page is built from the committed partner schema:
   operation also needs a "Writes" row in `LIMIT_ROWS` (a test insists).
 - It follows the house pattern of `/partners`: the draft shell (`LegalPage`), `noindex`, not in the sitemap, linked from `/partners`, future-tense wording about the
   contact page. Examples use shell variables for the address and the key and the placeholder `fj_production_<key id>_<secret>`, so none matches the key pattern;
-  the page says `$FREEJOY_PARTNER_URL` is the site origin followed by `/partner/v1`.
+  the page says `$GRABYOURPERKS_PARTNER_URL` is the site origin followed by `/partner/v1`.
 - **CI.** The facts on the page live in backend files the frontend tests read, so the `frontend` filter of `.github/workflows/ci.yml` lists them
   (`docs/partner/openapi.json`, `fastapi_backend/app/partner/**`, `rate_limit.py`, `rate_limit_enforcement.py`, `errors.py`, `click_retention.py`): a backend-only
   change to one of them runs the frontend job. A test reads `ci.yml` and fails if a file the test reads is missing from that list. (The alternative, moving the

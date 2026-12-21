@@ -1,6 +1,6 @@
 """The per-merchant click report: clicks per offer per UTC day over a date range.
 
-Built for sending to a retailer who has no network report. A click is one visitor sent through a Freejoy
+Built for sending to a retailer who has no network report. A click is one visitor sent through a GrabYourPerks
 link to the destination: not a sale, not a unique person, and clicks the site classed as bots are left
 out (see ``app.repositories.merchant_clicks``). Click rows are deleted after ``CLICK_RETENTION_DAYS``, so
 the report says which day is the first one it can still cover completely.

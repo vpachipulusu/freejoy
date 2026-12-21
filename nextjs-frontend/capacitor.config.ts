@@ -16,11 +16,11 @@ import type { CapacitorConfig } from '@capacitor/cli';
  * change the copied config and leave the app inconsistent.
  */
 
-const APP_ID = 'uk.co.freejoy.app';
-const APP_NAME = 'Freejoy';
+const APP_ID = 'uk.co.grabyourperks.app';
+const APP_NAME = 'GrabYourPerks';
 // Development default. Release builds refuse it (see resolveServerUrl): the owner's custom domain replaces it
 // before store release (ADR-014 section 7).
-const DEFAULT_SERVER_URL = 'https://freejoy.vercel.app';
+const DEFAULT_SERVER_URL = 'https://grabyourperks.vercel.app';
 
 // Brand token from src/app/globals.css (deep navy ink).
 const BRAND_NAVY = '#0f1729';
@@ -62,7 +62,7 @@ const config: CapacitorConfig = {
   appId: APP_ID,
   appName: APP_NAME,
   webDir: 'mobile-shell',
-  appendUserAgent: 'FreejoyApp',
+  appendUserAgent: 'GrabYourPerksApp',
   server: {
     // An origin without a trailing slash: Android compares origins and a slash breaks the match.
     url: serverUrl.origin,
@@ -96,7 +96,7 @@ const config: CapacitorConfig = {
   ios: {
     contentInset: 'always',
     // Pairs with WKAppBoundDomains in ios/App/App/Info.plist. Capacitor iOS treats any URL that starts with
-    // the server.url string as in-app, so https://freejoy.vercel.app.evil.example would otherwise load with
+    // the server.url string as in-app, so https://grabyourperks.vercel.app.evil.example would otherwise load with
     // the bridge. App-bound domains make WebKit refuse hosts that are not listed.
     limitsNavigationsToAppBoundDomains: true,
   },

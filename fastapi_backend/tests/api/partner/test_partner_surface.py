@@ -145,7 +145,7 @@ async def test_a_normal_http_client_gets_the_same_envelope(switch: bool) -> None
 
     assert response.status_code == (401 if switch else 404)
     assert response.json() == (UNAUTHORIZED if switch else NOT_FOUND)
-    assert response.headers["x-freejoy-surface"] == "partner"
+    assert response.headers["x-grabyourperks-surface"] == "partner"
 
 
 @pytest.mark.parametrize("path", ["/partner/v1/x", "/partner/v1", "/partner/v1/"])
@@ -238,7 +238,7 @@ PARTNER_HEADER_NAMES = {
     "content-type",
     "cache-control",
     "x-content-type-options",
-    "x-freejoy-surface",
+    "x-grabyourperks-surface",
     "x-request-id",
 }
 
@@ -487,7 +487,7 @@ class LeakyApp:
                     (b"access-control-allow-origin", b"*"),
                     (b"Access-Control-Allow-Credentials", b"true"),
                     (b"cache-control", b"public, max-age=600"),
-                    (b"x-freejoy-surface", b"other"),
+                    (b"x-grabyourperks-surface", b"other"),
                     (b"x-keep-me", b"yes"),
                 ],
             }
@@ -505,7 +505,9 @@ async def test_the_surface_strips_cookies_and_cors_headers_an_inner_app_sets() -
     assert [v for k, v in response.headers if k == "cache-control"] == [
         "no-store, private"
     ]
-    assert [v for k, v in response.headers if k == "x-freejoy-surface"] == ["partner"]
+    assert [v for k, v in response.headers if k == "x-grabyourperks-surface"] == [
+        "partner"
+    ]
 
 
 class HeaderlessApp:

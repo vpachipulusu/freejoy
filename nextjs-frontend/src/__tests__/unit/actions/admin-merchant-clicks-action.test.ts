@@ -69,7 +69,7 @@ describe('exportMerchantClicksAction', () => {
     expect(result).toEqual({
       success: true,
       data: {
-        filename: 'freejoy-clicks-acme-2026-03-10-to-2026-03-11.csv',
+        filename: 'grabyourperks-clicks-acme-2026-03-10-to-2026-03-11.csv',
         csv:
           String.fromCharCode(0xfeff) +
           'Merchant,Offer title,Offer slug,Date (UTC),Clicks\r\n' +
@@ -120,7 +120,7 @@ describe('exportMerchantClicksAction', () => {
 
     expect(result).toMatchObject({
       success: true,
-      data: { filename: 'freejoy-clicks-evil-slug-2026-03-10-to-2026-03-11.csv' },
+      data: { filename: 'grabyourperks-clicks-evil-slug-2026-03-10-to-2026-03-11.csv' },
     });
   });
 

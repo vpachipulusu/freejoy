@@ -81,12 +81,12 @@ function safeSlug(slug: string): string {
 const DAY_PATTERN = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
 
 /**
- * `freejoy-clicks-<merchant slug>-<from>-to-<to>.csv`: the slug is reduced to lower-case letters, digits and hyphens
+ * `grabyourperks-clicks-<merchant slug>-<from>-to-<to>.csv`: the slug is reduced to lower-case letters, digits and hyphens
  * and a date that is not exactly `YYYY-MM-DD` becomes `date`, so the name never carries a path or other characters.
  */
 export function clicksCsvFilename(slug: string, from: string, to: string): string {
   const day = (value: string) => (DAY_PATTERN.test(value) ? value : 'date');
-  return `freejoy-clicks-${safeSlug(slug)}-${day(from)}-to-${day(to)}.csv`;
+  return `grabyourperks-clicks-${safeSlug(slug)}-${day(from)}-to-${day(to)}.csv`;
 }
 
 /** The size of a file in UTF-8 bytes, as it would be downloaded. */

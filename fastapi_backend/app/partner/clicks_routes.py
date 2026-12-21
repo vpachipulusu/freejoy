@@ -69,7 +69,9 @@ class ClickDay(BaseModel):
 class ClickOffer(BaseModel):
     title: str = Field(description="The offer's title as it is published.")
     slug: str = Field(description="The offer's public slug.")
-    url: str = Field(description="The offer's public page on the Freejoy website.")
+    url: str = Field(
+        description="The offer's public page on the GrabYourPerks website."
+    )
     total_clicks: int = Field(description="The sum of days.")
     days: list[ClickDay] = Field(
         description="Only days with at least one click, oldest first. Empty when the offer had none."

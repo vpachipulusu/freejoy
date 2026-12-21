@@ -144,7 +144,9 @@ describe('the call to action of a sponsored offer', () => {
       <OfferCta earnsCommission offerType="free_sample" demo={false} offerId="offer-9" sponsored />
     );
 
-    expect(screen.getByText(/sponsored listing: the brand pays Freejoy/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/sponsored listing: the brand pays GrabYourPerks/i)
+    ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /request this sample/i })).toHaveAttribute(
       'rel',
       'sponsored nofollow noopener'

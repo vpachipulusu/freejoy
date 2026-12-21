@@ -1,8 +1,8 @@
 /**
  * schema.org builders. Scope is deliberately small: `WebSite` (sitelinks search box),
  * `Organization` and `BreadcrumbList`. There is no `Offer` or `Product` markup and no price,
- * availability, rating or review field anywhere: Freejoy lists other merchants' offers, it does not
- * sell them, and none of those values is something the site can state truthfully.
+ * availability, rating or review field anywhere: GrabYourPerks lists other merchants' offers, it does
+ * not sell them, and none of those values is something the site can state truthfully.
  */
 import { siteConfig } from '@/config/site';
 import { absoluteTemplateUrl, absoluteUrl, siteOrigin } from './urls';

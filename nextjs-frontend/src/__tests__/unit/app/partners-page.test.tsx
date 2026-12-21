@@ -14,7 +14,7 @@ const COMPLIANCE_CLAIMS =
   /fully compliant|(gdpr|pecr|ico|asa|cma)[- ]compliant|compliant with|ico[- ]registered|registered with the ico|registration number|approved by|certified|verified by|guaranteed|completely free|100% free/i;
 
 const SECTION_HEADINGS = [
-  'What Freejoy lists',
+  'What GrabYourPerks lists',
   'What a listing must state',
   'How listings are checked and published',
   'Paid and sponsored listings',
@@ -77,13 +77,13 @@ describe('partners page (FREEJ-55)', () => {
     const text = pageText(container);
 
     expect(text).toMatch(
-      /a listing that a retailer pays for, or gives Freejoy any other benefit for, is labelled .Sponsored./i
+      /a listing that a retailer pays for, or gives GrabYourPerks any other benefit for, is labelled .Sponsored./i
     );
     expect(text).toMatch(
-      /only some links earn Freejoy a commission. Those links carry an .Ad. label, and a sponsored listing whose link earns a commission shows both/i
+      /only some links earn GrabYourPerks a commission. Those links carry an .Ad. label, and a sponsored listing whose link earns a commission shows both/i
     );
-    expect(text).toMatch(/a link that earns Freejoy no commission carries no .Ad. label/i);
-    expect(text).not.toMatch(/earns Freejoy nothing|affiliate network|straight to/i);
+    expect(text).toMatch(/a link that earns GrabYourPerks no commission carries no .Ad. label/i);
+    expect(text).not.toMatch(/earns GrabYourPerks nothing|affiliate network|straight to/i);
     expect(text).not.toMatch(/label instead/i);
     expect(text).toMatch(/payment does not change the checks/i);
     expect(text).not.toMatch(/otherwise rewarded/i);
@@ -148,7 +148,7 @@ describe('partners page (FREEJ-55)', () => {
     const text = pageText(container);
 
     expect(text).toMatch(
-      /contact page will show how to reach Freejoy once a contact route is published\. When it does, use it to ask for a listing or to tell us an offer has ended\./i
+      /contact page will show how to reach GrabYourPerks once a contact route is published\. When it does, use it to ask for a listing or to tell us an offer has ended\./i
     );
     expect(text).not.toMatch(/shows how to reach/i);
     expect(text).not.toMatch(/please tell us/i);

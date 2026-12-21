@@ -3,8 +3,8 @@
 [Back to the guide index](README.md)
 
 These two pages report on **accounts and paid plans**. They belong to the optional **Stripe Billing** module that
-Freejoy inherited from its template: paid plans are held by an *organisation* (the team an account belongs to), and
-Stripe takes the payments. Freejoy's freebies site itself is free to visitors and does not use these pages.
+GrabYourPerks inherited from its template: paid plans are held by an *organisation* (the team an account belongs to), and
+Stripe takes the payments. GrabYourPerks's freebies site itself is free to visitors and does not use these pages.
 
 > **What the screenshots show.** They come from an almost empty test database: two test accounts, no organisations,
 > no paying customers and no Stripe account. So every figure is zero or tiny. They show the layout, not real
@@ -41,7 +41,7 @@ Phone:
 
 The **Stripe reconciliation** panel has a **Check against Stripe** button.
 
-1. Press it. It reads every subscription in Stripe and compares it with what Freejoy has stored.
+1. Press it. It reads every subscription in Stripe and compares it with what GrabYourPerks has stored.
 2. A report appears: how many subscriptions were read, how many are in sync and how many differ, with one line for
    each difference ("No matching organisation", "Different subscription", "Status differs", "Plan differs",
    "Cancellation flag differs", "Not found in Stripe").
@@ -88,7 +88,7 @@ Phone:
 
 ![The Analytics page on a phone](images/admin-analytics-m.png)
 
-Figures are computed from Freejoy's own records and cached prices; they are **list-price** figures (no coupons or tax).
+Figures are computed from GrabYourPerks's own records and cached prices; they are **list-price** figures (no coupons or tax).
 Trial plans and plans an admin granted for free are not counted as revenue.
 
-There is **no visitor analytics** page: Freejoy deliberately runs no analytics scripts on the public site.
+There is **no visitor analytics** page: GrabYourPerks deliberately runs no analytics scripts on the public site.

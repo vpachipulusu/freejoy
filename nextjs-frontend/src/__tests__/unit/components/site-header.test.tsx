@@ -25,7 +25,7 @@ describe('SiteHeader', () => {
   it('renders the wordmark, the main nav, a search form and the alerts call to action', () => {
     render(<SiteHeader />);
 
-    expect(screen.getByRole('link', { name: 'Freejoy home' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: 'GrabYourPerks home' })).toHaveAttribute('href', '/');
     expect(screen.getByRole('link', { name: 'All freebies' })).toHaveAttribute('href', '/freebies');
     expect(screen.getByRole('search')).toHaveAttribute('action', '/freebies');
     expect(screen.getAllByRole('link', { name: 'Get free alerts' })[0]).toHaveAttribute(

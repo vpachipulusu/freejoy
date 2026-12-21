@@ -37,7 +37,7 @@ jobs:
   partner-surface:
     # ADR-013: adversarial paths against the real domain. Needs no secret and passes while
     # PARTNER_API_ENABLED is off. Fails if the backend answers a request under or around
-    # /partner/v1 without the X-Freejoy-Surface header.
+    # /partner/v1 without the X-GrabYourPerks-Surface header.
     name: Smoke partner surface
     if: github.event_name == 'workflow_dispatch' || (github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production')
     runs-on: ubuntu-latest

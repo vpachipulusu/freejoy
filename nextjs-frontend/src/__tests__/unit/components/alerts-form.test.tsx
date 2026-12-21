@@ -104,7 +104,7 @@ describe('AlertsForm promises', () => {
 
   it('keeps the stored consent text exactly as it is', () => {
     expect(ALERTS_CONSENT_TEXT).toBe(
-      'I agree to receive freebie emails from Freejoy. I can unsubscribe at any time. See the privacy policy.'
+      'I agree to receive freebie emails from GrabYourPerks. I can unsubscribe at any time. See the privacy policy.'
     );
   });
 });

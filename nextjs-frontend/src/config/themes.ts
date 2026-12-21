@@ -77,7 +77,7 @@ export const DEFAULT_THEME = 'freejoy';
 export const THEME_PRESETS: Record<string, ThemePreset> = {
   freejoy: {
     name: 'freejoy',
-    label: 'Freejoy',
+    label: 'GrabYourPerks',
     description: 'Warm paper, forest ink, mint and cream surfaces with a coral call to action',
     previewColors: {
       primary: '#1F3630',

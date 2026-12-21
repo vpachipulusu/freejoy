@@ -78,8 +78,8 @@ export function OfferCta({
           </DialogDescription>
           <ul className="list-disc space-y-2 ps-5 text-sm text-foreground">
             <li>
-              Real offers will link to the brand through a Freejoy redirect. A link that earns
-              Freejoy a commission is marked &quot;Ad&quot; next to the button.
+              Real offers will link to the brand through a GrabYourPerks redirect. A link that earns
+              GrabYourPerks a commission is marked &quot;Ad&quot; next to the button.
             </li>
             <li>Nothing was clicked through and no other website was opened.</li>
           </ul>
@@ -96,15 +96,15 @@ export function OfferCta({
         </p>
       )}
       <p className="mt-3 px-3 text-xs text-muted-foreground">
-        Demo offer: this button stays on Freejoy. A real offer will take you to the brand&apos;s
-        website to request your {REQUEST_KIND[offerType]}.
+        Demo offer: this button stays on GrabYourPerks. A real offer will take you to the
+        brand&apos;s website to request your {REQUEST_KIND[offerType]}.
       </p>
       <p className="mt-1 px-3 text-xs text-muted-foreground">
         <Link href="/affiliate-disclosure" className="underline underline-offset-2">
           Affiliate disclosure
         </Link>
-        : real offers that earn Freejoy a commission are marked &quot;Ad&quot; and say how Freejoy
-        is paid.
+        : real offers that earn GrabYourPerks a commission are marked &quot;Ad&quot; and say how
+        GrabYourPerks is paid.
       </p>
     </div>
   );

@@ -1,10 +1,10 @@
-# Freejoy user guide
+# GrabYourPerks user guide
 
 **Word version:** the whole guide, with a contents page and every screenshot, is one file:
 [Freejoy-User-Guide.docx](Freejoy-User-Guide.docx). It is built from these pages by
 [build-docx](build-docx/README.md); these pages stay the source of truth.
 
-A step-by-step guide to what Freejoy does and how to use it, written for people who are not developers.
+A step-by-step guide to what GrabYourPerks does and how to use it, written for people who are not developers.
 Every step has a real screenshot of the app. Pages are plain English; where the app shows a word or label,
 the guide uses the same word in **bold**.
 
@@ -18,8 +18,8 @@ the guide uses the same word in **bold**.
 | [2. Browse, search and filter](02-browse-and-search.md) | The catalogue: search, categories, offer types, the no-postage filter, sorting, pages, "no results" and error messages, the phone filter drawer, category pages |
 | [3. Reading an offer](03-offer-details.md) | The offer page: "Last checked", postage and card notes, eligibility, the "Ad" label, the claim button, what happens when you click, ended offers |
 | [4. Email alerts](04-email-alerts.md) | Signing up, the confirmation email, confirming, what you can and cannot change, unsubscribing |
-| [5. About, contact, legal pages, 404 and cookies](05-information-pages.md) | The information pages (all still **drafts**), the "page not found" page, what Freejoy stores in your browser |
-| [6. Keyboard and accessibility tips](06-keyboard-and-accessibility.md) | Using Freejoy without a mouse, with a screen reader, on a phone or with larger text |
+| [5. About, contact, legal pages, 404 and cookies](05-information-pages.md) | The information pages (all still **drafts**), the "page not found" page, what GrabYourPerks stores in your browser |
+| [6. Keyboard and accessibility tips](06-keyboard-and-accessibility.md) | Using GrabYourPerks without a mouse, with a screen reader, on a phone or with larger text |
 
 ## For administrators (the admin area)
 
@@ -36,12 +36,12 @@ the guide uses the same word in **bold**.
 
 ### The data in the screenshots is sample data
 
-The screenshots were taken from a private test copy of Freejoy running on a computer, not from a live website.
+The screenshots were taken from a private test copy of GrabYourPerks running on a computer, not from a live website.
 
 - Every brand in the screenshots is labelled **(Sample)**, for example "Good Beans (Sample)". The 24 offers
   are made-up sample offers created by the project's `seed_catalogue` command. They are not real offers.
 - The **Last checked** dates you see (such as "30 October 2026") are dates that the sample data was given.
-  Nobody at Freejoy checked these offers. On the real site, "Last checked" is only ever the date an editor pressed
+  Nobody at GrabYourPerks checked these offers. On the real site, "Last checked" is only ever the date an editor pressed
   **Mark verified** on that offer.
 - The destination of every "claim" button in the sample data is a placeholder on `example.com`.
 - Numbers in the admin screenshots (users, subscriptions, revenue, audit entries) come from an almost empty test

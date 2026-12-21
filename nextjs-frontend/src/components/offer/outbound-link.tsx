@@ -112,14 +112,15 @@ export function AffiliateCta({
       )}
       {sponsored && (
         <p id={sponsoredId} className="mt-3 px-3 text-xs text-muted-foreground">
-          This is a sponsored listing: the brand pays Freejoy, or gives it a benefit, for it to
-          appear here.
-          {earnsCommission && ' Freejoy may also earn a commission if you use this link.'}
+          This is a sponsored listing: the brand pays GrabYourPerks, or gives it a benefit, for it
+          to appear here.
+          {earnsCommission && ' GrabYourPerks may also earn a commission if you use this link.'}
         </p>
       )}
       {commissionSentence && (
         <p id={commissionId} className="mt-3 px-3 text-xs text-muted-foreground">
-          Freejoy is paid a commission by the brand if you take up this offer through this link.
+          GrabYourPerks is paid a commission by the brand if you take up this offer through this
+          link.
         </p>
       )}
       <p

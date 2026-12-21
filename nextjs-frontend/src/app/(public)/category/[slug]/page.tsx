@@ -15,7 +15,7 @@ import {
 } from '@/lib/catalogue';
 import { isIndexableCategory, isRefinedQuery } from '@/lib/seo/indexing';
 import { buildBreadcrumbList } from '@/lib/seo/json-ld';
-import { NOINDEX_FOLLOW_ROBOTS, listingRobots, openGraphFor } from '@/lib/seo/metadata';
+import { NOINDEX_FOLLOW_ROBOTS, listingRobots, openGraphFor, twitterFor } from '@/lib/seo/metadata';
 
 type Params = Promise<{ slug: string }>;
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -50,6 +50,7 @@ export async function generateMetadata({
       description: category.description,
       path: categoryPath(slug),
     }),
+    twitter: twitterFor({ title, description: category.description }),
     // Filters, search, sort and page 2+ are noindex but followable; the category itself follows
     // the data source (noindex while fixture-backed).
     robots: listingRobots({ indexable, refined: isRefinedQuery(query) }),

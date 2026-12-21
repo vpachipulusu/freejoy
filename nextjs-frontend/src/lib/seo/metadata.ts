@@ -6,6 +6,7 @@ import { expiredIndexingPolicy, isIndexableOffer } from './indexing';
 
 type Robots = NonNullable<Metadata['robots']>;
 type OpenGraph = NonNullable<Metadata['openGraph']>;
+type Twitter = NonNullable<Metadata['twitter']>;
 
 /** Indexable pages repeat the root layout's snippet/preview allowances (page robots replace it). */
 export const INDEXABLE_ROBOTS: Robots = {
@@ -44,6 +45,7 @@ export function openGraphFor(options: {
   description: string;
   path: string;
   type?: 'website' | 'article';
+  images?: OpenGraph['images'];
 }): OpenGraph {
   return {
     type: options.type ?? 'website',
@@ -52,5 +54,27 @@ export function openGraphFor(options: {
     title: options.title,
     description: options.description,
     url: options.path,
+    images: options.images ?? [
+      {
+        url: siteConfig.ogImage,
+        width: 1200,
+        height: 630,
+        alt: siteConfig.name,
+      },
+    ],
+  };
+}
+
+/** Twitter / X card metadata for a page, keeping the default brand card image unless overridden. */
+export function twitterFor(options: {
+  title: string;
+  description: string;
+  images?: string[];
+}): Twitter {
+  return {
+    card: 'summary_large_image',
+    title: options.title,
+    description: options.description,
+    images: options.images ?? [siteConfig.ogImage],
   };
 }

@@ -50,7 +50,7 @@ describe('app id', () => {
   const appfile = read('nextjs-frontend', 'fastlane', 'Appfile');
 
   it('is the one capacitor.config.ts declares', () => {
-    expect(appId).toBe('uk.co.freejoy.app');
+    expect(appId).toBe('uk.co.grabyourperks.app');
   });
 
   it('is the app_identifier and package_name in fastlane/Appfile', () => {
