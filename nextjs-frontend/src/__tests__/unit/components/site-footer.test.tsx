@@ -44,6 +44,10 @@ describe('site footer links', () => {
       'href',
       '/products'
     );
+    expect(within(explore).getByRole('link', { name: 'How it works' })).toHaveAttribute(
+      'href',
+      '/about#how-it-works'
+    );
 
     const types = screen.getByRole('navigation', { name: 'Offer types' });
     expect(within(types).getByRole('link', { name: 'Free samples' })).toHaveAttribute(

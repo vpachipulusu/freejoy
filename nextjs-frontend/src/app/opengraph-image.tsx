@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 import { ImageResponse } from 'next/og';
 import { siteConfig } from '@/config/site';
 
@@ -5,7 +7,10 @@ export const alt = `${siteConfig.name} – UK Freebies, Samples, Vouchers & Laun
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
-export default function OpenGraphImage() {
+export default async function OpenGraphImage() {
+  const logoBuffer = await readFile(path.join(process.cwd(), 'public', 'brand-logo.png'));
+  const logoDataUri = `data:image/png;base64,${logoBuffer.toString('base64')}`;
+
   return new ImageResponse(
     <div
       style={{
@@ -20,33 +25,9 @@ export default function OpenGraphImage() {
         fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
-        <div
-          style={{
-            width: '72px',
-            height: '72px',
-            borderRadius: '18px',
-            backgroundColor: '#F66A54',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <svg viewBox="0 0 24 24" width="36" height="36" fill="#FFFFFF">
-            <path d="M12 1.5c.6 4.9 4.6 8.9 9.5 9.5v2c-4.9.6-8.9 4.6-9.5 9.5h-2c-.6-4.9-4.6-8.9-9.5-9.5v-2c4.9-.6 8.9-4.6 9.5-9.5h2Z" />
-          </svg>
-        </div>
-        <div
-          style={{
-            display: 'flex',
-            fontSize: '48px',
-            fontWeight: 800,
-            letterSpacing: '-0.03em',
-          }}
-        >
-          <span>grabyourperks</span>
-          <span style={{ color: '#F66A54' }}>.</span>
-        </div>
+      <div style={{ display: 'flex', alignItems: 'center' }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={logoDataUri} alt={siteConfig.name} width={252} height={100} />
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', maxWidth: '960px' }}>
