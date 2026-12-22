@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
@@ -16,6 +16,8 @@ export const PILL_CTA_CLASS =
   'inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-pill bg-cta px-5 text-sm font-bold text-cta-foreground shadow-pill transition-[background-color,transform,box-shadow] duration-200 hover:-translate-y-px hover:bg-cta-hover hover:shadow-card';
 const ICON_BUTTON =
   'flex h-11 w-11 shrink-0 items-center justify-center rounded-pill border border-border bg-card text-foreground shadow-sm transition-[background-color,border-color] duration-200 hover:border-foreground/20 hover:bg-muted';
+const ALERTS_INFO_LINK =
+  'inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-pill border border-border px-5 text-sm font-semibold text-foreground transition-colors hover:bg-muted';
 
 function isCurrentNav(href: string, pathname: string | null): boolean {
   return pathname === href && !href.includes('#') && !href.includes('?');
@@ -28,10 +30,13 @@ function isCurrentNav(href: string, pathname: string | null): boolean {
  * everywhere: "Log in" is a plain link to /login. The markup is session-blind (static pages); after
  * hydration `useSignedIn` swaps "Log in" for a "Dashboard" link when a session cookie exists.
  */
-export function SiteHeader() {
+export function SiteHeader({ alertsLive = false }: { alertsLive?: boolean }) {
+  const alertsLabel = alertsLive ? 'Get free alerts' : 'Email alerts';
+  const alertsClass = alertsLive ? PILL_CTA_CLASS : ALERTS_INFO_LINK;
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const searchTrigger = useRef<HTMLButtonElement>(null);
   const signedIn = useSignedIn();
   const account = signedIn
     ? { href: '/dashboard', label: 'Dashboard', prefetch: false }
@@ -42,6 +47,7 @@ export function SiteHeader() {
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         setSearchOpen(false);
+        searchTrigger.current?.focus();
       }
     }
     window.addEventListener('keydown', onKeyDown);
@@ -82,7 +88,10 @@ export function SiteHeader() {
             aria-expanded={searchOpen}
             aria-controls="site-header-search"
             aria-label={searchOpen ? 'Close search' : 'Search freebies'}
-            onClick={() => setSearchOpen((open) => !open)}
+            onClick={(event) => {
+              searchTrigger.current = event.currentTarget;
+              setSearchOpen((open) => !open);
+            }}
           >
             {searchOpen ? (
               <X className="h-5 w-5" aria-hidden="true" />
@@ -110,8 +119,8 @@ export function SiteHeader() {
           >
             {account.label}
           </Link>
-          <Link href="/alerts" className={PILL_CTA_CLASS}>
-            Get free alerts
+          <Link href="/alerts" className={alertsClass}>
+            {alertsLabel}
           </Link>
         </div>
 
@@ -122,7 +131,10 @@ export function SiteHeader() {
             aria-expanded={searchOpen}
             aria-controls="site-header-search"
             aria-label={searchOpen ? 'Close search' : 'Search freebies'}
-            onClick={() => setSearchOpen((open) => !open)}
+            onClick={(event) => {
+              searchTrigger.current = event.currentTarget;
+              setSearchOpen((open) => !open);
+            }}
           >
             {searchOpen ? (
               <X className="h-5 w-5" aria-hidden="true" />
@@ -178,12 +190,8 @@ export function SiteHeader() {
                   </ul>
                 </nav>
                 <div className="mt-auto flex flex-col gap-3 border-t border-border pt-5">
-                  <Link
-                    href="/alerts"
-                    onClick={() => setMenuOpen(false)}
-                    className={PILL_CTA_CLASS}
-                  >
-                    Get free alerts
+                  <Link href="/alerts" onClick={() => setMenuOpen(false)} className={alertsClass}>
+                    {alertsLabel}
                   </Link>
                   <Link
                     href={account.href}

@@ -78,7 +78,7 @@ describe('the desktop header at 1024px to 1310px (H3)', () => {
     render(<SiteHeader />);
     const [searchBtn] = screen.getAllByRole('button', { name: 'Search freebies' });
     const saved = screen.getAllByRole('link', { name: 'Saved' })[0];
-    const cta = screen.getAllByRole('link', { name: 'Get free alerts' })[0];
+    const cta = screen.getAllByRole('link', { name: 'Email alerts' })[0];
     const account = screen.getAllByRole('link', { name: 'Log in' })[0];
 
     expect(screen.queryByRole('search')).not.toBeInTheDocument();

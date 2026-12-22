@@ -62,9 +62,8 @@ describe('offer detail page', () => {
       screen.getByText(`Sample date ${formatIsoDate(sampleOffer.lastVerifiedAt)}`)
     ).toBeInTheDocument();
     expect(screen.getByText('POSTAGE: FREE')).toBeInTheDocument();
-    expect(screen.getByText('UK OFFER')).toBeInTheDocument();
     expect(screen.queryByText('CARD REQUIRED')).toBeNull();
-    const steps = screen.getByRole('region', { name: 'How to claim this freebie' });
+    const steps = screen.getByRole('region', { name: 'How to use this offer' });
     expect(within(steps).getAllByRole('listitem')).toHaveLength(3);
     const related = screen.getByRole('region', { name: 'You might also love' });
     expect(within(related).getAllByRole('article').length).toBeGreaterThan(0);
@@ -105,14 +104,20 @@ describe('offer detail page', () => {
     expect(notFoundMock).toHaveBeenCalledTimes(1);
   });
 
-  it('flags the card requirement and quotes the cancellation terms for a free trial', async () => {
+  it('flags the card requirement and shows the published subscription terms once', async () => {
     await renderOffer(TRIAL);
 
     expect(screen.getByText('CARD REQUIRED')).toBeInTheDocument();
     expect(screen.getByText('TRIAL')).toBeInTheDocument();
-    expect(screen.getByText('Cancellation')).toBeInTheDocument();
-    expect(screen.getByText('Trial terms:')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /start the trial/i })).toBeInTheDocument();
+    expect(screen.getByText('Subscription terms')).toBeInTheDocument();
+    const terms = OFFERS.find((offer) => offer.slug === TRIAL)?.subscriptionTerms;
+    expect(terms).toBeTruthy();
+    expect(screen.getAllByText(terms!)).toHaveLength(1);
+    const action = screen.getByRole('button', { name: /start the trial/i });
+    expect(action).toHaveAccessibleDescription(expect.stringContaining(terms!));
+    expect(
+      screen.getByText(terms!).compareDocumentPosition(action) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
   });
 
   it.each([SAMPLE, TRIAL, EXPIRED])('has no external href on %s', async (slug) => {
@@ -151,7 +156,7 @@ describe('alerts page', () => {
   it('closed: shows the promise heading and a plain notice, with no form', async () => {
     await renderAlerts('');
 
-    expect(screen.getByRole('heading', HEADING)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Email alerts' })).toBeInTheDocument();
     expect(screen.getByText(/alerts aren.t open yet/i)).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: /interested in/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /send me free alerts/i })).toBeNull();

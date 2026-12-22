@@ -97,11 +97,11 @@ test.describe('Global Navigation', () => {
     await expect(page).toHaveURL(/\/pricing/);
   });
 
-  test('hero CTA "Explore freebies" leads to /freebies', async ({ page }) => {
+  test('hero CTA "Browse all offers" leads to /freebies', async ({ page }) => {
     await page.goto('/');
     await waitForPageReady(page);
 
-    await page.getByRole('link', { name: 'Explore freebies' }).first().click();
+    await page.getByRole('link', { name: 'Browse all offers' }).click();
     await expect(page).toHaveURL(/\/freebies$/);
   });
 
@@ -109,14 +109,8 @@ test.describe('Global Navigation', () => {
     await page.goto('/contact');
     await waitForPageReady(page);
     await expect(page).toHaveURL(/\/contact/);
-    await expect(page.getByText(/messages cannot be sent from this page yet/i)).toBeVisible();
-    await expect(page.getByRole('group', { name: 'Contact form unavailable' })).toHaveAttribute(
-      'disabled',
-      ''
-    );
-    await expect(page.getByLabel(/^Email [(]/)).toBeDisabled();
-    await expect(page.getByLabel(/^Message [(]/)).toBeDisabled();
-    await expect(page.getByRole('button', { name: 'Send Message' })).toBeDisabled();
+    await expect(page.getByText(/this page does not collect or send messages/i)).toBeVisible();
+    await expect(page.locator('main form, main input, main textarea')).toHaveCount(0);
     await expect(page.getByText(/@example\.com|555|123 Business St/i)).toHaveCount(0);
     await expect(page.locator('a[href^="mailto:"]')).toHaveCount(0);
   });

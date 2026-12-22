@@ -24,7 +24,7 @@ vi.mock('@/lib/catalogue', async (importOriginal) => {
 
 import OfferPage, { generateMetadata } from '@/app/(public)/freebies/[slug]/page';
 import { CTA_LABELS } from '@/components/offer/offer-format';
-import { OFFERS } from '@/lib/catalogue/fixtures';
+import { MERCHANTS, OFFERS } from '@/lib/catalogue/fixtures';
 import type { Offer } from '@/lib/catalogue/types';
 
 const base: Offer = {
@@ -52,7 +52,8 @@ async function renderOffer(
 }
 
 function link(): HTMLElement {
-  return screen.getByRole('link', { name: CTA_LABELS[base.offerType] });
+  const merchant = MERCHANTS.find((item) => item.slug === base.merchantSlug)!;
+  return screen.getByRole('link', { name: `${CTA_LABELS[base.offerType]} at ${merchant.name}` });
 }
 
 beforeEach(() => {

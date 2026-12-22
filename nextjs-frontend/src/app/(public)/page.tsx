@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { HomeHero } from '@/components/home/home-hero';
-import { HomeSections, HomeSectionsSkeleton } from '@/components/home/home-sections';
+import { HomeLaunches, HomeSections } from '@/components/home/home-sections';
 import { NewsletterBand } from '@/components/home/newsletter-band';
 import { TrustStrip } from '@/components/home/trust-strip';
 import { JsonLd } from '@/components/seo/json-ld';
 import { siteConfig } from '@/config/site';
+import { isAlertsFormLive } from '@/lib/alerts/live';
 import { getCatalogueSource } from '@/lib/catalogue';
 import { isCatalogueApiBacked } from '@/lib/seo/indexing';
 import { buildOrganization, buildWebSite } from '@/lib/seo/json-ld';
@@ -19,7 +20,7 @@ export const dynamic = 'force-dynamic';
 
 const TITLE = 'GrabYourPerks – UK Freebies, Samples, Vouchers & Launches';
 const DESCRIPTION =
-  'Browse UK freebies, free samples, vouchers, trials and new product launches, with postage, card requirements and terms set out on every listing.';
+  'Browse UK freebies, samples, vouchers, trials and new product launches. Check offer terms, including postage and card requirements where listed.';
 
 export async function generateMetadata(): Promise<Metadata> {
   // Indexable only when API-backed. An outage does not change this: the page keeps its normal robots
@@ -37,16 +38,18 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function HomePage() {
   const demo = (await getCatalogueSource()) === 'fixture';
+  const sections = await HomeSections({ demo });
 
   return (
     <div className="mx-auto max-w-content px-4 py-6 sm:px-6 lg:py-8">
       <JsonLd data={[buildWebSite(), buildOrganization(siteConfig.logo)]} />
       <HomeHero demo={demo} />
-      <TrustStrip demo={demo} />
-      <Suspense fallback={<HomeSectionsSkeleton />}>
-        <HomeSections demo={demo} />
+      {sections}
+      <TrustStrip />
+      <Suspense fallback={null}>
+        <HomeLaunches />
       </Suspense>
-      <NewsletterBand />
+      {isAlertsFormLive() && <NewsletterBand />}
     </div>
   );
 }

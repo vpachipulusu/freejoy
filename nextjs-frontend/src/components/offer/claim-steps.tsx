@@ -12,7 +12,7 @@ export function ClaimSteps({ steps }: ClaimStepsProps) {
         id="claim-steps-heading"
         className="font-display text-2xl font-extrabold tracking-tight sm:text-3xl"
       >
-        How to claim this freebie
+        How to use this offer
       </h2>
       <ol className="mt-6 grid gap-4 md:grid-cols-3 md:gap-5">
         {steps.map((step, index) => (

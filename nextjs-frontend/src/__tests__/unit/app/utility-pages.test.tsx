@@ -127,31 +127,12 @@ describe('contact page', () => {
     render(await ContactPage({ searchParams: Promise.resolve({ plan }) }));
   }
 
-  it('keeps the form disabled and sends nothing', async () => {
+  it('does not show a form or unverified contact details', async () => {
     await renderPage();
 
-    expect(screen.getByRole('group', { name: /unavailable/i })).toBeDisabled();
-    expect(screen.getByRole('button', { name: /send message/i })).toBeDisabled();
+    expect(document.querySelector('form, input, textarea')).toBeNull();
+    expect(screen.getByText(/this page does not collect or send messages/i)).toBeInTheDocument();
     expect(document.body.innerHTML).not.toMatch(/mailto:|tel:|@[a-z0-9-]+\.[a-z]{2,}/i);
-  });
-
-  it('uses labels, not placeholders, and marks required fields in the label text', async () => {
-    await renderPage();
-
-    for (const el of document.querySelectorAll('input, textarea')) {
-      expect(el).not.toHaveAttribute('placeholder');
-    }
-    expect(screen.getByLabelText(/^email \(required\)/i)).toBeRequired();
-    expect(screen.getByLabelText(/company \(optional\)/i)).not.toBeRequired();
-  });
-
-  it('gives fields a hint linked by aria-describedby', async () => {
-    await renderPage();
-
-    const email = screen.getByLabelText(/^email/i);
-    const hint = document.getElementById(email.getAttribute('aria-describedby') ?? '');
-    expect(hint).not.toBeNull();
-    expect(hint?.className).toMatch(/text-muted-foreground/);
   });
 
   it('ignores a repeated plan parameter instead of throwing', async () => {
@@ -161,13 +142,13 @@ describe('contact page', () => {
       })
     );
 
-    expect(screen.queryByLabelText(/interested plan/i)).toBeNull();
+    expect(screen.queryByText(/interested in the/i)).toBeNull();
   });
 
-  it('links retailers to the "List your free sample" page without adding any contact detail (FREEJ-55)', async () => {
+  it('links retailers to the partners page', async () => {
     await renderPage();
 
-    expect(screen.getByRole('link', { name: 'List your free sample' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'how brand listings work' })).toHaveAttribute(
       'href',
       '/partners'
     );
@@ -177,6 +158,6 @@ describe('contact page', () => {
   it('shows the selected plan, capitalised', async () => {
     await renderPage('pro');
 
-    expect(screen.getByLabelText(/interested plan/i)).toHaveValue('Pro');
+    expect(screen.getByText('Interested in the Pro plan')).toBeInTheDocument();
   });
 });

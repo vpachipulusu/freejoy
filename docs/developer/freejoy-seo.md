@@ -185,6 +185,12 @@ fits (for example `Event` for a dated competition) and data the editors verify.
 
 ## Metadata details
 
+- The homepage waits for its bounded, parallel catalogue reads so published offer links appear in
+  the initial HTML without hydration. Featured offers come from the API's featured filter; the
+  newest list excludes those already shown. A successful empty catalogue is distinct from a
+  failed read, and a failed section does not replace data from successful reads. Product launches
+  can stream separately.
+
 - Canonical, Open Graph (`og:url`, title, description, `en_GB`, site name, and default `/opengraph-image`
   card), and Twitter card metadata are set per page through `openGraphFor` and `twitterFor`. Because
   `openGraphFor` includes the default `images` array, child pages keep the OG card even when overriding

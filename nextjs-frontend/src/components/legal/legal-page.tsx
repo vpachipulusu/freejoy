@@ -8,7 +8,7 @@ interface LegalPageProps {
   title: string;
   summary: string;
   /** Placeholder until a qualified reviewer signs the page off. */
-  lastReviewed: string;
+  lastReviewed?: string;
   children: React.ReactNode;
 }
 
@@ -28,17 +28,19 @@ export function DraftBanner({ className }: { className?: string }) {
   );
 }
 
-/** Shared shell for editorial and legal pages: draft banner, h1, summary, readable prose. */
+/** Shared prose shell. Placeholders for legal review carry the review notice. */
 export function LegalPage({ title, summary, lastReviewed, children }: LegalPageProps) {
   return (
     <div className="mx-auto max-w-content px-4 py-8 sm:px-6 lg:py-12">
       <div className="mx-auto max-w-3xl">
-        <DraftBanner />
+        {lastReviewed && <DraftBanner />}
         <h1 className="mt-8 font-display text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">
           {title}
         </h1>
         <p className="mt-4 text-lg text-muted-foreground">{summary}</p>
-        <p className="mt-2 text-xs text-muted-foreground">Last reviewed: {lastReviewed}</p>
+        {lastReviewed && (
+          <p className="mt-2 text-xs text-muted-foreground">Last reviewed: {lastReviewed}</p>
+        )}
         <div className="mt-8 text-base leading-relaxed text-foreground [&_a]:font-semibold [&_a]:text-accent-ink [&_a]:underline [&_h2]:mt-10 [&_h2]:font-display [&_h2]:text-2xl [&_h2]:font-extrabold [&_h2]:tracking-tight [&_h3]:mt-6 [&_h3]:text-lg [&_h3]:font-bold [&_li]:mt-2 [&_ol]:mt-4 [&_ol]:list-decimal [&_ol]:ps-6 [&_p]:mt-4 [&_ul]:mt-4 [&_ul]:list-disc [&_ul]:ps-6">
           {children}
         </div>

@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Clock } from 'lucide-react';
-import { postageText } from '@/components/offer/offer-format';
+import { ArrowRight } from 'lucide-react';
+import { formatIsoDate, postageText, showPostage } from '@/components/offer/offer-format';
 import { SaveButton } from '@/components/saved/save-button';
 import { cn } from '@/lib/utils';
 import { displayFreshness } from '@/lib/catalogue/freshness';
@@ -26,7 +26,7 @@ export function offerHref(offer: Pick<CardOffer, 'slug'>): string {
 
 /**
  * Image-led card (design screens 01, 02, 05, 06): type badge over the art, merchant eyebrow,
- * title, a freshness label (see `displayFreshness`) and a "View freebie" link. The whole card is one link
+ * title, known conditions and a "View offer" link. The whole card is one link
  * target; the demo badge is visible on fixture offers. The heart (`SaveButton`, FREEJ-28) is the card's only
  * other control: a client island beside the link, never inside it. The card itself stays a server component.
  */
@@ -37,14 +37,14 @@ export function OfferCard({ offer, merchant, className, prefetch }: OfferCardPro
   return (
     <article
       className={cn(
-        'focus-proxy group/card card-interactive relative flex flex-col rounded-card border border-border bg-card p-4',
+        'focus-proxy group/card card-interactive relative flex min-w-0 flex-col rounded-card border border-border bg-card p-2.5 sm:p-4',
         className
       )}
     >
       <div className="relative">
         {/* The art and the demo badge share a box of their own, so the type badge below can leave the art. */}
         <div className="relative">
-          <OfferArt image={offer.image} />
+          <OfferArt image={offer.image} offerType={offer.demo ? undefined : offer.offerType} />
           {/* The heart owns the top-right corner (design screens 05, 06); the demo badge takes the bottom-right. */}
           {offer.demo && <DemoBadge className="absolute bottom-3 right-3" />}
         </div>
@@ -56,12 +56,12 @@ export function OfferCard({ offer, merchant, className, prefetch }: OfferCardPro
         />
         <SaveButton slug={offer.slug} title={offer.title} className="absolute right-0 top-0" />
       </div>
-      <p className="mt-4 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+      <p className="mt-3 text-xs font-bold tracking-wide text-muted-foreground [overflow-wrap:anywhere]">
         {merchant.name}
       </p>
       {/* In the flow, not over the art, so it cannot sit on the type badge or the heart. */}
       {offer.sponsored && <SponsoredBadge id={sponsoredId} className="mt-1.5 self-start" />}
-      <h3 className="mt-1.5 font-display text-base font-bold leading-snug text-foreground sm:text-lg">
+      <h3 className="mt-1 font-display text-base font-bold leading-snug text-foreground [overflow-wrap:anywhere] sm:text-lg">
         {/* Stretched link: its ::after covers the card, so the card draws the one focus outline (the focus-proxy rule in globals.css) and the link draws none. */}
         <Link
           href={href}
@@ -73,25 +73,23 @@ export function OfferCard({ offer, merchant, className, prefetch }: OfferCardPro
         </Link>
       </h3>
       {/* Strict CAP 3.23 reading (checklist D-07): a "Free sample" badge never appears without its postage. */}
-      {offer.offerType === 'free_sample' && (
-        <p className="mt-1.5 text-xs font-medium text-muted-foreground">
-          Postage: {postageText(offer.postage)}
-        </p>
+      {(showPostage(offer) || offer.requiresCard || offer.endAt) && (
+        <ul className="mt-2 space-y-0.5 text-xs leading-relaxed text-muted-foreground">
+          {showPostage(offer) && <li>Postage: {postageText(offer.postage)}</li>}
+          {offer.requiresCard && <li>Payment card required</li>}
+          {offer.endAt && (
+            <li>
+              Ends <time dateTime={offer.endAt}>{formatIsoDate(offer.endAt)}</time>
+            </li>
+          )}
+        </ul>
       )}
-      <div className="mt-auto flex items-center justify-between gap-2 border-t border-border/80 pt-3.5 text-xs">
-        {/* The mobile design (screens 05/06) keeps only the link on narrow cards. */}
-        {freshness ? (
-          <span className="hidden items-center gap-1 whitespace-nowrap text-muted-foreground sm:inline-flex">
-            <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-            {freshness}
-          </span>
-        ) : (
-          <span />
-        )}
-        <span className="inline-flex items-center gap-1 font-bold text-accent-ink group-hover/card:underline group-has-[button:hover]/card:no-underline">
-          View freebie
+      {freshness && <p className="mt-2 text-xs text-muted-foreground">{freshness}</p>}
+      <div className="mt-auto pt-3 text-sm">
+        <span className="flex items-center justify-between gap-1 border-t border-border/80 pt-2.5 font-bold text-accent-ink group-hover/card:underline group-has-[button:hover]/card:no-underline">
+          View offer
           <ArrowRight
-            className="h-3.5 w-3.5 transition-transform duration-200 group-hover/card:translate-x-0.5"
+            className="h-3.5 w-3.5 shrink-0 transition-transform duration-200 group-hover/card:translate-x-0.5"
             aria-hidden="true"
           />
         </span>

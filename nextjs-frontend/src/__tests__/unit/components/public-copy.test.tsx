@@ -49,13 +49,12 @@ describe('site-wide slogans', () => {
     expect(container.textContent).not.toMatch(ABSOLUTES);
   });
 
-  it('the trust strip describes every offer type and makes no absolute promise', () => {
-    render(<TrustStrip demo={false} />);
+  it('the trust strip points to published conditions without making absolute promises', () => {
+    render(<TrustStrip />);
 
-    const strip = screen.getByRole('region', { name: /how we list offers/i });
+    const strip = screen.getByRole('region', { name: /good stuff\. terms upfront/i });
     expect(strip.textContent).not.toMatch(ABSOLUTES);
-    expect(strip.textContent).toMatch(/cashback/i);
-    expect(strip.textContent).toMatch(/vouchers/i);
+    expect(strip.textContent).toMatch(/published conditions/i);
   });
 
   it('the catalogue header does not call every listing free', () => {

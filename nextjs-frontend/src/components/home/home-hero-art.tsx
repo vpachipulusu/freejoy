@@ -1,75 +1,42 @@
 import { cn } from '@/lib/utils';
-import { Spark } from '@/components/site/brand-mark';
 
-/**
- * Original hero illustration in the spirit of design screen 01: peach disc, a jar labelled "the
- * good stuff", a tilted mint card and two floating cards. The artwork is inline SVG (the only place
- * raw colours are allowed); the floating cards are theme-token HTML so their text stays crisp and
- * readable at every size.
- */
-export function HomeHeroArt({ className, demo }: { className?: string; demo: boolean }) {
+export function HomeHeroArt({ className }: { className?: string }) {
   return (
-    <div className={cn('relative aspect-[520/440]', className)}>
-      <svg viewBox="0 0 520 440" className="absolute inset-0 h-full w-full" aria-hidden="true">
-        <circle cx="260" cy="220" r="178" fill="#FAD9C8" />
-        <ellipse cx="270" cy="372" rx="170" ry="20" fill="#F0BFA9" opacity="0.7" />
-        <rect x="222" y="62" width="76" height="40" rx="14" fill="#EADBC8" />
-        <rect x="190" y="90" width="140" height="272" rx="36" fill="#FFF8EE" />
-        <rect x="208" y="170" width="104" height="76" rx="12" fill="#FFD3BC" />
-        <g className="font-display" fill="#1F3630" textAnchor="middle" fontWeight="800">
-          <text x="260" y="206" fontSize="28">
-            the
-          </text>
-          <text x="260" y="228" fontSize="14" fontWeight="600">
-            good stuff
-          </text>
-        </g>
-        <g transform="rotate(10 380 250)">
-          <rect x="332" y="128" width="84" height="236" rx="4" fill="#B9DEC2" stroke="#8FC59F" />
-          <g className="font-display" fill="#1F3630" textAnchor="middle" fontWeight="700">
-            <text x="374" y="214" fontSize="18">
-              daily
-            </text>
-            <text x="374" y="238" fontSize="18">
-              joy
-            </text>
-          </g>
-        </g>
-      </svg>
-
-      <Spark className="absolute left-[10%] top-[20%] h-[7%] w-[7%] animate-float text-cta" />
-      <Spark className="absolute right-[18%] top-[2%] h-[7%] w-[7%] text-accent-ink" />
-      <Spark className="absolute bottom-[34%] right-[2%] h-[7%] w-[7%] text-card" />
-
-      <div className="absolute right-0 top-[8%] flex w-[46%] items-center gap-2 rounded-card border border-border/70 bg-card/95 p-2 shadow-card backdrop-blur-sm sm:gap-3 sm:p-3">
-        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-good text-good-foreground sm:h-8 sm:w-8">
-          <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true">
-            <path
-              d="m5 12.5 4.5 4.5L19 7.5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="3"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </span>
-        <span className="min-w-0">
-          <span className="block text-[10px] font-bold leading-tight text-foreground sm:text-xs">
-            {demo ? 'Sample listings' : 'UK freebies'}
-          </span>
-          <span className="block text-[9px] leading-tight text-muted-foreground sm:text-[11px]">
-            {demo ? 'Design preview' : 'Terms in plain words'}
-          </span>
-        </span>
-      </div>
-
-      <div className="absolute bottom-[8%] left-[2%] flex w-[34%] items-center gap-1.5 rounded-card border border-border/70 bg-card/95 p-2 shadow-card backdrop-blur-sm sm:p-3">
-        <Spark className="h-4 w-4 shrink-0 text-cta sm:h-6 sm:w-6" />
-        <span className="font-display text-xs font-extrabold tracking-wide text-foreground sm:text-base">
-          YAY! £0
-        </span>
-      </div>
-    </div>
+    <svg viewBox="0 0 360 225" className={cn('w-full', className)} fill="none" aria-hidden="true">
+      <path
+        d="M66 159c-27-4-44-31-39-56 4-24 23-45 47-49M289 120c29 6 46 27 42 46-5 24-37 34-65 33"
+        stroke="#9E78C2"
+        strokeWidth="2"
+        strokeDasharray="4 7"
+        strokeLinecap="round"
+      />
+      <g transform="rotate(13 186 112)">
+        <path
+          d="M65 70a12 12 0 0 1 12-12h207a12 12 0 0 1 12 12v23a19 19 0 0 0 0 38v23a12 12 0 0 1-12 12H77a12 12 0 0 1-12-12v-23a19 19 0 0 0 0-38Z"
+          fill="#7041A0"
+        />
+      </g>
+      <g transform="rotate(-10 177 112)">
+        <path
+          d="M55 65a12 12 0 0 1 12-12h212a12 12 0 0 1 12 12v25a19 19 0 0 0 0 38v25a12 12 0 0 1-12 12H67a12 12 0 0 1-12-12v-25a19 19 0 0 0 0-38Z"
+          fill="#FFCA66"
+          stroke="#7041A0"
+          strokeWidth="2"
+        />
+        <path d="M223 60v97" stroke="#7041A0" strokeWidth="2" strokeDasharray="4 6" />
+        <path
+          d="M139 77c5 22 12 29 34 34-22 5-29 12-34 34-5-22-12-29-34-34 22-5 29-12 34-34Z"
+          fill="#7041A0"
+        />
+        <path
+          d="M256 95c2 9 6 13 15 15-9 2-13 6-15 15-2-9-6-13-15-15 9-2 13-6 15-15Z"
+          fill="#7041A0"
+        />
+      </g>
+      <path
+        d="M62 16c2 13 7 18 20 20-13 2-18 7-20 20-2-13-7-18-20-20 13-2 18-7 20-20ZM314 44c2 9 6 13 15 15-9 2-13 6-15 15-2-9-6-13-15-15 9-2 13-6 15-15Z"
+        fill="#7041A0"
+      />
+    </svg>
   );
 }

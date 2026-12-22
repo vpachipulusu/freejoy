@@ -18,16 +18,18 @@ const ALERTS_DESCRIPTION =
   'Choose the freebie categories you care about and how often you want to hear about them.';
 
 export async function generateMetadata(): Promise<Metadata> {
+  const live = isAlertsFormLive();
+  const description = live ? ALERTS_DESCRIPTION : 'Email alert sign-up is not open yet.';
   return {
     title: ALERTS_TITLE,
-    description: ALERTS_DESCRIPTION,
+    description,
     alternates: { canonical: '/alerts' },
     openGraph: openGraphFor({
       title: ALERTS_TITLE,
-      description: ALERTS_DESCRIPTION,
+      description,
       path: '/alerts',
     }),
-    robots: listingRobots({ indexable: isAlertsFormLive() }),
+    robots: listingRobots({ indexable: live }),
   };
 }
 
@@ -50,10 +52,12 @@ export default async function AlertsPage() {
             id="alerts-promise"
             className="mt-6 font-display text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl"
           >
-            Good things. Straight to you.
+            {live ? 'Good things. Straight to you.' : 'Email alerts'}
           </h1>
           <p className="mt-5 max-w-sm text-base text-muted-foreground">
-            Fresh finds, useful reminders and only the categories you actually care about.
+            {live
+              ? 'Fresh finds, useful reminders and only the categories you actually care about.'
+              : 'Sign-up is not open yet. You can still browse the latest offers on GrabYourPerks.'}
           </p>
           <div aria-hidden="true" className="mt-10 flex justify-center">
             <div className="flex h-56 w-56 items-center justify-center rounded-full bg-accent-ink/10 sm:h-72 sm:w-72">

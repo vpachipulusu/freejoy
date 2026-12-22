@@ -24,6 +24,7 @@ const SPONSORED = /sponsored listing: the brand pays GrabYourPerks/i;
 const base: Offer = { ...OFFERS[0], demo: false, source: 'api' };
 const merchant = MERCHANTS.find((item) => item.slug === base.merchantSlug)!;
 const category = CATEGORIES.find((item) => item.slug === base.categorySlug)!;
+const merchantCta = `${CTA_LABELS[base.offerType]} at ${merchant.name}`;
 
 function hero(offer: Offer) {
   return render(<OfferHero offer={offer} merchant={merchant} category={category} ended={false} />);
@@ -231,17 +232,14 @@ describe('OfferCta and OfferHero pass the flag through', () => {
     expect(screen.queryByText('Ad')).toBeNull();
     expect(screen.queryByRole('note')).toBeNull();
     expect(container).not.toHaveTextContent(/commission/i);
-    expect(screen.getByRole('link', { name: CTA_LABELS[base.offerType] })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: merchantCta })).toBeInTheDocument();
   });
 
   it('OfferHero: an offer that earns shows both, with Ad before the link', () => {
     const { container } = hero({ ...base, sponsored: false, earnsCommission: true });
 
     expect(
-      comesBefore(
-        screen.getByText('Ad'),
-        screen.getByRole('link', { name: CTA_LABELS[base.offerType] })
-      )
+      comesBefore(screen.getByText('Ad'), screen.getByRole('link', { name: merchantCta }))
     ).toBe(true);
     expect(container).toHaveTextContent(COMMISSION);
   });
@@ -251,7 +249,7 @@ describe('OfferCta and OfferHero pass the flag through', () => {
 
     expect(screen.getByText('Ad')).toBeInTheDocument();
     expect(container).toHaveTextContent(COMMISSION);
-    expect(screen.getByRole('link', { name: CTA_LABELS[base.offerType] })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: merchantCta })).toHaveAttribute(
       'href',
       `/go/${base.id}`
     );
@@ -261,10 +259,7 @@ describe('OfferCta and OfferHero pass the flag through', () => {
     const earning = hero({ ...base, sponsored: true, earnsCommission: true });
     expect(screen.getByRole('note')).toHaveTextContent('Sponsored listing');
     expect(
-      comesBefore(
-        screen.getByText('Ad'),
-        screen.getByRole('link', { name: CTA_LABELS[base.offerType] })
-      )
+      comesBefore(screen.getByText('Ad'), screen.getByRole('link', { name: merchantCta }))
     ).toBe(true);
     expect(earning.container).toHaveTextContent(MAY_EARN);
     earning.unmount();
@@ -338,7 +333,7 @@ describe('the offer page from a mapped detail body', () => {
 
     const { container } = hero(offer);
 
-    const link = screen.getByRole('link', { name: CTA_LABELS.free_sample });
+    const link = screen.getByRole('link', { name: merchantCta });
     expect(comesBefore(screen.getByText('Ad'), link)).toBe(true);
     expect(link).toHaveAttribute('href', '/go/offer-77');
     expect(container).toHaveTextContent(COMMISSION);
@@ -351,7 +346,7 @@ describe('the offer page from a mapped detail body', () => {
 
     expect(screen.queryByText('Ad')).toBeNull();
     expect(container).not.toHaveTextContent(/commission/i);
-    expect(screen.getByRole('link', { name: CTA_LABELS.free_sample })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: merchantCta })).toHaveAttribute(
       'href',
       '/go/offer-77?nd=1'
     );

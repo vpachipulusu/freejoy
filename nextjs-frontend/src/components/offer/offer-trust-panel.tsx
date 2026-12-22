@@ -1,7 +1,7 @@
 import { Check, Info } from 'lucide-react';
 import { DemoBadge } from '@/components/catalogue/demo-badge';
 import type { Offer } from '@/lib/catalogue/types';
-import { KIND_CHIP_LABELS, formatIsoDate, postageText } from './offer-format';
+import { KIND_CHIP_LABELS, formatIsoDate, postageText, showPostage } from './offer-format';
 
 const CHIP_CLASS =
   'inline-flex items-center rounded-input border border-border/60 bg-card/90 px-3 py-1.5 text-[11px] font-bold tracking-wider text-accent-ink shadow-sm';
@@ -44,9 +44,15 @@ export function OfferTrustPanel({ offer }: OfferTrustPanelProps) {
       </div>
       <ul className="mt-4 flex flex-wrap gap-2 border-t border-border/50 pt-3.5">
         <li className={CHIP_CLASS}>{KIND_CHIP_LABELS[offer.offerType]}</li>
-        <li className={CHIP_CLASS}>{`POSTAGE: ${postage.toUpperCase()}`}</li>
+        {showPostage(offer) && (
+          <li className={CHIP_CLASS}>{`POSTAGE: ${postage.toUpperCase()}`}</li>
+        )}
         {offer.requiresCard && <li className={CHIP_CLASS}>CARD REQUIRED</li>}
-        <li className={CHIP_CLASS}>UK OFFER</li>
+        {offer.endAt && (
+          <li className={CHIP_CLASS}>
+            Ends&nbsp;<time dateTime={offer.endAt}>{formatIsoDate(offer.endAt)}</time>
+          </li>
+        )}
       </ul>
       {offer.demo && <DemoBadge verbose className="mt-3" />}
     </section>

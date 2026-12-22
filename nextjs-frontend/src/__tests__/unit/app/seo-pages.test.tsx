@@ -193,10 +193,25 @@ describe('once the catalogue is API-backed', () => {
   });
 
   it('drops the demo wording from the home page', async () => {
+    const offer = apiOffer();
+    mocks.featured.mockResolvedValue([]);
+    mocks.search.mockResolvedValue({
+      items: [offer],
+      page: 1,
+      pageCount: 1,
+      total: 1,
+      from: 1,
+      to: 1,
+    });
     render(await HomePage());
-    render(await HomeSections({ demo: false }));
 
     expect(document.body.textContent).not.toMatch(/design preview|sample listings/i);
+    expect(screen.getByRole('region', { name: 'Recently added' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Featured offers' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: offer.title })).toHaveAttribute(
+      'href',
+      `/freebies/${offer.slug}`
+    );
   });
 
   it('keeps the alerts page noindex until its form is live', async () => {
@@ -209,7 +224,7 @@ describe('once the catalogue is API-backed', () => {
     // The related offers below are fixtures in this test; the offer's own hero must be clean.
     const hero = screen.getByRole('heading', { level: 1 }).closest('section') as HTMLElement;
     expect(hero.textContent).not.toMatch(/demo|design preview|sample data|coming soon/i);
-    const cta = within(hero).getByRole('link', { name: /^request this sample$/i });
+    const cta = within(hero).getByRole('link', { name: /^request this sample at /i });
     expect(cta).toHaveAttribute('href', `/go/${FIXTURE_LIVE.id}`);
     expect(cta).toHaveAttribute('rel', 'sponsored nofollow noopener');
     // No demo dialog button: the heart (FREEJ-28) is the only control besides the link.
@@ -363,11 +378,25 @@ describe('when the catalogue cannot be read (API source)', () => {
   // failure cannot de-index pages. Only a refined view is noindex, as it always is.
   it('keeps the home page indexable and shows a retryable alert instead of the catalogue', async () => {
     mocks.featured.mockImplementation(outage);
+    mocks.search.mockImplementation(outage);
 
     expect((await homeMetadata()).robots).toMatchObject({ index: true });
     render(await HomeSections({ demo: false }));
-    expect(screen.getByRole('alert')).toHaveTextContent(/could not load the freebies/i);
+    expect(screen.getByRole('alert')).toHaveTextContent('Offers could not load');
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(screen.queryByText('No live offers at the moment')).not.toBeInTheDocument();
+  });
+
+  it('keeps featured offers when the recent list fails instead of claiming the catalogue is empty', async () => {
+    const offer = apiOffer();
+    mocks.featured.mockResolvedValue([offer]);
+    mocks.search.mockImplementation(outage);
+
+    render(await HomeSections({ demo: false }));
+
+    expect(screen.getByRole('link', { name: offer.title })).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Recent offers could not load');
+    expect(screen.queryByText('No live offers at the moment')).not.toBeInTheDocument();
   });
 
   it('keeps /freebies and a category on their normal robots when the results cannot be read', async () => {
