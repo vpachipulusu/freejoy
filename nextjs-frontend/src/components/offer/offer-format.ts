@@ -12,6 +12,10 @@ export function formatIsoDate(iso: string): string {
   return DATE_FORMAT.format(new Date(`${iso}T00:00:00Z`));
 }
 
+export function showPostage(offer: Pick<Offer, 'offerType' | 'postage'>): boolean {
+  return offer.offerType === 'free_sample' || offer.postage.kind !== 'check_terms';
+}
+
 /** Short postage phrase: "Free", "£1.99" or "Check terms". */
 export function postageText(postage: Postage): string {
   if (postage.kind === 'free') return 'Free';

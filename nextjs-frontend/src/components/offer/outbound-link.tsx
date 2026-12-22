@@ -60,6 +60,8 @@ interface AffiliateCtaProps {
   earnsCommission: boolean;
   /** The generated postage or card line (`ctaConditions`), shown right after the button. */
   conditions?: string | null;
+  merchantName?: string;
+  subscriptionTermsId?: string;
 }
 
 /**
@@ -75,6 +77,8 @@ export function AffiliateCta({
   sponsored,
   earnsCommission,
   conditions = null,
+  merchantName,
+  subscriptionTermsId,
 }: AffiliateCtaProps) {
   const conditionsId = useId();
   const sponsoredId = useId();
@@ -82,6 +86,7 @@ export function AffiliateCta({
   const commissionSentence = !sponsored && earnsCommission;
   const describedBy = [
     conditions ? conditionsId : null,
+    subscriptionTermsId,
     sponsored ? sponsoredId : null,
     commissionSentence ? commissionId : null,
   ]
@@ -99,10 +104,13 @@ export function AffiliateCta({
         aria-describedby={describedBy || undefined}
         className={cn(
           buttonVariants({ variant: 'accent' }),
-          'h-14 w-full justify-between rounded-pill px-7 text-base font-bold shadow-sm'
+          'h-auto min-h-14 w-full justify-between whitespace-normal rounded-pill px-5 py-3 text-left text-base font-bold shadow-sm [overflow-wrap:anywhere]'
         )}
       >
-        {CTA_LABELS[offerType]}
+        <span className="min-w-0">
+          {CTA_LABELS[offerType]}
+          {merchantName && ` at ${merchantName}`}
+        </span>
         <ArrowRight aria-hidden="true" />
       </OutboundLink>
       {conditions && (

@@ -26,7 +26,7 @@ const STEPS = [
   {
     title: 'Read the terms first',
     detail:
-      'Postage, eligibility, card requirements and end dates are set out on each offer page before you click through.',
+      'Check the listed eligibility, postage, card requirements and dates. If a detail is missing, check with the brand before you claim.',
   },
   {
     title: 'Claim it on the brand’s site',
@@ -43,13 +43,11 @@ export default async function AboutPage() {
     <LegalPage
       title="About GrabYourPerks"
       summary="GrabYourPerks is a small UK guide to freebies, samples, trials and offers worth a look."
-      lastReviewed="Not yet reviewed"
     >
       <h2>What GrabYourPerks is</h2>
       <p>
-        GrabYourPerks is planned to list free samples, free trials, cashback, vouchers and
-        competitions from brands people in the UK might enjoy, with the terms in plain words next to
-        each one. We do not run the offers; the brand does.
+        Browse free samples, free trials, cashback, vouchers and competitions for UK shoppers. The
+        brand runs the offer; GrabYourPerks helps you find it and understand the terms.
       </p>
       <h2>Not everything is free</h2>
       <p>
@@ -57,13 +55,12 @@ export default async function AboutPage() {
         trial may ask for a card and start charging when it ends. Cashback and vouchers are not
         free: you spend money first or get a discount. A competition is an entry, not a prize.
       </p>
-      <h2>How we intend to check offers</h2>
+      <h2>What to check before you claim</h2>
       <p>
-        The plan: an editor reads the brand&apos;s own page and notes the offer type, any postage,
-        whether a card is needed and who can claim.{' '}
         {sampleListings &&
-          'This release is a design preview with sample listings, so no offer shown here has been through that process yet. '}
-        Offers change without notice, so always read the brand&apos;s terms before you claim.
+          'This is a design preview with sample listings, not offers you can claim. '}
+        Look for the offer type, eligibility and any stated costs. Availability can change without
+        notice, so always read the brand&apos;s terms before you claim.
       </p>
       <h2 id="how-it-works">How it works</h2>
       <ol>
@@ -73,12 +70,11 @@ export default async function AboutPage() {
           </li>
         ))}
       </ol>
-      <h2>How GrabYourPerks plans to pay for itself</h2>
+      <h2>How GrabYourPerks is funded</h2>
       <p>
-        Only some links to brands will earn GrabYourPerks a commission once real offers go live, and
-        those links will be marked &ldquo;Ad&rdquo;. Read the{' '}
-        <Link href="/affiliate-disclosure">affiliate disclosure</Link> for how that is planned to
-        work.
+        Some links may earn GrabYourPerks a commission and are marked &ldquo;Ad&rdquo;. Sponsored
+        listings are labelled separately. Read the{' '}
+        <Link href="/affiliate-disclosure">affiliate disclosure</Link> for details.
       </p>
       <h2>Keeping in touch</h2>
       <p>
@@ -93,8 +89,7 @@ export default async function AboutPage() {
             nothing can be entered or saved there until they launch.
           </>
         )}{' '}
-        The <Link href="/contact">contact page</Link> will explain how to tell us about a problem
-        with a listing once it is live.
+        The <Link href="/contact">contact page</Link> shows the current support status.
       </p>
     </LegalPage>
   );

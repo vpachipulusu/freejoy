@@ -4,7 +4,6 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 vi.mock('@/app/globals.css', () => ({}));
 
 import HomePage, { generateMetadata as homeGenerateMetadata } from '@/app/(public)/page';
-import { HomeSections } from '@/components/home/home-sections';
 import AboutPage, {
   dynamic as aboutDynamic,
   metadata as aboutMetadata,
@@ -31,14 +30,8 @@ const LEGAL_PAGES = [
 const COMPLIANCE_CLAIMS =
   /fully compliant|(gdpr|pecr|ico|asa|cma)[- ]compliant|compliant with|ico[- ]registered|registered with the ico|registration number|approved by|certified|verified by|guaranteed|completely free|100% free/i;
 
-/**
- * The page streams the catalogue sections through Suspense, so render the page shell and the
- * resolved sections side by side. `container` is the whole document body.
- */
 async function renderHome() {
-  render(await HomePage());
-  render(await HomeSections({ demo: true }));
-  return { container: document.body };
+  return render(await HomePage());
 }
 
 describe('homepage', () => {
@@ -57,20 +50,23 @@ describe('homepage', () => {
     expect(links).toHaveLength(6);
   });
 
-  it('shows eight offer cards under "Freshly found" with the sample-listing note', async () => {
+  it('shows distinct featured and recent offers with a fixture disclosure', async () => {
     await renderHome();
 
-    const section = screen.getByRole('region', { name: /freshly found/i });
-    expect(within(section).getAllByRole('article')).toHaveLength(8);
-    expect(
-      within(section).getByText(/sample listings for the design preview/i)
-    ).toBeInTheDocument();
+    const featured = screen.getByRole('region', { name: 'Featured offers' });
+    const recent = screen.getByRole('region', { name: 'Recently added' });
+    const links = [...featured.querySelectorAll('h3 a'), ...recent.querySelectorAll('h3 a')];
+    expect(links).toHaveLength(8);
+    expect(new Set(links.map((link) => link.getAttribute('href'))).size).toBe(links.length);
+    expect(within(featured).getByText('Sample listings, not real offers.')).toBeInTheDocument();
   });
 
-  it('offers the hero CTAs to /freebies and the how-it-works anchor', async () => {
+  it('offers GET search, browse and how-it-works links', async () => {
     await renderHome();
 
-    expect(screen.getByRole('link', { name: 'Explore freebies' })).toHaveAttribute(
+    expect(screen.getByRole('search')).toHaveAttribute('action', '/freebies');
+    expect(screen.getByRole('searchbox', { name: 'Search offers' })).toHaveAttribute('name', 'q');
+    expect(screen.getByRole('link', { name: 'Browse all offers' })).toHaveAttribute(
       'href',
       '/freebies'
     );
@@ -85,24 +81,36 @@ describe('homepage', () => {
 
     expect(screen.getByText('Design preview with sample listings')).toBeInTheDocument();
     expect(container.textContent).not.toMatch(/every day|daily dose|checked daily/i);
-    const strip = screen.getByRole('region', { name: /how we list offers/i });
-    expect(within(strip).getAllByRole('listitem')).toHaveLength(4);
+    const strip = screen.getByRole('region', { name: /good stuff\. terms upfront/i });
     expect(strip.textContent).not.toMatch(/\d/);
   });
 
-  it('links the sign-up band to /alerts without collecting an email address', async () => {
-    const { container } = await renderHome();
+  it('does not advertise a sign-up while alerts are closed', async () => {
+    vi.stubEnv('ALERTS_FORM_LIVE', 'false');
+    try {
+      await renderHome();
+      expect(screen.queryByRole('link', { name: 'Get free alerts' })).not.toBeInTheDocument();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 
-    expect(screen.getByRole('link', { name: 'Get free alerts' })).toHaveAttribute(
-      'href',
-      '/alerts'
-    );
-    expect(container.querySelector('form')).toBeNull();
-    expect(container.querySelector('input[type="email"]')).toBeNull();
-    expect(screen.getByRole('link', { name: 'privacy details' })).toHaveAttribute(
-      'href',
-      '/privacy'
-    );
+  it('links the sign-up band to /alerts without collecting an email address when enabled', async () => {
+    vi.stubEnv('ALERTS_FORM_LIVE', 'true');
+    try {
+      const { container } = await renderHome();
+      expect(screen.getByRole('link', { name: 'Get free alerts' })).toHaveAttribute(
+        'href',
+        '/alerts'
+      );
+      expect(container.querySelector('input[type="email"]')).toBeNull();
+      expect(screen.getByRole('link', { name: 'privacy details' })).toHaveAttribute(
+        'href',
+        '/privacy'
+      );
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it('contains no external links', async () => {
@@ -292,7 +300,6 @@ describe('about page', () => {
   it('has the how-it-works anchor with three numbered steps', async () => {
     const { container } = render(await AboutPage());
 
-    expect(screen.getByText(DRAFT_BANNER)).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('About GrabYourPerks');
     const anchor = container.querySelector('#how-it-works');
     expect(anchor).not.toBeNull();
@@ -377,25 +384,22 @@ describe('about page copy follows the alerts and catalogue switches (FREEJ-42)',
 
     expect(sample).toMatch(/design preview with sample listings/i);
     expect(live).not.toMatch(/design preview|sample listings/i);
-    expect(live).toMatch(/offers change without notice/i);
+    expect(live).toMatch(/availability can change without notice/i);
   });
 });
 
-describe('draft status on every legal and editorial page', () => {
-  it.each([...LEGAL_PAGES, { name: 'about', Page: AboutPage, metadata: aboutMetadata }])(
-    '$name keeps the draft banner and "Not yet reviewed"',
-    async ({ Page }) => {
-      render(await Page());
-
-      expect(screen.getByText(DRAFT_BANNER)).toBeInTheDocument();
-      expect(screen.getByText(/last reviewed: not yet reviewed/i)).toBeInTheDocument();
-    }
-  );
-
-  it('contact page keeps the draft banner and stays out of search engines', async () => {
-    render(await ContactPage({ searchParams: Promise.resolve({}) }));
+describe('draft status on policy pages', () => {
+  it.each(LEGAL_PAGES)('$name keeps the draft banner and "Not yet reviewed"', async ({ Page }) => {
+    render(await Page());
 
     expect(screen.getByText(DRAFT_BANNER)).toBeInTheDocument();
+    expect(screen.getByText(/last reviewed: not yet reviewed/i)).toBeInTheDocument();
+  });
+
+  it('contact page states that support is unavailable and stays out of search engines', async () => {
+    render(await ContactPage({ searchParams: Promise.resolve({}) }));
+
+    expect(screen.getByText(/support is not open yet/i)).toBeInTheDocument();
     expect(contactMetadata.robots).toEqual({ index: false });
   });
 
@@ -412,7 +416,7 @@ describe('draft status on every legal and editorial page', () => {
     const { container } = render(await ContactPage({ searchParams: Promise.resolve({}) }));
 
     expect(container.textContent).not.toMatch(COMPLIANCE_CLAIMS);
-    expect(screen.getByText(/have not been added yet/i)).toBeInTheDocument();
+    expect(screen.getByText(/not published here yet/i)).toBeInTheDocument();
   });
 });
 
@@ -539,14 +543,13 @@ describe('terms and about copy', () => {
     expect(screen.getByText(/competitions are run by the organiser/i)).toBeInTheDocument();
   });
 
-  it('about says, in the future tense, that only some links will earn a commission and will be marked Ad', async () => {
+  it('about explains current commission and sponsorship labelling without a draft banner', async () => {
     const { container } = render(await AboutPage());
     const text = container.textContent ?? '';
 
-    expect(text).toMatch(
-      /only some links to brands will earn GrabYourPerks a commission once real offers go live, and those links will be marked .Ad./i
-    );
-    expect(text).not.toMatch(/are expected to earn|are marked .Ad./i);
+    expect(text).toMatch(/some links may earn GrabYourPerks a commission and are marked .Ad./i);
+    expect(text).toMatch(/sponsored listings are labelled separately/i);
+    expect(screen.queryByText(DRAFT_BANNER)).not.toBeInTheDocument();
   });
 
   it('the disclosure points from how GrabYourPerks earns money to the sponsored listings section', () => {

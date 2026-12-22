@@ -72,13 +72,16 @@ describe('OfferCard layout on narrow cards (M4) and hover groups (M5)', () => {
     }
   });
 
-  it('uses named hover groups: hovering the heart must not underline "View freebie"', () => {
+  it('uses named hover groups: hovering the heart must not underline "View offer"', () => {
     const { container } = render(<OfferCard offer={offer} merchant={merchant} />);
     const article = container.querySelector('article')!;
-    const label = screen.getByText('View freebie');
+    const label = screen.getByText('View offer');
 
     expect(article).toHaveClass('group/card');
-    expect(label).toHaveClass('group-hover/card:underline', 'group-has-[button:hover]/card:no-underline');
+    expect(label).toHaveClass(
+      'group-hover/card:underline',
+      'group-has-[button:hover]/card:no-underline'
+    );
     expect(article.className).not.toMatch(/(^|\s)group(\s|$)/);
     expect(label.className).not.toMatch(/(^|\s)group-hover:/);
   });
@@ -127,13 +130,17 @@ describe('OfferCard postage for samples', () => {
   });
 
   it.each(['free_trial', 'cashback', 'voucher', 'competition'] as const)(
-    'shows no postage line for %s',
+    'does not infer postage or payment card requirements for %s',
     (offerType) => {
       render(
-        <OfferCard offer={withPostage({ kind: 'free' }, { offerType })} merchant={sampleMerchant} />
+        <OfferCard
+          offer={withPostage({ kind: 'check_terms' }, { offerType, requiresCard: false })}
+          merchant={sampleMerchant}
+        />
       );
 
       expect(screen.queryByText(/^Postage:/)).toBeNull();
+      expect(screen.queryByText(/payment card/i)).toBeNull();
     }
   );
 
@@ -144,16 +151,33 @@ describe('OfferCard postage for samples', () => {
 
     expect(screen.getByText('Free sample')).toBeInTheDocument();
     const line = screen.getByText('Postage: Free');
-    expect(line.tagName).toBe('P');
     expect(container.querySelector('.border-t')?.contains(line)).toBe(false);
+  });
+
+  it('labels a voucher as an offer and shows the published charge, card requirement and expiry', () => {
+    render(
+      <OfferCard
+        offer={withPostage(
+          { kind: 'cost', amountMinor: 399, currency: 'GBP' },
+          { offerType: 'voucher', requiresCard: true, endAt: '2027-01-21' }
+        )}
+        merchant={sampleMerchant}
+      />
+    );
+
+    expect(screen.getByText('Voucher')).toBeInTheDocument();
+    expect(screen.getByText('View offer')).toBeInTheDocument();
+    expect(screen.getByText('Postage: £3.99')).toBeInTheDocument();
+    expect(screen.getByText('Payment card required')).toBeInTheDocument();
+    expect(screen.getByText('21 January 2027')).toHaveAttribute('datetime', '2027-01-21');
   });
 });
 
 describe('OfferGrid', () => {
   it('renders one list item per offer', () => {
-    render(<OfferGrid offers={OFFERS.slice(0, 4)} merchants={MERCHANTS} />);
+    const { container } = render(<OfferGrid offers={OFFERS.slice(0, 4)} merchants={MERCHANTS} />);
 
-    expect(screen.getAllByRole('listitem')).toHaveLength(4);
+    expect(container.querySelectorAll('ul > li > article')).toHaveLength(4);
   });
 });
 

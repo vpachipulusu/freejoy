@@ -468,6 +468,7 @@ describe('loadSavedOffersAction: only public card and filter fields leave the se
         'merchantSlug',
         'offerType',
         'postage',
+        'requiresCard',
         'slug',
         'source',
         'sponsored',
@@ -476,5 +477,6 @@ describe('loadSavedOffersAction: only public card and filter fields leave the se
         'title',
       ].sort()
     );
+    expect(result.offers[0].requiresCard).toBe(live[0].requiresCard);
   });
 });

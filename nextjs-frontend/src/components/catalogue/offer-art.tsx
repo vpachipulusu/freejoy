@@ -1,5 +1,6 @@
+import { FlaskConical, Gift, RotateCcw, Ticket, Timer } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import type { OfferImage, Tint } from '@/lib/catalogue/types';
+import type { OfferImage, OfferType, Tint } from '@/lib/catalogue/types';
 import { Spark } from '@/components/site/brand-mark';
 
 /** Pastel panel and the darker product tint for each fixture tint (design screens 01-07). */
@@ -16,6 +17,7 @@ const TINT_CLASSES: Record<Tint, { panel: string; product: string; label: string
 
 interface OfferArtProps {
   image: OfferImage;
+  offerType?: OfferType;
   /** Card thumbnail or the large detail hero. */
   size?: 'card' | 'hero' | 'thumb';
   className?: string;
@@ -26,10 +28,37 @@ interface OfferArtProps {
  * rounded "product" with the fixture label, soft circles and the brand spark. Rendered as inline
  * SVG so it scales without assets and never shifts layout.
  */
-export function OfferArt({ image, size = 'card', className }: OfferArtProps) {
+const OFFER_ICONS = {
+  free_sample: FlaskConical,
+  free_trial: Timer,
+  cashback: RotateCcw,
+  voucher: Ticket,
+  competition: Gift,
+} satisfies Record<OfferType, typeof Ticket>;
+
+export function OfferArt({ image, offerType, size = 'card', className }: OfferArtProps) {
   const tint = TINT_CLASSES[image.tint];
   const isHero = size === 'hero';
   const isThumb = size === 'thumb';
+  const Icon = offerType && OFFER_ICONS[offerType];
+  if (Icon) {
+    return (
+      <div
+        aria-hidden="true"
+        className={cn(
+          'relative grid place-items-center overflow-hidden rounded-card text-[#7041a0]',
+          tint.panel,
+          isHero ? 'aspect-[2/1] sm:aspect-[4/3]' : 'aspect-[4/3]',
+          className
+        )}
+      >
+        <div className="-rotate-12 rounded-[25%] border border-[#7041a0]/20 bg-white/70 p-[8%] shadow-sm">
+          <Icon className={isHero ? 'size-11 sm:size-16' : 'size-7 sm:size-10'} strokeWidth={1.6} />
+        </div>
+        <Spark className="absolute right-[21%] top-[25%] size-[10%] text-[#7041a0]" />
+      </div>
+    );
+  }
   return (
     <div
       role="img"

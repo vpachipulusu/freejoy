@@ -184,6 +184,8 @@ export type CardOffer = Pick<
   | 'sponsored'
   | 'image'
   | 'postage'
+  | 'requiresCard'
+  | 'endAt'
   | 'freshness'
   | 'demo'
   | 'source'
@@ -201,6 +203,8 @@ export function toCardOffer(offer: Offer): CardOffer {
     sponsored: offer.sponsored,
     image: offer.image,
     postage: offer.postage,
+    requiresCard: offer.requiresCard,
+    endAt: offer.endAt,
     freshness: offer.freshness,
     demo: offer.demo,
     source: offer.source,

@@ -2,6 +2,7 @@ import { AnnouncementBar } from '@/components/site/announcement-bar';
 import { MobileTabBar } from '@/components/site/mobile-tab-bar';
 import { SiteFooter } from '@/components/site/site-footer';
 import { SiteHeader } from '@/components/site/site-header';
+import { isAlertsFormLive } from '@/lib/alerts/live';
 import { fetchBannerLaunchSafe } from '@/lib/api/launches';
 
 /**
@@ -27,7 +28,7 @@ export default async function PublicLayout({ children }: { children: React.React
         Skip to main content
       </a>
       <AnnouncementBar promotedLaunch={promotedLaunch} />
-      <SiteHeader />
+      <SiteHeader alertsLive={isAlertsFormLive()} />
       <main
         id="main-content"
         tabIndex={-1}

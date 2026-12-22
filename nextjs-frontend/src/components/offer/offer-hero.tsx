@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { DemoBadge } from '@/components/catalogue/demo-badge';
 import { OfferArt } from '@/components/catalogue/offer-art';
 import { OfferTypeBadge } from '@/components/catalogue/offer-type-badge';
@@ -16,39 +17,35 @@ interface OfferHeroProps {
   ended: boolean;
 }
 
-/** Art on the left, copy on the right from 1024px; stacked on phones (design screens 03, 07). */
+/** Offer and conditions lead; the illustration is secondary. */
 export function OfferHero({ offer, merchant, category, ended }: OfferHeroProps) {
+  const subscriptionTermsId = useId();
   return (
-    <section className="grid gap-8 lg:grid-cols-2 lg:items-start lg:gap-14">
-      <div className="relative rounded-editorial border border-border/70 bg-card p-2 shadow-editorial sm:p-3">
-        <div className="relative">
-          <OfferArt image={offer.image} size="hero" />
-          <OfferTypeBadge
-            type={offer.offerType}
-            className="absolute left-3 top-3 sm:left-5 sm:top-5"
-          />
-          {offer.demo && <DemoBadge className="absolute bottom-3 right-3 sm:bottom-5 sm:right-5" />}
-          <SaveButton
-            slug={offer.slug}
-            title={offer.title}
-            className="absolute right-1 top-1 sm:right-3 sm:top-3"
-          />
-        </div>
-      </div>
-      <div className="flex flex-col gap-5 lg:pt-2">
+    <section className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-start lg:gap-12">
+      <div className="flex min-w-0 flex-col gap-4">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <p className="inline-flex items-center rounded-pill border border-border/70 bg-secondary/75 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-accent-ink">
+          <OfferTypeBadge type={offer.offerType} className="border border-border" />
+          <p className="text-sm font-bold text-accent-ink [overflow-wrap:anywhere]">
             {merchant.name} / {category.name}
           </p>
           {offer.sponsored && <SponsoredBadge />}
         </div>
-        <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl sm:leading-[1.08]">
+        <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight [overflow-wrap:anywhere] sm:text-5xl sm:leading-[1.08]">
           {offer.title}
         </h1>
         <p className="max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
           {offer.summary}
         </p>
         <OfferTrustPanel offer={offer} />
+        {offer.subscriptionTerms && (
+          <div
+            id={subscriptionTermsId}
+            className="rounded-card border border-border bg-card p-4 text-sm leading-relaxed [overflow-wrap:anywhere]"
+          >
+            <p className="font-bold">Subscription terms</p>
+            <p className="mt-1 text-muted-foreground">{offer.subscriptionTerms}</p>
+          </div>
+        )}
         {ended ? (
           <OfferEndedPanel categorySlug={category.slug} />
         ) : (
@@ -59,8 +56,25 @@ export function OfferHero({ offer, merchant, category, ended }: OfferHeroProps) 
             earnsCommission={offer.earnsCommission !== false}
             offerId={offer.demo ? null : offer.id}
             conditions={ctaConditions(offer)}
+            merchantName={merchant.name}
+            subscriptionTermsId={offer.subscriptionTerms ? subscriptionTermsId : undefined}
           />
         )}
+      </div>
+      <div className="relative rounded-editorial border border-border/70 bg-card p-2 shadow-card sm:p-3">
+        <div className="relative">
+          <OfferArt
+            image={offer.image}
+            offerType={offer.demo ? undefined : offer.offerType}
+            size="hero"
+          />
+          {offer.demo && <DemoBadge className="absolute bottom-3 right-3 sm:bottom-5 sm:right-5" />}
+          <SaveButton
+            slug={offer.slug}
+            title={offer.title}
+            className="absolute right-1 top-1 sm:right-3 sm:top-3"
+          />
+        </div>
       </div>
     </section>
   );

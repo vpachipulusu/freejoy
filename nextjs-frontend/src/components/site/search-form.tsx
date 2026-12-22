@@ -5,6 +5,7 @@ interface SearchFormProps {
   /** Current query, when rendered on the catalogue page. */
   defaultValue?: string;
   placeholder?: string;
+  label?: string;
   /** Compact pill for the header; full-width card with a button for the catalogue hero. */
   variant?: 'header' | 'hero';
   autoFocus?: boolean;
@@ -23,6 +24,7 @@ export const MAX_QUERY_LENGTH = 80;
 export function SearchForm({
   defaultValue = '',
   placeholder = 'Search freebies',
+  label = 'Search freebies',
   variant = 'header',
   autoFocus = false,
   className,
@@ -35,16 +37,16 @@ export function SearchForm({
       action="/freebies"
       method="get"
       role="search"
-      aria-label={isHero ? 'Search the catalogue' : 'Search freebies'}
+      aria-label={isHero ? 'Search the catalogue' : label}
       className={cn('flex items-center gap-2', className)}
     >
       {hiddenParams.map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
       <label htmlFor={id} className="sr-only">
-        Search freebies
+        {label}
       </label>
-      <div className="group relative flex-1">
+      <div className="group relative min-w-0 flex-1">
         <Search
           aria-hidden="true"
           className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground transition-colors duration-200 group-focus-within:text-foreground"

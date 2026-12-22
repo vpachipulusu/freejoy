@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { siteConfig } from '@/config/site';
+import { isAlertsFormLive } from '@/lib/alerts/live';
 import { BrandMark } from './brand-mark';
 import { FOOTER_LINKS } from './nav-items';
 
@@ -10,7 +11,6 @@ const EXPLORE_LINKS = [
   { href: '/products', label: 'Products' },
   { href: '/saved', label: 'Saved offers' },
   { href: '/about#how-it-works', label: 'How it works' },
-  { href: '/alerts', label: 'Free alerts' },
 ] as const;
 
 const OFFER_TYPE_LINKS = [
@@ -22,6 +22,7 @@ const OFFER_TYPE_LINKS = [
 
 /** Structured editorial footer: brand intro, quick storefront links, alerts CTA, and policy links. */
 export function SiteFooter() {
+  const alertsLive = isAlertsFormLive();
   return (
     <footer className="mt-8 border-t border-border bg-card/60">
       <div className="mx-auto max-w-content px-4 py-12 sm:px-6">
@@ -32,18 +33,20 @@ export function SiteFooter() {
               <span className="font-semibold text-foreground">grabyourperks</span> ·{' '}
               {siteConfig.tagline}
             </p>
-            <div className="pt-1">
-              <Link
-                href="/alerts"
-                className="group inline-flex min-h-11 items-center gap-2 rounded-pill bg-cta px-5 text-sm font-bold text-cta-foreground shadow-pill transition-[background-color,transform] duration-200 hover:-translate-y-px hover:bg-cta-hover"
-              >
-                Get free alerts
-                <ArrowRight
-                  className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5"
-                  aria-hidden="true"
-                />
-              </Link>
-            </div>
+            {alertsLive && (
+              <div className="pt-1">
+                <Link
+                  href="/alerts"
+                  className="group inline-flex min-h-11 items-center gap-2 rounded-pill bg-cta px-5 text-sm font-bold text-cta-foreground shadow-pill transition-[background-color,transform] duration-200 hover:-translate-y-px hover:bg-cta-hover"
+                >
+                  Get free alerts
+                  <ArrowRight
+                    className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5"
+                    aria-hidden="true"
+                  />
+                </Link>
+              </div>
+            )}
           </div>
 
           <nav aria-label="Explore GrabYourPerks">
@@ -61,6 +64,16 @@ export function SiteFooter() {
                   </Link>
                 </li>
               ))}
+              {!alertsLive && (
+                <li>
+                  <Link
+                    href="/alerts"
+                    className="inline-flex min-h-11 items-center text-muted-foreground transition-colors hover:text-foreground"
+                  >
+                    Email alerts
+                  </Link>
+                </li>
+              )}
             </ul>
           </nav>
 

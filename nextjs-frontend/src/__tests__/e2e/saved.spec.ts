@@ -217,7 +217,7 @@ for (const width of HEADER_WIDTHS) {
       await waitForPageReady(page);
       const header = page.getByRole('banner');
 
-      const cta = header.getByRole('link', { name: 'Get free alerts' });
+      const cta = header.getByRole('link', { name: /^(Get free|Email) alerts$/ });
       expect((await cta.boundingBox())!.height).toBeLessThanOrEqual(44);
       const icon = header.locator('a[href="/saved"] svg');
       expect((await icon.boundingBox())!.width).toBe(16);
@@ -270,7 +270,7 @@ test.describe('Hover stays with the control that is hovered', () => {
     await waitForPageReady(page);
     const card = page.locator('main article').first();
     const disc = card.locator('button span').first();
-    const label = card.getByText('View freebie');
+    const label = card.getByText('View offer');
     const discBackground = () => disc.evaluate((node) => getComputedStyle(node).backgroundColor);
     const underline = () => label.evaluate((node) => getComputedStyle(node).textDecorationLine);
 

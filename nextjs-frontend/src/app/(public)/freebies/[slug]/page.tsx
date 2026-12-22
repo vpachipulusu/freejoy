@@ -135,8 +135,8 @@ export default async function OfferPage({ params, searchParams }: OfferPageProps
       <Breadcrumbs category={category} title={offer.title} />
       <div className="mt-6 space-y-12 sm:mt-8 sm:space-y-16">
         <OfferHero offer={heroOffer} merchant={merchant} category={category} ended={ended} />
-        <ClaimSteps steps={offer.steps} />
         <ImportantBits offer={offer} />
+        <ClaimSteps steps={offer.steps} />
         <RelatedOffers offers={related} merchants={merchants} category={category} />
       </div>
     </div>

@@ -51,7 +51,7 @@ describe('SiteHeader', () => {
     expect(desktopSearchBtn).toHaveAttribute('aria-expanded', 'false');
     expect(desktopSearchBtn).toHaveAttribute('aria-controls', 'site-header-search');
 
-    expect(screen.getAllByRole('link', { name: 'Get free alerts' })[0]).toHaveAttribute(
+    expect(screen.getAllByRole('link', { name: 'Email alerts' })[0]).toHaveAttribute(
       'href',
       '/alerts'
     );
@@ -89,6 +89,7 @@ describe('SiteHeader', () => {
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('search')).not.toBeInTheDocument();
     expect(desktopSearchBtn).toHaveAttribute('aria-expanded', 'false');
+    expect(desktopSearchBtn).toHaveFocus();
 
     const [, mobileSearchBtn] = screen.getAllByRole('button', { name: 'Search freebies' });
     await user.click(mobileSearchBtn);
@@ -135,10 +136,7 @@ describe('SiteHeader sign-in state', () => {
       '/dashboard'
     );
     expect(screen.queryByRole('link', { name: 'Log in' })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Get free alerts' })).toHaveAttribute(
-      'href',
-      '/alerts'
-    );
+    expect(screen.getByRole('link', { name: 'Email alerts' })).toHaveAttribute('href', '/alerts');
   });
 
   it('shows Dashboard in the phone menu sheet too when signed in', async () => {

@@ -27,7 +27,6 @@ import {
 import { OfferGrid } from '@/components/catalogue/offer-card';
 import { FreshlyFound } from '@/components/home/freshly-found';
 import { HomeHero } from '@/components/home/home-hero';
-import { HomeSectionsSkeleton } from '@/components/home/home-sections';
 import { TrustStrip } from '@/components/home/trust-strip';
 import { EndedOfferView } from '@/components/offer/ended-offer';
 import { OfferCta } from '@/components/offer/offer-cta';
@@ -149,62 +148,55 @@ describe('live versus demo wording', () => {
     const { unmount } = render(
       <>
         <HomeHero demo />
-        <TrustStrip demo />
+        <TrustStrip />
       </>
     );
     expect(screen.getByText('Design preview with sample listings')).toBeInTheDocument();
-    expect(screen.getAllByText('Design preview').length).toBeGreaterThan(0);
     unmount();
 
     render(
       <>
         <HomeHero demo={false} />
-        <TrustStrip demo={false} />
+        <TrustStrip />
       </>
     );
     expect(document.body.textContent).not.toMatch(/design preview|sample listings/i);
-    expect(screen.getByText('Read the terms')).toBeInTheDocument();
-  });
-
-  it('shows four trust items either way', () => {
-    const { rerender } = render(<TrustStrip demo />);
-    expect(screen.getAllByRole('listitem')).toHaveLength(4);
-    rerender(<TrustStrip demo={false} />);
-    expect(screen.getAllByRole('listitem')).toHaveLength(4);
+    expect(screen.getByRole('link', { name: 'How it works' })).toHaveAttribute(
+      'href',
+      '/about#how-it-works'
+    );
   });
 
   it('drops the sample note from the catalogue intro and the featured section', () => {
     render(
       <>
         <CatalogueHeader query={DEFAULT_QUERY} demo={false} />
-        <FreshlyFound offers={[apiOffer]} merchants={[]} demo={false} />
+        <FreshlyFound title="Featured offers" offers={[apiOffer]} merchants={[]} demo={false} />
       </>
     );
 
     expect(document.body.textContent).not.toMatch(
       /design preview|sample listings|sample catalogue/i
     );
-    expect(screen.getByText('Featured picks from our latest finds.')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Featured offers' })).toBeInTheDocument();
   });
 
   it('keeps the sample note for fixtures', () => {
     render(
       <>
         <CatalogueHeader query={DEFAULT_QUERY} demo />
-        <FreshlyFound offers={[fixtureOffer]} merchants={MERCHANTS} demo />
+        <FreshlyFound title="Featured offers" offers={[fixtureOffer]} merchants={MERCHANTS} demo />
       </>
     );
 
     expect(screen.getByText(/sample listings for the design preview\./i)).toBeInTheDocument();
-    expect(
-      screen.getByText('Sample listings for the design preview, not real offers.')
-    ).toBeInTheDocument();
+    expect(screen.getByText('Sample listings, not real offers.')).toBeInTheDocument();
   });
 
-  it('says there is nothing featured instead of showing an empty grid', () => {
-    render(<FreshlyFound offers={[]} merchants={[]} demo={false} />);
+  it('says that there are no live offers instead of showing an empty grid', () => {
+    render(<FreshlyFound title="Latest offers" offers={[]} merchants={[]} demo={false} />);
 
-    expect(screen.getByText(/no featured freebies right now/i)).toBeInTheDocument();
+    expect(screen.getByText(/no live offers at the moment/i)).toBeInTheDocument();
     expect(screen.queryByRole('list')).toBeNull();
   });
 });
@@ -283,14 +275,5 @@ describe('loading skeletons', () => {
     const status = screen.getByRole('status', { name: 'Loading freebies' });
     expect(status).toHaveAttribute('aria-busy', 'true');
     expect(container.querySelectorAll('[aria-hidden="true"]').length).toBeGreaterThan(0);
-  });
-
-  it('marks the home skeleton busy too', () => {
-    render(<HomeSectionsSkeleton />);
-
-    expect(screen.getByRole('status', { name: 'Loading freebies' })).toHaveAttribute(
-      'aria-busy',
-      'true'
-    );
   });
 });

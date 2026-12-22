@@ -28,6 +28,8 @@ interface OfferCtaProps {
   offerId?: string | null;
   /** The generated postage or card line (`ctaConditions`), shown right after the button. */
   conditions?: string | null;
+  merchantName?: string;
+  subscriptionTermsId?: string;
 }
 
 /**
@@ -43,6 +45,8 @@ export function OfferCta({
   earnsCommission,
   offerId = null,
   conditions = null,
+  merchantName,
+  subscriptionTermsId,
 }: OfferCtaProps) {
   const conditionsId = useId();
   if (offerId && !demo) {
@@ -53,6 +57,8 @@ export function OfferCta({
         sponsored={sponsored}
         earnsCommission={earnsCommission}
         conditions={conditions}
+        merchantName={merchantName}
+        subscriptionTermsId={subscriptionTermsId}
       />
     );
   }
@@ -64,7 +70,10 @@ export function OfferCta({
           <Button
             type="button"
             variant="accent"
-            aria-describedby={conditions ? conditionsId : undefined}
+            aria-describedby={
+              [conditions ? conditionsId : null, subscriptionTermsId].filter(Boolean).join(' ') ||
+              undefined
+            }
             className="h-14 w-full justify-between rounded-pill px-7 text-base font-bold shadow-sm"
           >
             {CTA_LABELS[offerType]}

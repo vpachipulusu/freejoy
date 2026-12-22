@@ -40,9 +40,8 @@ for (const viewport of VIEWPORTS) {
       if (!SAMPLE_DATE) throw new Error('Fixture sample offer not found');
       await expect(page.getByText(`Sample date ${formatIsoDate(SAMPLE_DATE)}`)).toBeVisible();
       await expect(page.getByText('POSTAGE: FREE', { exact: true })).toBeVisible();
-      await expect(page.getByText('UK OFFER')).toBeVisible();
       await expect(
-        page.getByRole('region', { name: 'How to claim this freebie' }).getByRole('listitem')
+        page.getByRole('region', { name: 'How to use this offer' }).getByRole('listitem')
       ).toHaveCount(3);
       await expect(page.getByRole('region', { name: 'You might also love' })).toBeVisible();
     });
@@ -79,7 +78,7 @@ for (const viewport of VIEWPORTS) {
       await waitForPageReady(page);
 
       await expect(page.getByText('CARD REQUIRED')).toBeVisible();
-      await expect(page.getByText('Cancellation', { exact: true })).toBeVisible();
+      await expect(page.getByText('Subscription terms', { exact: true })).toBeVisible();
       await expect(page.getByRole('button', { name: 'Start the trial' })).toBeVisible();
     });
 

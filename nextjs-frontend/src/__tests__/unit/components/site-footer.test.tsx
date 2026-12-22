@@ -54,9 +54,6 @@ describe('site footer links', () => {
       'href',
       '/freebies?type=free_sample'
     );
-    expect(screen.getByRole('link', { name: 'Get free alerts' })).toHaveAttribute(
-      'href',
-      '/alerts'
-    );
+    expect(screen.getByRole('link', { name: 'Email alerts' })).toHaveAttribute('href', '/alerts');
   });
 });

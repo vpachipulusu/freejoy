@@ -1,75 +1,29 @@
-import { FileText, MapPin, ShieldCheck, Sparkles, Tag, type LucideIcon } from 'lucide-react';
+import Link from 'next/link';
+import { ArrowRight, FileText } from 'lucide-react';
 
-interface TrustItem {
-  title: string;
-  detail: string;
-  icon: LucideIcon;
-  tint: string;
-}
-
-/** Site intentions, not metrics: no counts, dates, absolutes or verification claims belong here. */
-const SHARED_ITEMS: ReadonlyArray<TrustItem> = [
-  {
-    title: 'Terms in plain words',
-    detail: 'Postage, eligibility and card needs on each listing',
-    icon: FileText,
-    tint: 'bg-good text-good-foreground',
-  },
-  {
-    title: 'UK offers',
-    detail: 'Samples, trials, cashback, vouchers and competitions',
-    icon: MapPin,
-    tint: 'bg-secondary text-foreground',
-  },
-  {
-    title: 'Clear labels',
-    detail: 'Cashback and vouchers are labelled for what they are',
-    icon: Tag,
-    tint: 'bg-info text-info-foreground',
-  },
-];
-
-const DEMO_ITEM: TrustItem = {
-  title: 'Design preview',
-  detail: 'Sample listings, not live offers',
-  icon: Sparkles,
-  tint: 'bg-warn text-warn-foreground',
-};
-
-const LIVE_ITEM: TrustItem = {
-  title: 'Read the terms',
-  detail: 'Offers can change at the provider, so check before you claim',
-  icon: ShieldCheck,
-  tint: 'bg-good text-good-foreground',
-};
-
-export function TrustStrip({ demo }: { demo: boolean }) {
-  const items = [...SHARED_ITEMS, demo ? DEMO_ITEM : LIVE_ITEM];
+export function TrustStrip() {
   return (
-    <section aria-label="How we list offers" className="py-7">
-      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
-        {items.map((item) => {
-          const Icon = item.icon;
-          return (
-            <li
-              key={item.title}
-              className="flex items-start gap-3.5 rounded-card border border-border/80 bg-card p-4 shadow-card"
-            >
-              <span
-                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-input ${item.tint}`}
-              >
-                <Icon className="h-4 w-4" strokeWidth={2.25} aria-hidden="true" />
-              </span>
-              <span className="min-w-0">
-                <span className="block text-sm font-bold text-foreground">{item.title}</span>
-                <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
-                  {item.detail}
-                </span>
-              </span>
-            </li>
-          );
-        })}
-      </ul>
+    <section
+      aria-labelledby="home-terms-heading"
+      className="mt-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-editorial border border-border bg-good p-4 text-good-foreground sm:p-6"
+    >
+      <div className="flex items-start gap-3">
+        <FileText className="mt-1 h-5 w-5 shrink-0" aria-hidden="true" />
+        <div>
+          <h2 id="home-terms-heading" className="font-display text-xl font-extrabold">
+            Good stuff. Terms upfront.
+          </h2>
+          <p className="mt-1 text-sm">
+            See the offer type, eligibility and published conditions before you visit the brand.
+          </p>
+        </div>
+      </div>
+      <Link
+        href="/about#how-it-works"
+        className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold underline underline-offset-4"
+      >
+        How it works <ArrowRight className="h-4 w-4" aria-hidden="true" />
+      </Link>
     </section>
   );
 }
