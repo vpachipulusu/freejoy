@@ -144,8 +144,7 @@ describe('catalogueErrorMessage', () => {
   it('curates destination-check reasons for offer and product bulk failures', () => {
     const failure = {
       code: 'publish_blocked',
-      error:
-        'The offer cannot be published yet: one of its destinations is unavailable; private host details',
+      error: 'The offer cannot be published yet: one of its destinations is unavailable.',
     };
 
     expect(

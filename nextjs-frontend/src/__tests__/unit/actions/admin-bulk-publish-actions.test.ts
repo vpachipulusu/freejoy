@@ -153,8 +153,8 @@ describe('bulkPublishOffersAction', () => {
           {
             success: false,
             offer_id: 'offer-3',
-            code: 'illegal_transition',
-            error: 'Cannot publish.',
+            code: 'publish_blocked',
+            error: 'The offer cannot be published yet: one of its destinations is unavailable.',
           },
         ],
       })
@@ -176,8 +176,16 @@ describe('bulkPublishOffersAction', () => {
       data: {
         items: [
           { offerId: 'offer-1', success: true },
-          { offerId: 'offer-2', success: false, error: 'Review this offer again.' },
-          { offerId: 'offer-3', success: false, error: 'Cannot publish.' },
+          {
+            offerId: 'offer-2',
+            success: false,
+            error: 'This offer changed since it was reviewed. Refresh and try again.',
+          },
+          {
+            offerId: 'offer-3',
+            success: false,
+            error: 'This offer cannot be published yet: a destination is unavailable.',
+          },
         ],
       },
     });
@@ -217,7 +225,12 @@ describe('bulkPublishProductsAction', () => {
       ok({
         items: [
           { success: true, product_id: 'product-1' },
-          { success: false, product_id: 'product-2', error: 'The product could not be published.' },
+          {
+            success: false,
+            product_id: 'product-2',
+            code: 'publish_blocked',
+            error: 'The offer cannot be published yet: one of its destinations is unavailable.',
+          },
         ],
       })
     );
@@ -239,7 +252,7 @@ describe('bulkPublishProductsAction', () => {
           {
             productId: 'product-2',
             success: false,
-            error: 'The product could not be published.',
+            error: 'This product cannot be published yet: a destination is unavailable.',
           },
         ],
       },
@@ -250,7 +263,14 @@ describe('bulkPublishProductsAction', () => {
   it('does not refresh the catalogue when all item publications fail', async () => {
     mocks.bulkPublishAdminProducts.mockResolvedValue(
       ok({
-        items: [{ success: false, product_id: 'product-1', error: 'Cannot publish.' }],
+        items: [
+          {
+            success: false,
+            product_id: 'product-1',
+            code: 'illegal_transition',
+            error: 'Cannot publish.',
+          },
+        ],
       })
     );
 

@@ -30,6 +30,7 @@ import {
 } from '@/lib/api/admin-catalogue-action';
 import {
   applyErrorMessage,
+  bulkPublishItemErrorMessage,
   NO_PARTNER_UPDATE_MESSAGE,
   NO_SOURCE_CHANGE_MESSAGE,
   OFFER_CHANGED_MESSAGE,
@@ -175,7 +176,11 @@ export async function bulkPublishOffersAction(
         items.push({ offerId: item.offer_id, success: true });
       } else {
         if (item.code === 'offer_changed') refreshAdminPages(item.offer_id);
-        items.push({ offerId: item.offer_id, success: false, error: item.error });
+        items.push({
+          offerId: item.offer_id,
+          success: false,
+          error: bulkPublishItemErrorMessage(item, OFFER_NOT_FOUND_MESSAGE, 'offer'),
+        });
       }
     }
     return { success: true, data: { items } };

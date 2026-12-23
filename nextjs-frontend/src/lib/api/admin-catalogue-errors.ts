@@ -83,6 +83,10 @@ const PUBLISH_REASONS: Record<string, string> = {
   'it has not been verified': 'it has not been verified',
   'its commercial basis has not been confirmed':
     'its commercial basis has not been confirmed (confirm it on the offer page; for a live offer, unpublish it, change its links, then publish again)',
+  'one of its destinations is unavailable': 'a destination is unavailable',
+  'one of its destinations could not be checked safely': 'a destination could not be checked safely',
+  'one of its destinations could not be confirmed as active':
+    'a destination could not be confirmed as active',
 };
 
 const PUBLISH_BLOCKED_PREFIX = 'The offer cannot be published yet: ';
@@ -94,7 +98,7 @@ export function publishBlockedReasons(backendText: string): string[] {
   return backendText
     .slice(PUBLISH_BLOCKED_PREFIX.length)
     .split('; ')
-    .map((reason) => PUBLISH_REASONS[reason])
+    .map((reason) => PUBLISH_REASONS[reason.replace(/\.$/, '')])
     .filter((reason): reason is string => reason !== undefined);
 }
 
@@ -102,6 +106,34 @@ function publishBlockedMessage(backendText: string): string {
   const reasons = publishBlockedReasons(backendText);
   if (reasons.length === 0) return PUBLISH_BLOCKED_MESSAGE;
   return `This offer cannot be published yet: ${reasons.join('; ')}.`;
+}
+
+export function bulkPublishItemErrorMessage(
+  item: { code: string; error: string },
+  fallback: string,
+  subject: 'offer' | 'product'
+): string {
+  if (item.code === 'publish_blocked') {
+    const reasons = publishBlockedReasons(item.error);
+    return reasons.length
+      ? `This ${subject} cannot be published yet: ${reasons.join('; ')}.`
+      : `This ${subject} cannot be published yet.`;
+  }
+  if (item.code === 'offer_changed' || item.code === 'review_token_required') {
+    return `This ${subject} changed since it was reviewed. Refresh and try again.`;
+  }
+  if (item.code === 'illegal_transition') {
+    return `This ${subject} cannot be published in its current status. Refresh and try again.`;
+  }
+  return catalogueErrorMessage(
+    {
+      success: false,
+      error: item.error,
+      status: item.code === 'not_found' ? 404 : 422,
+      code: item.code,
+    },
+    fallback
+  );
 }
 
 /**

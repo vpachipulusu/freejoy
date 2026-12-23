@@ -134,6 +134,47 @@ describe('admin bulk publish', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('keeps the reviewed offer selection and basis after a bulk request failure', async () => {
+    mocks.prepareOffersBulkPublishAction.mockResolvedValue({
+      success: true,
+      data: [
+        {
+          id: 'offer-1',
+          title: 'Coffee sample',
+          status: 'DRAFT',
+          updatedAt: '2026-03-06T10:00:00Z',
+          reviewToken: 'b'.repeat(64),
+          commercialBasis: 'EDITORIAL',
+          needsBasisConfirmation: true,
+          basisIsPlaceholder: false,
+        },
+      ],
+    });
+    mocks.bulkPublishOffersAction.mockResolvedValue({
+      success: false,
+      error: 'The admin session expired. Sign in again.',
+    });
+
+    render(<OffersTable rows={[offerRow]} />);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select Coffee sample' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Review selected offers' }));
+    const basisGroup = await screen.findByRole('group', {
+      name: 'Commercial basis for Coffee sample',
+    });
+    const affiliateChoice = within(basisGroup).getByRole('radio', { name: 'Affiliate' });
+    fireEvent.click(affiliateChoice);
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Check links, verify and publish selected offers' })
+    );
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The admin session expired. Sign in again.'
+    );
+    expect(screen.getByRole('heading', { name: 'Review selected offers' })).toBeInTheDocument();
+    expect(affiliateChoice).toBeChecked();
+    expect(screen.getByText('1 selected')).toBeInTheDocument();
+  });
+
   it('shows success and failure for every selected product', async () => {
     mocks.bulkPublishProductsAction.mockResolvedValue({
       success: true,

@@ -110,11 +110,16 @@ export function ProductsReviewList({ products }: { products: ApiAdminProduct[] }
             disabled={pending || selectedProducts.length === 0}
             onClick={publishSelected}
           >
-            Publish selected products
+            Check source URLs and publish selected products
           </button>
           <span className="text-sm text-muted-foreground" aria-live="polite">
             {selectedProducts.length} selected
           </span>
+          {selectedProducts.length > 0 ? (
+            <p className="basis-full text-sm text-muted-foreground">
+              Source URLs are checked before publish; Awin tracking links are never opened.
+            </p>
+          ) : null}
           {dirtyProductIds.size > 0 ? (
             <span className="text-sm text-muted-foreground">
               Save edits before bulk publishing those products.

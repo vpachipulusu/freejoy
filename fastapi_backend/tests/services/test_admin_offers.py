@@ -762,6 +762,7 @@ async def test_bulk_verify_publish_checks_source_and_commits_both_audits_once():
         "admin.offers.verify",
         "admin.offers.publish",
     ]
+    assert store.locked == ["off1"]
     assert session.commits == 1
     assert store.offers["off1"].last_verified_at == NOW
 
@@ -794,6 +795,21 @@ async def test_bulk_verify_publish_never_probes_an_affiliate_tracking_link():
 
     assert probe.urls == []
     assert result.offer.status is OfferStatus.PUBLISHED
+
+
+async def test_bulk_verify_publish_never_probes_a_tracking_url_stored_as_source():
+    source_url = "https://www.awin1.com/cread.php?click=1"
+    service, store, auditor, session = build(offer("off1", source_url=source_url))
+    probe = FakeProbe(ProbeResult(ProbeStatus.REACHABLE, ProbeReason.OK))
+
+    with pytest.raises(PublishBlocked):
+        await service.verify_and_publish(
+            ACTOR, "off1", await token(service), None, probe
+        )
+
+    assert probe.urls == []
+    assert store.offers["off1"].last_verified_at is None
+    assert auditor.rows == [] and session.commits == 0
 
 
 async def test_bulk_verify_publish_rejects_a_stale_token_before_checking_urls():

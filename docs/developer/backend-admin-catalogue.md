@@ -44,7 +44,7 @@ plus a stable `code` (below). Lists take `limit` (1 to 100) and `offset`.
 | `GET /v1/admin/offers/{id}` | `offers.read` | Offer with its affiliate links (admin view: includes `destination_url` and `publisher_notes`), its `review_token` and its `provenance` (null for an offer made by hand) |
 | `PATCH /v1/admin/offers/{id}` | `offers.write` | Partial. The slug and the status cannot be changed; nullable fields clear with `null` |
 | `POST /v1/admin/offers/{id}/publish` | `offers.publish` | Body `{"review_token"}` (required) and `{"commercial_basis"}` (optional; required when the offer's only active links are `direct`, see [commercial basis](#commercial-basis)). See the publish rules and [the review token](#the-review-token) |
-| `POST /v1/admin/offers/bulk-publish` | `offers.publish` | Body `{"items":[{"offer_id","review_token","commercial_basis"?}]}` (1–25 items). Each result reports success or a curated error; successful items use the normal publish validation, review-token check and audit write |
+| `POST /v1/admin/offers/bulk-publish` | `offers.publish` | Body `{"items":[{"offer_id","review_token","commercial_basis"?}]}` (1–25 items). Checks safe-to-probe destinations, then verifies and publishes each eligible offer in one transaction; returns per-item outcomes |
 | `POST /v1/admin/offers/{id}/unpublish` | `offers.publish` | `PUBLISHED` to `DRAFT`. No body |
 | `POST /v1/admin/offers/{id}/expire` | `offers.publish` | `PUBLISHED` to `EXPIRED`. No body |
 | `POST /v1/admin/offers/{id}/archive` | `offers.publish` | Terminal. No body |
@@ -59,7 +59,7 @@ plus a stable `code` (below). Lists take `limit` (1 to 100) and `offset`.
 | `POST /v1/admin/merchants`, `PATCH .../{id}` | `merchants.write` | 201 on create. `website` and `logo_url` must be https |
 | `POST /v1/admin/merchants/{id}/activate`, `/deactivate` | `merchants.write` | |
 | `GET`, `POST /v1/admin/merchants/{id}/partner-keys`, `POST .../{key_id}/revoke` | `merchants.read` to list, `merchants.write` to issue and revoke | The key is returned once, by the create call. See [backend-partner-api.md](backend-partner-api.md) |
-| `POST /v1/admin/products/bulk-publish` | `offers.publish` | Body `{"items":[{"product_id","review_token"}]}` (1–20 items). Each result reports success or a curated error; successful items use the normal product publish validation, token check and audit write |
+| `POST /v1/admin/products/bulk-publish` | `offers.publish` | Body `{"items":[{"product_id","review_token"}]}` (1–20 items). Checks each source URL before publishing; Awin tracking and join URLs are never requested |
 
 Affiliate link routes are not in the original story text; they exist because the publish rule needs an "active
 affiliate link" and nothing else could create one.
@@ -97,11 +97,19 @@ Publishing (and re-publishing an `EXPIRED` offer) needs all of:
 
 If any fails the answer is **422 `publish_blocked`** and the message lists every unmet rule in fixed words.
 
-**Decision: publish rejects, it does not auto-verify.** "Last checked" is a public claim, so stamping it as a side
-effect of publishing would let an unchecked offer look checked. The editor calls `verify` (which records who and when
-in the audit trail, with the optional note) and then `publish`. The database CHECK `ck_offers_published_is_verified`
-is the backstop. There is no staleness window: an old `last_verified_at` still publishes. Add one if the
-compliance review asks for it.
+**Individual publish rejects, it does not auto-verify.** "Last checked" is a public claim, so the single-offer
+`publish` transition still requires a prior `verify`. The explicit bulk workflow is different: it checks the offer's
+source URL and eligible direct merchant links before taking the offer lock, then rechecks the review token and all
+publish rules under the lock. A successful item updates `last_verified_at` and status together and records both verify
+and publish audit rows in one commit. A destination that is unreachable, refused by a safety rule or inconclusive
+blocks that item without setting `last_verified_at`. The database CHECK `ck_offers_published_is_verified` remains the
+backstop. There is no staleness window: an old `last_verified_at` still publishes through the individual route.
+
+The destination check reuses the SSRF-safe URL probe. It never requests affiliate-network tracking links (including
+Awin); those are validated structurally and by their stored active state, because requesting one can count as a click.
+Reachability only establishes that a safe destination answered; it does not confirm the offer's terms, stock or
+continued merchant availability. Bulk products likewise check a product's source URL before publishing, but do not
+claim a manual verification state; their Awin tracking and join URLs are never requested.
 
 A published offer must keep meeting rules 1 to 5 at write time: a `PATCH` that would remove the last destination,
 point it at a disabled category or inactive merchant, or set a past `end_at` is refused (422 `publish_blocked`), and so

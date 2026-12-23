@@ -2,7 +2,10 @@
 
 import { z } from 'zod';
 import { revalidateCatalogue } from '@/lib/catalogue/revalidate';
-import { catalogueErrorMessage } from '@/lib/api/admin-catalogue-errors';
+import {
+  bulkPublishItemErrorMessage,
+  catalogueErrorMessage,
+} from '@/lib/api/admin-catalogue-errors';
 import { logCatalogueFailure } from '@/lib/api/admin-catalogue-log';
 import { asAdmin } from '@/lib/api/admin-catalogue-action';
 import {
@@ -126,7 +129,15 @@ export async function bulkPublishProductsAction(
     const items: BulkProductPublishItemResult[] = result.data.items.map((item) =>
       item.success
         ? { productId: item.product_id, success: true }
-        : { productId: item.product_id, success: false, error: item.error }
+        : {
+            productId: item.product_id,
+            success: false,
+            error: bulkPublishItemErrorMessage(
+              item,
+              'The product could not be published.',
+              'product'
+            ),
+          }
     );
     if (items.some((item) => item.success)) {
       revalidateCatalogue(['/products', '/admin/products']);

@@ -4,8 +4,9 @@ Rules enforced here, not only in the router (see ``offer_lifecycle`` for the sta
 
 * Every write locks the offer row, stages one audit row on the same session and commits once
   after ``record``; a refusal raises first, so nothing is persisted.
-* Publishing never stamps ``last_verified_at``: an editor verifies explicitly (``verify``) and
-  ``publish`` refuses an unverified offer. The database CHECK
+* The individual ``publish`` transition never stamps ``last_verified_at``: an editor verifies
+  explicitly (``verify``) first. ``verify_and_publish`` is the separate bulk workflow; it checks
+  safe destinations, then writes verification and publication atomically. The database CHECK
   ``ck_offers_published_is_verified`` is the backstop.
 * A published offer keeps meeting the publish rules: edits and link changes that would break
   them (category disabled, no destination left, ``end_at`` in the past) are refused.

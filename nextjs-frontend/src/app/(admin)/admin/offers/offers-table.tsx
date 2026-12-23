@@ -120,13 +120,13 @@ export function OffersTable({ rows }: { rows: OfferTableRow[] }) {
           ...(offer.needsBasisConfirmation ? { commercialBasis: basisChoices[offer.id] } : {}),
         }))
       );
-      setPreparedOffers(null);
-      setBasisChoices({});
-      setSelectedIds([]);
       if (!published.success) {
         setMessage(published.error);
         return;
       }
+      setPreparedOffers(null);
+      setBasisChoices({});
+      setSelectedIds([]);
       setResults(published.data.items);
       router.refresh();
     });
@@ -154,11 +154,17 @@ export function OffersTable({ rows }: { rows: OfferTableRow[] }) {
             disabled={pending || selectedRows.length === 0}
             onClick={prepareSelected}
           >
-            Prepare selected offers
+            Review selected offers
           </button>
           <span className="text-sm text-muted-foreground" aria-live="polite">
             {selectedRows.length} selected
           </span>
+          {selectedRows.length > 0 ? (
+            <p className="basis-full text-sm text-muted-foreground">
+              Source URLs and eligible direct merchant links are checked before verification;
+              affiliate-network tracking links are never opened.
+            </p>
+          ) : null}
         </div>
       ) : null}
       {message ? (
@@ -176,6 +182,9 @@ export function OffersTable({ rows }: { rows: OfferTableRow[] }) {
           </h3>
           <p className="text-sm text-muted-foreground">
             Confirm the commercial basis for each offer that needs it.
+          </p>
+          <p className="text-sm text-muted-foreground">
+            Selected offers are checked, marked verified and published together when eligible.
           </p>
           {preparedIsStale ? (
             <p role="status" className="text-sm text-warn-foreground">
@@ -232,7 +241,7 @@ export function OffersTable({ rows }: { rows: OfferTableRow[] }) {
               disabled={pending || missingBasis || preparedIsStale}
               onClick={publishSelected}
             >
-              Publish selected offers
+              Check links, verify and publish selected offers
             </button>
             <button
               type="button"
