@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import Depends, Query, Response
 
 from app.api.admin import AuditorDep, require_admin
-from app.api.deps import SessionDep
+from app.api.deps import SessionDep, UrlProbeDep
 from app.api.v1.admin_catalogue_common import (
     ResourceId,
     admin_router,
@@ -84,13 +84,14 @@ async def admin_bulk_publish_products(
     response: Response,
     admin: PublishAdmin,
     service: ServiceDep,
+    probe: UrlProbeDep,
 ) -> BulkPublishProductsResponse:
     no_store(response)
     results: list[BulkPublishProductResult] = []
     for item in body.items:
         try:
-            detail = await service.publish_product(
-                admin, item.product_id, item.review_token
+            detail = await service.publish_product_checked(
+                admin, item.product_id, item.review_token, probe
             )
         except CatalogueError as exc:
             error = catalogue_http_error(exc)

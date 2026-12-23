@@ -15,6 +15,7 @@ from app.core.database import (
 )
 from app.core.email_provider import EmailProvider, build_email_provider
 from app.core.rate_limiter_provider import get_rate_limiter
+from app.core.url_probe import HttpxUrlProbe, UrlProbe
 from app.repositories.health import HealthRepository
 from app.services.health import HealthService
 
@@ -40,6 +41,17 @@ async def get_session(
 
 
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
+
+
+async def get_url_probe() -> AsyncIterator[UrlProbe]:
+    probe = HttpxUrlProbe(user_agent="Freejoy admin publication check")
+    try:
+        yield probe
+    finally:
+        await probe.aclose()
+
+
+UrlProbeDep = Annotated[UrlProbe, Depends(get_url_probe)]
 
 
 def allow_sample_provider() -> bool:
@@ -82,9 +94,11 @@ __all__ = [
     "EmailProviderDep",
     "HealthServiceDep",
     "SessionDep",
+    "UrlProbeDep",
     "get_email_provider",
     "get_health_service",
     "get_rate_limiter",
     "get_session",
     "get_session_provider",
+    "get_url_probe",
 ]

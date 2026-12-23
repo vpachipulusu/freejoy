@@ -79,6 +79,13 @@ def test_starts_with_a_dsn_and_sets_environment_release_and_pii() -> None:
     assert options["send_default_pii"] is False
 
 
+@pytest.mark.parametrize("category", ["httpx", "httpcore"])
+def test_outbound_http_breadcrumbs_are_dropped(category: str) -> None:
+    crumb = {"category": category, "data": {"url": "https://shop.example/private"}}
+
+    assert scrub_breadcrumb(crumb) is None
+
+
 def test_environment_falls_back_to_environment_setting() -> None:
     init_sentry(make_settings(SENTRY_DSN=DSN), transport=RecordingTransport())
 

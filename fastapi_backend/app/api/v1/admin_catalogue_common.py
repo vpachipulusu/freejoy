@@ -123,6 +123,9 @@ PUBLISH_BLOCKERS = {
     "end_date_passed": "its end date has passed",
     "not_verified": "it has not been verified",
     "commercial_basis_required": "its commercial basis has not been confirmed",
+    "destination_unreachable": "one of its destinations is unavailable",
+    "destination_refused": "one of its destinations could not be checked safely",
+    "destination_inconclusive": "one of its destinations could not be confirmed as active",
 }
 
 
