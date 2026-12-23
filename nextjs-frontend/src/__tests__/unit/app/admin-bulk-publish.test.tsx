@@ -86,6 +86,7 @@ describe('admin bulk publish', () => {
           id: 'offer-1',
           title: 'Coffee sample',
           status: 'DRAFT',
+          updatedAt: '2026-03-06T10:00:00Z',
           reviewToken: 'b'.repeat(64),
           commercialBasis: 'EDITORIAL',
           needsBasisConfirmation: true,
@@ -119,6 +120,7 @@ describe('admin bulk publish', () => {
       ])
     );
     expect(await screen.findByText('Coffee sample published.')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Review selected offers' })).not.toBeInTheDocument();
   });
 
   it('shows success and failure for every selected product', async () => {
@@ -150,5 +152,45 @@ describe('admin bulk publish', () => {
     );
     expect(await screen.findByText('Bottle published.')).toBeInTheDocument();
     expect(screen.getByText('Mug: The product could not be published.')).toBeInTheDocument();
+  });
+
+  it('prevents bulk publishing a product with unsaved edits', () => {
+    render(<ProductsReviewList products={[product('product-1', 'Bottle')]} />);
+    fireEvent.change(screen.getByLabelText('Title'), {
+      target: { value: 'Unsaved bottle title' },
+    });
+
+    expect(screen.getByRole('checkbox', { name: 'Select Bottle' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Publish selected products' })).toBeDisabled();
+    expect(screen.getByText('Save edits before bulk publishing this product.')).toBeInTheDocument();
+  });
+
+  it('does not keep a product selected when its review token changes', () => {
+    const view = render(<ProductsReviewList products={[product('product-1', 'Bottle')]} />);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select Bottle' }));
+
+    view.rerender(
+      <ProductsReviewList
+        products={[{ ...product('product-1', 'Bottle'), review_token: 'b'.repeat(64) }]}
+      />
+    );
+
+    expect(screen.getByRole('checkbox', { name: 'Select Bottle' })).not.toBeChecked();
+    expect(screen.getByText('0 selected')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Publish selected products' })).toBeDisabled();
+  });
+
+  it('disables product edits and individual actions while bulk publishing', async () => {
+    mocks.bulkPublishProductsAction.mockImplementation(() => new Promise(() => {}));
+
+    render(<ProductsReviewList products={[product('product-1', 'Bottle')]} />);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select Bottle' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Publish selected products' }));
+
+    await waitFor(() => expect(mocks.bulkPublishProductsAction).toHaveBeenCalledOnce());
+    expect(screen.getByLabelText('Title')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save edits' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Publish product' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Archive product' })).toBeDisabled();
   });
 });

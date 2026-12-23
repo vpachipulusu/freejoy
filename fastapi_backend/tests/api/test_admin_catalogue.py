@@ -15,8 +15,8 @@ from app.api.deps import get_session
 from app.api.v1.admin_categories import get_category_service
 from app.api.v1.admin_merchants import get_merchant_service
 from app.api.v1.admin_offers import get_offer_service
-from app.api.v1.admin_products import get_product_service
 from app.api.v1.admin_offers_schemas import summary_out
+from app.api.v1.admin_products import get_product_service
 from app.core.firebase import VerifiedIdentity
 from app.main import create_app
 from app.models.platform.offer import OfferStatus
@@ -367,7 +367,9 @@ async def test_bulk_publish_offers_returns_success_and_failure_for_each_offer(ha
     assert [row["action"] for row in harness.auditor.rows] == ["admin.offers.publish"]
 
 
-async def test_bulk_publish_products_returns_success_and_failure_for_each_product(harness):
+async def test_bulk_publish_products_returns_success_and_failure_for_each_product(
+    harness,
+):
     ready = make_product("ready")
     stale = make_product("stale")
     harness.products.records.update({"ready": ready, "stale": stale})
@@ -379,7 +381,10 @@ async def test_bulk_publish_products_returns_success_and_failure_for_each_produc
             "/v1/admin/products/bulk-publish",
             json={
                 "items": [
-                    {"product_id": "ready", "review_token": product_review_token(ready)},
+                    {
+                        "product_id": "ready",
+                        "review_token": product_review_token(ready),
+                    },
                     {"product_id": "stale", "review_token": "0" * 64},
                 ]
             },
@@ -393,9 +398,7 @@ async def test_bulk_publish_products_returns_success_and_failure_for_each_produc
     assert results[1]["code"] == "offer_changed"
     assert harness.products.records["ready"].status.value == "PUBLISHED"
     assert harness.products.records["stale"].status.value == "DRAFT"
-    assert [row["action"] for row in harness.auditor.rows] == [
-        "admin.products.publish"
-    ]
+    assert [row["action"] for row in harness.auditor.rows] == ["admin.products.publish"]
 
 
 async def test_verify_then_publish_then_illegal_repeat(harness):

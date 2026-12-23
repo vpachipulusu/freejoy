@@ -1,8 +1,10 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
 import { logger } from '@/lib/logger';
 import {
+  COMMERCIAL_BASIS_VALUES,
   isCommercialBasis,
   offerEditSchema,
   offerFormSchema,
@@ -11,6 +13,7 @@ import {
   isOfferAction,
   isReviewedOfferAction,
   type OfferAction,
+  type OfferRowStatus,
   type OfferStatus,
 } from '@/lib/admin-catalogue/offer-status';
 import {
@@ -36,16 +39,19 @@ import {
 } from '@/lib/api/admin-catalogue-errors';
 import {
   applyAdminOfferPartnerUpdate,
+  bulkPublishAdminOffers,
   createAdminOffer,
   dismissAdminOfferPartnerUpdate,
   dismissAdminOfferSourceChange,
   fetchAdminOffer,
   patchAdminOffer,
   runAdminOfferAction,
+  toOfferDetail,
   type OfferActionRequest,
 } from '@/lib/api/admin-offers';
 import { toCreateOfferBody, toUpdateOfferBody } from '@/lib/api/admin-offers-body';
 import { ADMIN_REQUEST_FAILED_MESSAGE } from '@/lib/api/admin-errors';
+import type { OfferDetailView } from '@/lib/admin-catalogue/offer-view';
 
 /**
  * Admin offer actions. Each one verifies the session and the admin first (`asAdmin`), validates the input with
@@ -68,10 +74,116 @@ export type OfferWrittenData = OfferSavedData & {
 export type OfferActionData = OfferWrittenData;
 
 const ADMIN_OFFERS_PATH = '/admin/offers';
+const bulkOfferIdsSchema = z
+  .array(resourceIdSchema)
+  .min(1)
+  .max(25)
+  .refine((ids) => new Set(ids).size === ids.length);
+const bulkOfferPublishSchema = z
+  .array(
+    z.object({
+      offerId: resourceIdSchema,
+      reviewToken: reviewTokenSchema,
+      commercialBasis: z.enum(COMMERCIAL_BASIS_VALUES).optional(),
+    })
+  )
+  .min(1)
+  .max(25)
+  .refine((items) => new Set(items.map((item) => item.offerId)).size === items.length);
+
+export interface OfferBulkPublishReview {
+  id: string;
+  title: string;
+  status: OfferRowStatus;
+  updatedAt: string;
+  reviewToken: string;
+  commercialBasis: string;
+  needsBasisConfirmation: boolean;
+  basisIsPlaceholder: boolean;
+}
+
+export type OfferBulkPublishItemResult =
+  | { offerId: string; success: true }
+  | { offerId: string; success: false; error: string };
+
+export interface OfferBulkPublishResult {
+  items: OfferBulkPublishItemResult[];
+}
 
 function refreshAdminPages(offerId: string): void {
   revalidatePath(ADMIN_OFFERS_PATH);
   revalidatePath(`${ADMIN_OFFERS_PATH}/${offerId}`);
+}
+
+/** Reads fresh review data for the selected IDs before the editor confirms the commercial basis. */
+export async function prepareOffersBulkPublishAction(
+  input: unknown
+): Promise<CatalogueActionResult<OfferBulkPublishReview[]>> {
+  return asAdmin(async () => {
+    const parsed = bulkOfferIdsSchema.safeParse(input);
+    if (!parsed.success) return invalidForm(parsed.error);
+
+    const results = await Promise.all(parsed.data.map((offerId) => fetchAdminOffer(offerId)));
+    const offers: OfferDetailView[] = [];
+    for (const result of results) {
+      if (!result.success) {
+        return failed(
+          result,
+          OFFER_NOT_FOUND_MESSAGE,
+          'Admin bulk offer review failed'
+        );
+      }
+      offers.push(toOfferDetail(result.data));
+    }
+
+    return {
+      success: true,
+      data: offers.map((offer) => ({
+        id: offer.id,
+        title: offer.title,
+        status: offer.status,
+        updatedAt: offer.updatedAt,
+        reviewToken: offer.reviewToken,
+        commercialBasis: offer.commercialBasis,
+        needsBasisConfirmation: offer.needsBasisConfirmation,
+        basisIsPlaceholder: offer.basisIsPlaceholder,
+      })),
+    };
+  });
+}
+
+/** Publishes each offer with the token and explicit commercial-basis choice the editor just reviewed. */
+export async function bulkPublishOffersAction(
+  input: unknown
+): Promise<CatalogueActionResult<OfferBulkPublishResult>> {
+  return asAdmin(async () => {
+    const parsed = bulkOfferPublishSchema.safeParse(input);
+    if (!parsed.success) return invalidForm(parsed.error);
+
+    const result = await bulkPublishAdminOffers(
+      parsed.data.map(({ offerId, reviewToken, commercialBasis }) => ({
+        offer_id: offerId,
+        review_token: reviewToken,
+        ...(commercialBasis ? { commercial_basis: commercialBasis } : {}),
+      }))
+    );
+    if (!result.success) {
+      return failed(result, OFFER_NOT_FOUND_MESSAGE, 'Admin bulk offer publish failed');
+    }
+
+    const items: OfferBulkPublishItemResult[] = [];
+    for (const item of result.data.items) {
+      if (item.success) {
+        refreshAdminPages(item.offer_id);
+        refreshPublicCatalogue(item.data.slug);
+        items.push({ offerId: item.offer_id, success: true });
+      } else {
+        if (item.code === 'offer_changed') refreshAdminPages(item.offer_id);
+        items.push({ offerId: item.offer_id, success: false, error: item.error });
+      }
+    }
+    return { success: true, data: { items } };
+  });
 }
 
 /** Creates a draft offer. A draft is not public, so only the admin pages refresh. */

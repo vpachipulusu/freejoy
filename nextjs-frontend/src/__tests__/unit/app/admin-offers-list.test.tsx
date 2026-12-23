@@ -366,7 +366,7 @@ describe('OffersResults', () => {
       within(table)
         .getAllByRole('columnheader')
         .map((header) => header.textContent)
-    ).toEqual(['Offer', 'Category', 'Status', 'Verified', 'Actions']);
+    ).toEqual(['Selection', 'Offer', 'Category', 'Status', 'Verified', 'Actions']);
 
     const row = (title: string) =>
       within(table)

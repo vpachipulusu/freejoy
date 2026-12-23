@@ -22,7 +22,25 @@ function statusLabel(status: ApiAdminProduct['status']): string {
   }
 }
 
-export function ProductReviewCard({ product }: { product: ApiAdminProduct }) {
+export function ProductReviewCard({
+  product,
+  selected = false,
+  onSelectionChange,
+  onDirtyChange,
+  selectionDisabled = false,
+  bulkPublishPending = false,
+}: {
+  product: ApiAdminProduct;
+  selected?: boolean;
+  onSelectionChange?: (
+    productId: string,
+    reviewToken: string,
+    selected: boolean
+  ) => void;
+  onDirtyChange?: (productId: string, reviewToken: string, dirty: boolean) => void;
+  selectionDisabled?: boolean;
+  bulkPublishPending?: boolean;
+}) {
   const router = useRouter();
   const titleId = useId();
   const descriptionId = useId();
@@ -30,10 +48,38 @@ export function ProductReviewCard({ product }: { product: ApiAdminProduct }) {
   const [title, setTitle] = useState(product.title);
   const [description, setDescription] = useState(product.description ?? '');
   const [brand, setBrand] = useState(product.brand ?? '');
+  const [savedValues, setSavedValues] = useState({
+    title: product.title,
+    description: product.description ?? '',
+    brand: product.brand ?? '',
+  });
   const [message, setMessage] = useState('');
   const [pending, startTransition] = useTransition();
+  const isDirty =
+    title !== savedValues.title ||
+    description !== savedValues.description ||
+    brand !== savedValues.brand;
 
-  function run(action: () => Promise<ProductActionResult>, successMessage: string) {
+  function reportDirty(changes: Partial<typeof savedValues>) {
+    const next = {
+      title: changes.title ?? title,
+      description: changes.description ?? description,
+      brand: changes.brand ?? brand,
+    };
+    onDirtyChange?.(
+      product.id,
+      product.review_token,
+      next.title !== savedValues.title ||
+        next.description !== savedValues.description ||
+        next.brand !== savedValues.brand
+    );
+  }
+
+  function run(
+    action: () => Promise<ProductActionResult>,
+    successMessage: string,
+    onSuccess?: () => void
+  ) {
     setMessage('');
     startTransition(async () => {
       const result = await action();
@@ -43,6 +89,7 @@ export function ProductReviewCard({ product }: { product: ApiAdminProduct }) {
         return;
       }
       setMessage(successMessage);
+      onSuccess?.();
       router.refresh();
     });
   }
@@ -57,21 +104,47 @@ export function ProductReviewCard({ product }: { product: ApiAdminProduct }) {
           description: description || null,
           brand: brand || null,
         }),
-      'Product changes saved.'
+      'Product changes saved.',
+      () => {
+        setSavedValues({ title, description, brand });
+        onDirtyChange?.(product.id, product.review_token, false);
+      }
     );
   }
 
   const transitionInput = { review_token: product.review_token };
   const canEdit = product.status !== 'ARCHIVED';
+  const controlsDisabled = pending || bulkPublishPending;
 
   return (
     <article className="focus-proxy rounded-card border bg-card p-5">
       <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-semibold">{product.title}</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {product.locale} · product {product.product_id} · {statusLabel(product.status)}
-          </p>
+        <div className="flex items-start gap-3">
+          {onSelectionChange ? (
+            <label className="inline-flex min-h-11 items-center gap-2">
+              <input
+                type="checkbox"
+                aria-label={`Select ${product.title}`}
+                checked={selected}
+                disabled={
+                  controlsDisabled ||
+                  selectionDisabled ||
+                  product.status !== 'DRAFT' ||
+                  isDirty
+                }
+                onChange={(event) =>
+                  onSelectionChange(product.id, product.review_token, event.target.checked)
+                }
+              />
+              <span className="sr-only">Select {product.title}</span>
+            </label>
+          ) : null}
+          <div>
+            <h2 className="text-xl font-semibold">{product.title}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {product.locale} · product {product.product_id} · {statusLabel(product.status)}
+            </p>
+          </div>
         </div>
         <p className="text-sm text-muted-foreground">
           {product.price_minor !== null && product.currency
@@ -93,7 +166,7 @@ export function ProductReviewCard({ product }: { product: ApiAdminProduct }) {
           <button
             type="button"
             className="ml-2 inline-flex min-h-11 items-center underline"
-            disabled={pending}
+            disabled={controlsDisabled}
             onClick={() =>
               run(
                 () => dismissProductSourceChangeAction(product.id, transitionInput),
@@ -143,7 +216,11 @@ export function ProductReviewCard({ product }: { product: ApiAdminProduct }) {
               maxLength={150}
               required
               value={title}
-              onChange={(event) => setTitle(event.target.value)}
+              disabled={controlsDisabled}
+              onChange={(event) => {
+                setTitle(event.target.value);
+                reportDirty({ title: event.target.value });
+              }}
             />
           </div>
           <div className="grid gap-1">
@@ -155,7 +232,11 @@ export function ProductReviewCard({ product }: { product: ApiAdminProduct }) {
               className="min-h-11 rounded-md border bg-background px-3"
               maxLength={500}
               value={brand}
-              onChange={(event) => setBrand(event.target.value)}
+              disabled={controlsDisabled}
+              onChange={(event) => {
+                setBrand(event.target.value);
+                reportDirty({ brand: event.target.value });
+              }}
             />
           </div>
           <div className="grid gap-1">
@@ -167,14 +248,23 @@ export function ProductReviewCard({ product }: { product: ApiAdminProduct }) {
               className="min-h-24 rounded-md border bg-background p-3"
               maxLength={5000}
               value={description}
-              onChange={(event) => setDescription(event.target.value)}
+              disabled={controlsDisabled}
+              onChange={(event) => {
+                setDescription(event.target.value);
+                reportDirty({ description: event.target.value });
+              }}
             />
           </div>
+          {isDirty ? (
+            <p className="text-sm text-muted-foreground">
+              Save edits before bulk publishing this product.
+            </p>
+          ) : null}
           <div className="flex flex-wrap gap-2">
             <button
               type="submit"
               className="inline-flex min-h-11 items-center rounded-md border px-4 font-medium"
-              disabled={pending}
+              disabled={controlsDisabled}
             >
               Save edits
             </button>
@@ -182,7 +272,7 @@ export function ProductReviewCard({ product }: { product: ApiAdminProduct }) {
               <button
                 type="button"
                 className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 font-medium text-primary-foreground"
-                disabled={pending}
+                disabled={controlsDisabled}
                 onClick={() =>
                   run(() => publishProductAction(product.id, transitionInput), 'Product published.')
                 }
@@ -194,7 +284,7 @@ export function ProductReviewCard({ product }: { product: ApiAdminProduct }) {
               <button
                 type="button"
                 className="inline-flex min-h-11 items-center rounded-md border px-4 font-medium"
-                disabled={pending}
+                disabled={controlsDisabled}
                 onClick={() =>
                   run(() => archiveProductAction(product.id, transitionInput), 'Product archived.')
                 }

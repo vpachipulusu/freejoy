@@ -44,6 +44,7 @@ plus a stable `code` (below). Lists take `limit` (1 to 100) and `offset`.
 | `GET /v1/admin/offers/{id}` | `offers.read` | Offer with its affiliate links (admin view: includes `destination_url` and `publisher_notes`), its `review_token` and its `provenance` (null for an offer made by hand) |
 | `PATCH /v1/admin/offers/{id}` | `offers.write` | Partial. The slug and the status cannot be changed; nullable fields clear with `null` |
 | `POST /v1/admin/offers/{id}/publish` | `offers.publish` | Body `{"review_token"}` (required) and `{"commercial_basis"}` (optional; required when the offer's only active links are `direct`, see [commercial basis](#commercial-basis)). See the publish rules and [the review token](#the-review-token) |
+| `POST /v1/admin/offers/bulk-publish` | `offers.publish` | Body `{"items":[{"offer_id","review_token","commercial_basis"?}]}` (1–25 items). Each result reports success or a curated error; successful items use the normal publish validation, review-token check and audit write |
 | `POST /v1/admin/offers/{id}/unpublish` | `offers.publish` | `PUBLISHED` to `DRAFT`. No body |
 | `POST /v1/admin/offers/{id}/expire` | `offers.publish` | `PUBLISHED` to `EXPIRED`. No body |
 | `POST /v1/admin/offers/{id}/archive` | `offers.publish` | Terminal. No body |
@@ -58,6 +59,7 @@ plus a stable `code` (below). Lists take `limit` (1 to 100) and `offset`.
 | `POST /v1/admin/merchants`, `PATCH .../{id}` | `merchants.write` | 201 on create. `website` and `logo_url` must be https |
 | `POST /v1/admin/merchants/{id}/activate`, `/deactivate` | `merchants.write` | |
 | `GET`, `POST /v1/admin/merchants/{id}/partner-keys`, `POST .../{key_id}/revoke` | `merchants.read` to list, `merchants.write` to issue and revoke | The key is returned once, by the create call. See [backend-partner-api.md](backend-partner-api.md) |
+| `POST /v1/admin/products/bulk-publish` | `offers.publish` | Body `{"items":[{"product_id","review_token"}]}` (1–20 items). Each result reports success or a curated error; successful items use the normal product publish validation, token check and audit write |
 
 Affiliate link routes are not in the original story text; they exist because the publish rule needs an "active
 affiliate link" and nothing else could create one.

@@ -26,10 +26,11 @@ from app.api.v1.admin_catalogue_common import (
 )
 from app.api.v1.admin_offers_schemas import (
     BulkPublishOfferFailure,
+    BulkPublishOfferResult,
     BulkPublishOffersData,
     BulkPublishOffersRequest,
-    BulkPublishOfferSuccess,
     BulkPublishOffersResponse,
+    BulkPublishOfferSuccess,
     CreateLinkRequest,
     CreateOfferRequest,
     DismissSourceChangeRequest,
@@ -142,7 +143,7 @@ async def admin_bulk_publish_offers(
     service: ServiceDep,
 ) -> BulkPublishOffersResponse:
     no_store(response)
-    results = []
+    results: list[BulkPublishOfferResult] = []
     for item in body.items:
         try:
             detail = await service.transition(

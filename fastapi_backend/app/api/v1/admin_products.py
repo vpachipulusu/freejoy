@@ -14,10 +14,11 @@ from app.api.v1.admin_catalogue_common import (
 )
 from app.api.v1.admin_products_schemas import (
     BulkPublishProductFailure,
+    BulkPublishProductResult,
     BulkPublishProductsData,
     BulkPublishProductsRequest,
-    BulkPublishProductSuccess,
     BulkPublishProductsResponse,
+    BulkPublishProductSuccess,
     ProductAdminResponse,
     ProductsAdminPage,
     ProductsAdminPageResponse,
@@ -85,7 +86,7 @@ async def admin_bulk_publish_products(
     service: ServiceDep,
 ) -> BulkPublishProductsResponse:
     no_store(response)
-    results = []
+    results: list[BulkPublishProductResult] = []
     for item in body.items:
         try:
             detail = await service.publish_product(

@@ -2,12 +2,14 @@ import 'server-only';
 
 import { callBackend, type ApiResult } from './server';
 import {
+  adminBulkPublishProducts,
   adminArchiveProduct,
   adminDismissProductSourceChange,
   adminListProducts,
   adminPublishProduct,
   adminUpdateProduct,
   type ProductAdminData,
+  type BulkPublishProductsRequest,
   type ProductsAdminPage,
   type ProductTransitionRequest,
   type UpdateProductRequest,
@@ -83,6 +85,13 @@ export function publishAdminProduct(
   body: ProductTransitionRequest
 ): Promise<ApiResult<ProductAdminData>> {
   return transition(adminPublishProduct, productId, body);
+}
+
+export function bulkPublishAdminProducts(items: BulkPublishProductsRequest['items']) {
+  return callBackend(
+    (client) => adminBulkPublishProducts({ client, body: { items } }),
+    withSession
+  );
 }
 
 export function archiveAdminProduct(

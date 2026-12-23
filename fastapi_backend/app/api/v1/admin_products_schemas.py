@@ -105,7 +105,8 @@ class BulkPublishProductItem(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     product_id: Annotated[
-        str, StringConstraints(min_length=1, max_length=128, pattern=r"^[A-Za-z0-9_-]+$")
+        str,
+        StringConstraints(min_length=1, max_length=128, pattern=r"^[A-Za-z0-9_-]+$"),
     ]
     review_token: ReviewToken
 
