@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { headers } from 'next/headers';
 import './globals.css';
 import { ThemeProvider } from '@/components/providers/theme-provider';
 import { QueryProvider } from '@/components/providers/query-provider';
@@ -107,6 +108,7 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const nonce = (await headers()).get('x-nonce') ?? undefined;
   const [activeTheme, activeFontId] = await Promise.all([getActiveTheme(), getActiveFont()]);
 
   const { font: activeFont } = getFontById(activeFontId);
@@ -114,7 +116,7 @@ export default async function RootLayout({
   return (
     <html lang="en-GB" className={displayFont.variable} suppressHydrationWarning>
       <head>
-        <style dangerouslySetInnerHTML={{ __html: generateThemeCSS(activeTheme) }} />
+        <style nonce={nonce} dangerouslySetInnerHTML={{ __html: generateThemeCSS(activeTheme) }} />
       </head>
       <body
         className={cn(activeFont.variable, 'min-h-screen bg-background font-sans antialiased')}

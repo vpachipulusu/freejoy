@@ -26,17 +26,68 @@ const OUTBOUND_PREFIX = '/go/';
 const SESSION_STATUS_PATH = '/api/auth/session-status';
 
 /** Security headers shared by every response the proxy lets through. */
-function applySecurityHeaders(response: NextResponse): void {
+function applySecurityHeaders(response: NextResponse, contentSecurityPolicy: string): void {
   response.headers.set('X-Content-Type-Options', 'nosniff');
   response.headers.set('X-Frame-Options', 'DENY');
   response.headers.set('X-XSS-Protection', '1; mode=block');
   response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  response.headers.set('Content-Security-Policy', contentSecurityPolicy);
+}
+
+function getHttpsOrigin(value: string | undefined, allowHostOnly = false): string | null {
+  if (!value) return null;
+
+  try {
+    const url = new URL(allowHostOnly && !value.includes('://') ? `https://${value}` : value);
+    return url.protocol === 'https:' ? url.origin : null;
+  } catch {
+    return null;
+  }
+}
+
+function createContentSecurityPolicy(nonce: string): string {
+  const firebaseAuthOrigin = getHttpsOrigin(process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN, true);
+  const sentryOrigin = getHttpsOrigin(process.env.NEXT_PUBLIC_SENTRY_DSN);
+  const connectSources = [
+    "'self'",
+    'https://identitytoolkit.googleapis.com',
+    'https://securetoken.googleapis.com',
+    firebaseAuthOrigin,
+    sentryOrigin,
+  ].filter((source): source is string => source !== null);
+  const frameSources = ["'self'", firebaseAuthOrigin, 'https://accounts.google.com'].filter(
+    (source): source is string => source !== null
+  );
+
+  return [
+    "default-src 'self'",
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://apis.google.com`,
+    `style-src 'self' 'nonce-${nonce}'`,
+    "style-src-attr 'unsafe-inline'",
+    "img-src 'self' data: https:",
+    "font-src 'self'",
+    `connect-src ${connectSources.join(' ')}`,
+    `frame-src ${frameSources.join(' ')}`,
+    "frame-ancestors 'none'",
+    "form-action 'self'",
+    "base-uri 'self'",
+    "object-src 'none'",
+  ].join('; ');
+}
+
+function addContentSecurityPolicy(response: NextResponse, contentSecurityPolicy: string): NextResponse {
+  response.headers.set('Content-Security-Policy', contentSecurityPolicy);
+  return response;
 }
 
 /**
  * Apply rate limiting to request
  */
-function applyRateLimit(request: NextRequest, pathname: string): NextResponse | null {
+function applyRateLimit(
+  request: NextRequest,
+  pathname: string,
+  contentSecurityPolicy: string
+): NextResponse | null {
   const identifier = getClientIdentifier(request);
 
   let rateLimitConfig: RateLimitConfig = RATE_LIMIT_CONFIGS.general;
@@ -58,7 +109,7 @@ function applyRateLimit(request: NextRequest, pathname: string): NextResponse | 
         headers: { ...getRateLimitHeaders(result), 'Cache-Control': 'no-store' },
       }
     );
-    applySecurityHeaders(refused);
+    applySecurityHeaders(refused, contentSecurityPolicy);
     return refused;
   }
 
@@ -71,13 +122,15 @@ function applyRateLimit(request: NextRequest, pathname: string): NextResponse | 
  */
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
+  const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
+  const contentSecurityPolicy = createContentSecurityPolicy(nonce);
 
   // Apply rate limiting to API routes and to the outbound redirect (`/go/`, general policy)
   if (
     (pathname.startsWith('/api/') && pathname !== SESSION_STATUS_PATH) ||
     pathname.startsWith(OUTBOUND_PREFIX)
   ) {
-    const rateLimitResponse = applyRateLimit(request, pathname);
+    const rateLimitResponse = applyRateLimit(request, pathname, contentSecurityPolicy);
     if (rateLimitResponse) {
       return rateLimitResponse;
     }
@@ -91,7 +144,7 @@ export async function proxy(request: NextRequest) {
   if (isAuthPage && authToken) {
     // Redirect authenticated users away from auth pages to dashboard
     const dashboardUrl = new URL('/dashboard', request.url);
-    return NextResponse.redirect(dashboardUrl);
+    return addContentSecurityPolicy(NextResponse.redirect(dashboardUrl), contentSecurityPolicy);
   }
 
   // Protected routes that require authentication
@@ -104,7 +157,7 @@ export async function proxy(request: NextRequest) {
       // Redirect to login if not authenticated
       const loginUrl = new URL('/login', request.url);
       loginUrl.searchParams.set('redirect', pathname);
-      return NextResponse.redirect(loginUrl);
+      return addContentSecurityPolicy(NextResponse.redirect(loginUrl), contentSecurityPolicy);
     }
 
     // Email verification is NOT decided here. The edge cannot verify Firebase tokens, and the
@@ -122,7 +175,7 @@ export async function proxy(request: NextRequest) {
     if (!authToken) {
       const loginUrl = new URL('/login', request.url);
       loginUrl.searchParams.set('redirect', pathname);
-      return NextResponse.redirect(loginUrl);
+      return addContentSecurityPolicy(NextResponse.redirect(loginUrl), contentSecurityPolicy);
     }
 
     // Admin role verification would be done in the API route or page
@@ -142,17 +195,23 @@ export async function proxy(request: NextRequest) {
       const authToken = request.cookies.get('session');
 
       if (!authToken) {
-        return NextResponse.json(
-          { error: 'Unauthorized: Authentication required' },
-          { status: 401 }
+        return addContentSecurityPolicy(
+          NextResponse.json(
+            { error: 'Unauthorized: Authentication required' },
+            { status: 401 }
+          ),
+          contentSecurityPolicy
         );
       }
     }
   }
 
   // Add security headers
-  const response = NextResponse.next();
-  applySecurityHeaders(response);
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set('x-nonce', nonce);
+  requestHeaders.set('Content-Security-Policy', contentSecurityPolicy);
+  const response = NextResponse.next({ request: { headers: requestHeaders } });
+  applySecurityHeaders(response, contentSecurityPolicy);
   // The partner API description is a static file, not a page: keep it out of search engines like the page that links it.
   if (pathname === '/partner-openapi.json') {
     response.headers.set('X-Robots-Tag', 'noindex');
