@@ -75,7 +75,10 @@ function createContentSecurityPolicy(nonce: string): string {
   ].join('; ');
 }
 
-function addContentSecurityPolicy(response: NextResponse, contentSecurityPolicy: string): NextResponse {
+function addContentSecurityPolicy(
+  response: NextResponse,
+  contentSecurityPolicy: string
+): NextResponse {
   response.headers.set('Content-Security-Policy', contentSecurityPolicy);
   return response;
 }
@@ -196,10 +199,7 @@ export async function proxy(request: NextRequest) {
 
       if (!authToken) {
         return addContentSecurityPolicy(
-          NextResponse.json(
-            { error: 'Unauthorized: Authentication required' },
-            { status: 401 }
-          ),
+          NextResponse.json({ error: 'Unauthorized: Authentication required' }, { status: 401 }),
           contentSecurityPolicy
         );
       }

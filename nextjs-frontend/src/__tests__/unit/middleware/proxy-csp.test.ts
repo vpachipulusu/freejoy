@@ -31,7 +31,7 @@ describe('proxy Content-Security-Policy', () => {
     expect(policy).toContain('https://apis.google.com');
     expect(policy).toContain('https://identitytoolkit.googleapis.com');
     expect(policy).toContain('https://securetoken.googleapis.com');
-    expect(policy).toContain("https://freejoy-test.firebaseapp.com");
+    expect(policy).toContain('https://freejoy-test.firebaseapp.com');
     expect(policy).toContain('https://accounts.google.com');
     expect(policy).toContain('https://o123.ingest.sentry.io');
     expect(policy).not.toContain('public-key');
@@ -42,9 +42,7 @@ describe('proxy Content-Security-Policy', () => {
     const first = await call();
     const second = await call();
     const nonceFrom = (response: Response) =>
-      response.headers
-        .get('content-security-policy')
-        ?.match(/script-src[^;]*'nonce-([^']+)'/)?.[1];
+      response.headers.get('content-security-policy')?.match(/script-src[^;]*'nonce-([^']+)'/)?.[1];
     const firstNonce = nonceFrom(first);
     const secondNonce = nonceFrom(second);
 
