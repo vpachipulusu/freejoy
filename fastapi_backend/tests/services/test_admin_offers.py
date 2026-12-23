@@ -6,6 +6,7 @@ from datetime import timedelta
 import pytest
 
 from app.core.permissions import AdminContext
+from app.core.url_probe import ProbeReason, ProbeResult, ProbeStatus
 from app.models.platform.offer import (
     CommercialBasis,
     OfferStatus,
@@ -17,6 +18,7 @@ from app.services.admin_catalogue_errors import (
     CatalogueNotFound,
     IllegalTransition,
     InvalidInput,
+    OfferChanged,
     PublishBlocked,
     SlugTaken,
 )
@@ -34,6 +36,16 @@ from tests.fakes_admin_catalogue import (
 )
 
 ACTOR = AdminContext("admin1", "admin", frozenset({"offers.write"}))
+
+
+class FakeProbe:
+    def __init__(self, *results: ProbeResult) -> None:
+        self.results = list(results)
+        self.urls: list[str] = []
+
+    async def check(self, url: str) -> ProbeResult:
+        self.urls.append(url)
+        return self.results.pop(0)
 
 
 def build(*offers, links=()):
@@ -729,3 +741,70 @@ async def test_a_patch_that_keeps_an_active_link_active_is_not_rechecked():
     updated = await service.update_link(ACTOR, "off1", "l1", {"tracking_id": "t-2"})
 
     assert updated.tracking_id == "t-2"
+
+
+async def test_bulk_verify_publish_checks_source_and_commits_both_audits_once():
+    source_url = "https://shop.example.com/offer"
+    service, store, auditor, session = build(
+        offer("off1", source_url=source_url),
+        links=[link("network-link", provider="awin")],
+    )
+    probe = FakeProbe(ProbeResult(ProbeStatus.REACHABLE, ProbeReason.OK))
+
+    result = await service.verify_and_publish(
+        ACTOR, "off1", await token(service), None, probe
+    )
+
+    assert probe.urls == [source_url]
+    assert result.offer.status is OfferStatus.PUBLISHED
+    assert result.offer.last_verified_at == NOW
+    assert [row["action"] for row in auditor.rows] == [
+        "admin.offers.verify",
+        "admin.offers.publish",
+    ]
+    assert session.commits == 1
+    assert store.offers["off1"].last_verified_at == NOW
+
+
+async def test_bulk_verify_publish_does_not_verify_or_publish_an_unreachable_source():
+    service, store, auditor, session = build(
+        offer("off1", source_url="https://shop.example.com/offer")
+    )
+    probe = FakeProbe(ProbeResult(ProbeStatus.UNREACHABLE, ProbeReason.CLIENT_ERROR))
+
+    with pytest.raises(PublishBlocked):
+        await service.verify_and_publish(
+            ACTOR, "off1", await token(service), None, probe
+        )
+
+    assert store.offers["off1"].last_verified_at is None
+    assert store.offers["off1"].status is OfferStatus.DRAFT
+    assert auditor.rows == [] and session.commits == 0
+
+
+async def test_bulk_verify_publish_never_probes_an_affiliate_tracking_link():
+    service, _store, _auditor, _session = build(
+        offer("off1"), links=[link("network-link", provider="awin")]
+    )
+    probe = FakeProbe()
+
+    result = await service.verify_and_publish(
+        ACTOR, "off1", await token(service), None, probe
+    )
+
+    assert probe.urls == []
+    assert result.offer.status is OfferStatus.PUBLISHED
+
+
+async def test_bulk_verify_publish_rejects_a_stale_token_before_checking_urls():
+    service, store, _auditor, session = build(
+        offer("off1", source_url="https://shop.example.com/offer")
+    )
+    probe = FakeProbe(ProbeResult(ProbeStatus.REACHABLE, ProbeReason.OK))
+
+    with pytest.raises(OfferChanged):
+        await service.verify_and_publish(ACTOR, "off1", "0" * 64, None, probe)
+
+    assert probe.urls == []
+    assert store.offers["off1"].last_verified_at is None
+    assert session.commits == 0

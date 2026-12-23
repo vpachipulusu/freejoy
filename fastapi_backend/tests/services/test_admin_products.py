@@ -1,8 +1,9 @@
 import pytest
 
 from app.core.permissions import AdminContext
+from app.core.url_probe import ProbeReason, ProbeResult, ProbeStatus
 from app.models.platform.product import ProductStatus
-from app.services.admin_catalogue_errors import OfferChanged
+from app.services.admin_catalogue_errors import OfferChanged, PublishBlocked
 from app.services.admin_products import AdminProductService
 from app.services.catalogue_products import CatalogueProductService
 from app.services.product_fingerprint import product_review_token
@@ -14,6 +15,16 @@ ADMIN = AdminContext(
     role="admin",
     permissions=frozenset({"offers.read", "offers.write", "offers.publish"}),
 )
+
+
+class FakeProbe:
+    def __init__(self, result: ProbeResult) -> None:
+        self.result = result
+        self.urls: list[str] = []
+
+    async def check(self, url: str) -> ProbeResult:
+        self.urls.append(url)
+        return self.result
 
 
 @pytest.mark.asyncio
@@ -32,6 +43,40 @@ async def test_publish_requires_a_current_review_token_and_records_audit() -> No
     assert store.locked == [product.id]
     assert session.commits == 1
     assert auditor.rows[0]["action"] == "admin.products.publish"
+
+
+@pytest.mark.asyncio
+async def test_bulk_publish_blocks_unreachable_source_without_publishing() -> None:
+    product = make_product()
+    store = FakeProductStore(product)
+    session = FakeSession()
+    auditor = FakeAuditor()
+    service = AdminProductService(store, session, auditor)
+    probe = FakeProbe(ProbeResult(ProbeStatus.UNREACHABLE, ProbeReason.CLIENT_ERROR))
+
+    with pytest.raises(PublishBlocked):
+        await service.publish_product_checked(
+            ADMIN, product.id, product_review_token(product), probe
+        )
+
+    assert probe.urls == [product.source_url]
+    assert store.records[product.id].status is ProductStatus.DRAFT
+    assert session.commits == 0 and auditor.rows == []
+
+
+@pytest.mark.asyncio
+async def test_bulk_publish_does_not_probe_awin_tracking_urls() -> None:
+    product = make_product(source_url=None)
+    store = FakeProductStore(product)
+    service = AdminProductService(store, FakeSession(), FakeAuditor())
+    probe = FakeProbe(ProbeResult(ProbeStatus.REACHABLE, ProbeReason.OK))
+
+    published = await service.publish_product_checked(
+        ADMIN, product.id, product_review_token(product), probe
+    )
+
+    assert probe.urls == []
+    assert published.product.status is ProductStatus.PUBLISHED
 
 
 @pytest.mark.asyncio
