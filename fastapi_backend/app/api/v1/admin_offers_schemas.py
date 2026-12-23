@@ -165,6 +165,27 @@ class PublishRequest(BaseModel):
     commercial_basis: CommercialBasis | None = None
 
 
+class BulkPublishOfferItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    offer_id: IdText
+    review_token: ReviewToken
+    commercial_basis: CommercialBasis | None = None
+
+
+class BulkPublishOffersRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    items: list[BulkPublishOfferItem] = Field(min_length=1, max_length=25)
+
+    @model_validator(mode="after")
+    def unique_offer_ids(self) -> "BulkPublishOffersRequest":
+        ids = [item.offer_id for item in self.items]
+        if len(set(ids)) != len(ids):
+            raise ValueError("Offer ids must be unique")
+        return self
+
+
 class DismissSourceChangeRequest(BaseModel):
     """Needs the ``review_token`` of the offer the editor loaded and the ``source_changed_at`` it showed.
 
@@ -356,6 +377,34 @@ class OfferResponse(BaseModel):
 class OfferWriteResponse(BaseModel):
     success: Literal[True] = True
     data: OfferWriteOut
+
+
+class BulkPublishOfferSuccess(BaseModel):
+    offer_id: str
+    success: Literal[True] = True
+    data: OfferWriteOut
+
+
+class BulkPublishOfferFailure(BaseModel):
+    offer_id: str
+    success: Literal[False] = False
+    code: str
+    error: str
+
+
+BulkPublishOfferResult = Annotated[
+    BulkPublishOfferSuccess | BulkPublishOfferFailure,
+    Field(discriminator="success"),
+]
+
+
+class BulkPublishOffersData(BaseModel):
+    items: list[BulkPublishOfferResult]
+
+
+class BulkPublishOffersResponse(BaseModel):
+    success: Literal[True] = True
+    data: BulkPublishOffersData
 
 
 class LinkResponse(BaseModel):
