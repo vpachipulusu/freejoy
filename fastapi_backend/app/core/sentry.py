@@ -117,8 +117,8 @@ def scrub_event(event: Any, _hint: Any = None) -> Any:
 
 
 def scrub_breadcrumb(crumb: Any, _hint: Any = None) -> Any:
-    """``before_breadcrumb``: drop log messages, scrub the rest."""
-    if crumb.get("category") == "logging":
+    """``before_breadcrumb``: drop logs and outbound HTTP URLs, scrub the rest."""
+    if crumb.get("category") in {"logging", "httpx", "httpcore"}:
         return None
     data = crumb.get("data")
     if isinstance(data, dict):

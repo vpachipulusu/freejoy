@@ -8,6 +8,7 @@ from urllib.parse import urlsplit
 from app.core.affiliate_hosts import host_matches
 from app.core.catalogue_urls import InvalidUrl, validate_https_url
 from app.core.permissions import AdminContext
+from app.core.url_probe import ProbeStatus, UrlProbe
 from app.models.platform.product import ProductStatus
 from app.repositories.products import ProductPage, ProductRecord
 from app.services.admin_catalogue_common import (
@@ -22,6 +23,7 @@ from app.services.admin_catalogue_errors import (
     OfferChanged,
     PublishBlocked,
 )
+from app.services.offer_reachability import CheckTarget, TargetKind, probe_targets
 from app.services.product_fingerprint import product_review_token
 
 EDITABLE_FIELDS = frozenset(
@@ -182,6 +184,54 @@ class AdminProductService:
         )
         await self._session.commit()
         return AdminProductDetail(updated, product_review_token(updated))
+
+    async def publish_product_checked(
+        self,
+        admin: AdminContext,
+        product_id: str,
+        review_token: str,
+        probe: UrlProbe,
+    ) -> AdminProductDetail:
+        """Check a product's source URL, then publish with the usual token guard and audit."""
+        product = await self._store.get(product_id)
+        if product is None:
+            raise CatalogueNotFound("product")
+        if product_review_token(product) != review_token:
+            raise OfferChanged()
+        if product.status is not ProductStatus.DRAFT:
+            raise IllegalTransition(product.status.value, "publish")
+        if product.tracking_url is None:
+            raise PublishBlocked(["no_destination"])
+
+        findings = (
+            await probe_targets(
+                probe,
+                [
+                    CheckTarget(
+                        TargetKind.SOURCE_URL,
+                        product.id,
+                        None,
+                        product.source_url,
+                        None,
+                    )
+                ],
+                max_seconds=30,
+            )
+            if product.source_url
+            else []
+        )
+        blocked = {
+            "destination_unreachable"
+            if finding.status is ProbeStatus.UNREACHABLE
+            else "destination_refused"
+            if finding.status is ProbeStatus.REFUSED
+            else "destination_inconclusive"
+            for finding in findings
+            if finding.status is not ProbeStatus.REACHABLE
+        }
+        if blocked:
+            raise PublishBlocked(sorted(blocked))
+        return await self.publish_product(admin, product_id, review_token)
 
     async def archive_product(
         self, admin: AdminContext, product_id: str, review_token: str

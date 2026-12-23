@@ -11,13 +11,14 @@ from httpx import ASGITransport, AsyncClient
 
 from app.api.admin import get_admin_repository
 from app.api.auth import get_session_identity
-from app.api.deps import get_session
+from app.api.deps import get_session, get_url_probe
 from app.api.v1.admin_categories import get_category_service
 from app.api.v1.admin_merchants import get_merchant_service
 from app.api.v1.admin_offers import get_offer_service
 from app.api.v1.admin_offers_schemas import summary_out
 from app.api.v1.admin_products import get_product_service
 from app.core.firebase import VerifiedIdentity
+from app.core.url_probe import ProbeReason, ProbeResult, ProbeStatus
 from app.main import create_app
 from app.models.platform.offer import OfferStatus
 from app.repositories.admin import AdminGrant
@@ -81,6 +82,16 @@ CATEGORY_BODY = {
 APP = create_app()  # built once: creating the app is the slow part
 
 
+class FakeProbe:
+    def __init__(self) -> None:
+        self.results: dict[str, ProbeResult] = {}
+        self.urls: list[str] = []
+
+    async def check(self, url: str) -> ProbeResult:
+        self.urls.append(url)
+        return self.results.get(url, ProbeResult(ProbeStatus.REACHABLE, ProbeReason.OK))
+
+
 class Harness:
     def __init__(self) -> None:
         self.offers, self.auditor, self.session = (
@@ -89,6 +100,7 @@ class Harness:
             FakeSession(),
         )
         self.products = FakeProductStore()
+        self.probe = FakeProbe()
         self.categories = FakeCategoryStore(category())
         self.merchants = FakeMerchantStore(merchant())
         self.grants: dict[str, list[str]] = {}
@@ -115,6 +127,7 @@ class Harness:
         overrides[get_session_identity] = identity
         overrides[get_admin_repository] = lambda: Admins()
         overrides[get_session] = lambda: self.session
+        overrides[get_url_probe] = lambda: self.probe
         overrides[get_offer_service] = lambda: AdminOfferService(
             self.offers, self.session, self.auditor, clock=lambda: NOW
         )
@@ -364,7 +377,77 @@ async def test_bulk_publish_offers_returns_success_and_failure_for_each_offer(ha
     assert results[1]["code"] == "offer_changed"
     assert harness.offers.offers["ready"].status is OfferStatus.PUBLISHED
     assert harness.offers.offers["stale"].status is OfferStatus.DRAFT
-    assert [row["action"] for row in harness.auditor.rows] == ["admin.offers.publish"]
+    assert [row["action"] for row in harness.auditor.rows] == [
+        "admin.offers.verify",
+        "admin.offers.publish",
+    ]
+
+
+async def test_bulk_publish_offers_reports_unreachable_destination_without_verifying(
+    harness,
+):
+    healthy = offer("healthy", source_url="https://shop.example.com/healthy")
+    blocked = offer("blocked", source_url="https://shop.example.com/blocked")
+    harness.offers.offers.update({"healthy": healthy, "blocked": blocked})
+    harness.probe.results[blocked.source_url] = ProbeResult(
+        ProbeStatus.UNREACHABLE, ProbeReason.CLIENT_ERROR
+    )
+
+    async with harness.client() as client:
+        result = await client.post(
+            "/v1/admin/offers/bulk-publish",
+            json={
+                "items": [
+                    {"offer_id": "healthy", **await token_body(client, "healthy")},
+                    {"offer_id": "blocked", **await token_body(client, "blocked")},
+                ]
+            },
+        )
+
+    results = result.json()["data"]["items"]
+    assert results[0]["success"] is True
+    assert results[1]["success"] is False
+    assert results[1]["code"] == "publish_blocked"
+    assert "destinations is unavailable" in results[1]["error"]
+    assert harness.offers.offers["healthy"].last_verified_at == NOW
+    assert harness.offers.offers["blocked"].last_verified_at is None
+    assert harness.offers.offers["blocked"].status is OfferStatus.DRAFT
+
+
+async def test_bulk_publish_products_reports_unreachable_source_per_item(harness):
+    healthy = make_product("healthy", source_url="https://shop.example.com/healthy")
+    blocked = make_product("blocked")
+    harness.products.records.update({"healthy": healthy, "blocked": blocked})
+    harness.probe.results[blocked.source_url] = ProbeResult(
+        ProbeStatus.UNREACHABLE, ProbeReason.CLIENT_ERROR
+    )
+
+    from app.services.product_fingerprint import product_review_token
+
+    async with harness.client() as client:
+        result = await client.post(
+            "/v1/admin/products/bulk-publish",
+            json={
+                "items": [
+                    {
+                        "product_id": "healthy",
+                        "review_token": product_review_token(healthy),
+                    },
+                    {
+                        "product_id": "blocked",
+                        "review_token": product_review_token(blocked),
+                    },
+                ]
+            },
+        )
+
+    results = result.json()["data"]["items"]
+    assert results[0]["success"] is True
+    assert results[1]["success"] is False
+    assert results[1]["code"] == "publish_blocked"
+    assert "destinations is unavailable" in results[1]["error"]
+    assert harness.products.records["healthy"].status.value == "PUBLISHED"
+    assert harness.products.records["blocked"].status.value == "DRAFT"
 
 
 async def test_bulk_publish_products_returns_success_and_failure_for_each_product(

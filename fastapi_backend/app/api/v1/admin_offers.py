@@ -16,7 +16,7 @@ from typing import Annotated
 from fastapi import Depends, Query, Response
 
 from app.api.admin import AuditorDep, require_admin
-from app.api.deps import SessionDep
+from app.api.deps import SessionDep, UrlProbeDep
 from app.api.v1.admin_catalogue_common import (
     IdText,
     ResourceId,
@@ -141,17 +141,18 @@ async def admin_bulk_publish_offers(
     response: Response,
     admin: PublishAdmin,
     service: ServiceDep,
+    probe: UrlProbeDep,
 ) -> BulkPublishOffersResponse:
     no_store(response)
     results: list[BulkPublishOfferResult] = []
     for item in body.items:
         try:
-            detail = await service.transition(
+            detail = await service.verify_and_publish(
                 admin,
                 item.offer_id,
-                OfferAction.PUBLISH,
                 item.review_token,
                 item.commercial_basis,
+                probe,
             )
         except CatalogueError as exc:
             error = catalogue_http_error(exc)

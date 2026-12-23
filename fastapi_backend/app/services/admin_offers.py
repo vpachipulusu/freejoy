@@ -47,9 +47,11 @@ from urllib.parse import urlsplit
 from sqlalchemy.exc import IntegrityError
 
 from app.core.affiliate_hosts import destination_allowed, is_known_provider
+from app.core.catalogue_urls import InvalidUrl, validate_https_url
 from app.core.config import settings
 from app.core.permissions import AdminContext
 from app.core.slugs import CATALOGUE_SLUG_MAX_LENGTH, InvalidSlug, slugify
+from app.core.url_probe import ProbeStatus, UrlProbe
 from app.models.platform.offer import CommercialBasis, OfferStatus
 from app.repositories.admin_offers import (
     AffiliateLinkRecord,
@@ -90,6 +92,7 @@ from app.services.offer_lifecycle import (
     publish_blockers,
     require_editable,
 )
+from app.services.offer_reachability import CheckTarget, TargetKind, probe_targets
 from app.services.offer_rules import (
     AUDITED_FIELDS,
     EDITABLE_FIELDS,
@@ -175,6 +178,50 @@ def _snapshot(offer: OfferRecord) -> dict[str, Any]:
     }
 
 
+def _publish_check_targets(
+    offer: OfferRecord,
+    links: list[AffiliateLinkRecord],
+    merchant_website: str | None,
+) -> list[CheckTarget]:
+    """Probe source URLs and followable direct links, never network tracking links."""
+    targets: list[CheckTarget] = []
+    if offer.source_url:
+        targets.append(
+            CheckTarget(
+                TargetKind.SOURCE_URL,
+                offer.id,
+                None,
+                offer.source_url,
+                offer.last_verified_at,
+            )
+        )
+    for link in links:
+        if not link.active or link.provider != "direct":
+            continue
+        try:
+            url = validate_https_url(link.destination_url)
+        except InvalidUrl:
+            url = link.destination_url
+        else:
+            if not destination_allowed(
+                "direct",
+                _host(url),
+                merchant_website=merchant_website,
+                allow_sample=False,
+            ):
+                continue
+        targets.append(
+            CheckTarget(
+                TargetKind.AFFILIATE_LINK,
+                offer.id,
+                link.id,
+                url,
+                offer.last_verified_at,
+            )
+        )
+    return targets
+
+
 class AdminOfferService:
     def __init__(
         self,
@@ -222,6 +269,111 @@ class AdminOfferService:
             after=_snapshot(created),
         )
         detail = await self._detail(created)
+        await self.session.commit()
+        return detail
+
+    async def verify_and_publish(
+        self,
+        actor: AdminContext,
+        offer_id: str,
+        review_token: str | None,
+        commercial_basis: CommercialBasis | None,
+        probe: UrlProbe,
+    ) -> OfferDetail:
+        """Check safe destinations, then atomically verify and publish one offer."""
+        current = await self.store.get(offer_id)
+        if current is None:
+            raise CatalogueNotFound("offer")
+        await self._require_snapshot_token(current, review_token)
+        next_status(current.status, OfferAction.PUBLISH)
+        partner = await self._is_partner_submission(offer_id)
+        if partner and commercial_basis is None:
+            raise PublishBlocked([PublishReason.COMMERCIAL_BASIS_REQUIRED.value])
+        if (
+            not partner
+            and commercial_basis is not None
+            and commercial_basis != current.commercial_basis
+        ):
+            raise OfferChanged()
+        await self._require_publishable(
+            replace(current, last_verified_at=self.clock()),
+            basis_confirmed=commercial_basis is not None,
+        )
+
+        links = await self.store.list_links(offer_id)
+        targets = _publish_check_targets(
+            current, links, await self.store.merchant_website(current.merchant_id)
+        )
+        findings = await probe_targets(probe, targets, max_seconds=30)
+
+        locked = await self._locked(offer_id)
+        previous = await self._require_unchanged(locked, review_token)
+        target = next_status(locked.status, OfferAction.PUBLISH)
+        partner = await self._is_partner_submission(offer_id)
+        if partner and commercial_basis is None:
+            raise PublishBlocked([PublishReason.COMMERCIAL_BASIS_REQUIRED.value])
+        if (
+            not partner
+            and commercial_basis is not None
+            and commercial_basis != locked.commercial_basis
+        ):
+            raise OfferChanged()
+        verified_at = self.clock()
+        await self._require_publishable(
+            replace(locked, last_verified_at=verified_at),
+            basis_confirmed=commercial_basis is not None,
+        )
+
+        blocked = {
+            "destination_unreachable"
+            if finding.status is ProbeStatus.UNREACHABLE
+            else "destination_refused"
+            if finding.status is ProbeStatus.REFUSED
+            else "destination_inconclusive"
+            for finding in findings
+            if finding.status is not ProbeStatus.REACHABLE
+        }
+        if blocked:
+            await self.session.rollback()
+            raise PublishBlocked(sorted(blocked))
+
+        changes: dict[str, Any] = {
+            "last_verified_at": verified_at,
+            "status": target,
+        }
+        if partner and commercial_basis is not None:
+            changes["commercial_basis"] = commercial_basis
+        if partner:
+            fresh = await self._fresh_partner_slug(locked)
+            if fresh is not None:
+                changes["slug"] = fresh
+        updated = await self.store.update(offer_id, changes)
+        await self.auditor.record(
+            actor,
+            action="admin.offers.verify",
+            resource=RESOURCE,
+            resource_id=offer_id,
+            before={"last_verified_at": locked.last_verified_at},
+            after={"last_verified_at": verified_at},
+            details={"automated_destination_checks": len(findings)},
+        )
+        await self.auditor.record(
+            actor,
+            action="admin.offers.publish",
+            resource=RESOURCE,
+            resource_id=offer_id,
+            before=(
+                {
+                    "status": locked.status.value,
+                    "commercial_basis": locked.commercial_basis.value,
+                }
+                if partner
+                else {"status": locked.status.value}
+            ),
+            after=self._transition_after(OfferAction.PUBLISH, target, updated),
+            details={"basis_confirmed": commercial_basis is not None},
+        )
+        detail = await self._detail(updated, previous)
         await self.session.commit()
         return detail
 
@@ -619,6 +771,19 @@ class AdminOfferService:
         if not token:
             raise InvalidInput("review_token_required")
         current = await self._stored_token(locked)
+        if current != token:
+            raise OfferChanged()
+        return current
+
+    async def _require_snapshot_token(
+        self, offer: OfferRecord, token: str | None
+    ) -> str:
+        """Check a read-only snapshot without holding reference-row locks during network checks."""
+        if not token:
+            raise InvalidInput("review_token_required")
+        links = await self.store.list_links(offer.id)
+        refs = await self.store.review_refs(offer.category_id, offer.merchant_id)
+        current = compute_review_token(offer, links, refs)
         if current != token:
             raise OfferChanged()
         return current

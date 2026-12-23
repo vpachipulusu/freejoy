@@ -169,9 +169,8 @@ def _quiet_http_loggers() -> None:
 class HttpxUrlProbe:
     """``UrlProbe`` over httpx, pinned to the address that passed the safety check.
 
-    Do not use it in a process where Sentry is already initialised: the SDK's httpx integration
-    would record each request URL (the pinned address and path) as a breadcrumb and add tracing
-    headers to the requests. The offer health command starts Sentry only after the last request.
+    The API's Sentry breadcrumb filter drops HTTPX/HTTPCore request URLs, and tracing stays off,
+    so these checks cannot expose the source path in an event.
     """
 
     def __init__(
