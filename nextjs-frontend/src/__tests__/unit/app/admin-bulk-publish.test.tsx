@@ -103,14 +103,21 @@ describe('admin bulk publish', () => {
 
     render(<OffersTable rows={[offerRow]} />);
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select Coffee sample' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Prepare selected offers' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Review selected offers' }));
 
     expect(
       await screen.findByText('Confirm the commercial basis for each offer that needs it.')
     ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /source URLs and eligible direct merchant links are checked before verification; affiliate-network tracking links are never opened/i
+      )
+    ).toBeInTheDocument();
     const basisGroup = screen.getByRole('group', { name: 'Commercial basis for Coffee sample' });
     fireEvent.click(within(basisGroup).getByRole('radio', { name: 'Affiliate' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Publish selected offers' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Check links, verify and publish selected offers' })
+    );
 
     await waitFor(() =>
       expect(mocks.bulkPublishOffersAction).toHaveBeenCalledWith([
@@ -150,7 +157,12 @@ describe('admin bulk publish', () => {
     );
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select Bottle' }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select Mug' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Publish selected products' }));
+    expect(
+      screen.getByText(/source URLs are checked before publish; Awin tracking links are never opened/i)
+    ).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Check source URLs and publish selected products' })
+    );
 
     await waitFor(() =>
       expect(mocks.bulkPublishProductsAction).toHaveBeenCalledWith([
@@ -169,7 +181,9 @@ describe('admin bulk publish', () => {
     });
 
     expect(screen.getByRole('checkbox', { name: 'Select Bottle' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Publish selected products' })).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: 'Check source URLs and publish selected products' })
+    ).toBeDisabled();
     expect(screen.getByText('Save edits before bulk publishing this product.')).toBeInTheDocument();
   });
 
@@ -185,7 +199,9 @@ describe('admin bulk publish', () => {
 
     expect(screen.getByRole('checkbox', { name: 'Select Bottle' })).not.toBeChecked();
     expect(screen.getByText('0 selected')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Publish selected products' })).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: 'Check source URLs and publish selected products' })
+    ).toBeDisabled();
   });
 
   it('disables product edits and individual actions while bulk publishing', async () => {
@@ -193,7 +209,9 @@ describe('admin bulk publish', () => {
 
     render(<ProductsReviewList products={[product('product-1', 'Bottle')]} />);
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select Bottle' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Publish selected products' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Check source URLs and publish selected products' })
+    );
 
     await waitFor(() => expect(mocks.bulkPublishProductsAction).toHaveBeenCalledOnce());
     expect(screen.getByLabelText('Title')).toBeDisabled();
