@@ -101,6 +101,60 @@ class ProductTransitionRequest(BaseModel):
     review_token: ReviewToken
 
 
+class BulkPublishProductItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    product_id: Annotated[
+        str,
+        StringConstraints(min_length=1, max_length=128, pattern=r"^[A-Za-z0-9_-]+$"),
+    ]
+    review_token: ReviewToken
+
+
+class BulkPublishProductsRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    items: list[BulkPublishProductItem] = Field(min_length=1, max_length=20)
+
+    @field_validator("items")
+    @classmethod
+    def unique_product_ids(
+        cls, items: list[BulkPublishProductItem]
+    ) -> list[BulkPublishProductItem]:
+        ids = [item.product_id for item in items]
+        if len(set(ids)) != len(ids):
+            raise ValueError("Product ids must be unique")
+        return items
+
+
+class BulkPublishProductSuccess(BaseModel):
+    product_id: str
+    success: Literal[True] = True
+    data: ProductAdminData
+
+
+class BulkPublishProductFailure(BaseModel):
+    product_id: str
+    success: Literal[False] = False
+    code: str
+    error: str
+
+
+BulkPublishProductResult = Annotated[
+    BulkPublishProductSuccess | BulkPublishProductFailure,
+    Field(discriminator="success"),
+]
+
+
+class BulkPublishProductsData(BaseModel):
+    items: list[BulkPublishProductResult]
+
+
+class BulkPublishProductsResponse(BaseModel):
+    success: Literal[True] = True
+    data: BulkPublishProductsData
+
+
 def product_admin_data(product: ProductRecord, review_token: str) -> ProductAdminData:
     return ProductAdminData(
         id=product.id,

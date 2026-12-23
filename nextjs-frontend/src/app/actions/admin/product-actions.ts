@@ -6,6 +6,7 @@ import { catalogueErrorMessage } from '@/lib/api/admin-catalogue-errors';
 import { logCatalogueFailure } from '@/lib/api/admin-catalogue-log';
 import { asAdmin } from '@/lib/api/admin-catalogue-action';
 import {
+  bulkPublishAdminProducts,
   archiveAdminProduct,
   dismissAdminProductSourceChange,
   publishAdminProduct,
@@ -15,6 +16,16 @@ import {
 const transitionSchema = z.object({
   review_token: z.string().regex(/^[0-9a-f]{64}$/),
 });
+const bulkTransitionSchema = z
+  .array(
+    z.object({
+      productId: z.string().regex(/^[A-Za-z0-9_-]{1,128}$/),
+      reviewToken: transitionSchema.shape.review_token,
+    })
+  )
+  .min(1)
+  .max(20)
+  .refine((items) => new Set(items.map((item) => item.productId)).size === items.length);
 
 const editSchema = transitionSchema.extend({
   title: z.string().trim().min(1).max(150),
@@ -23,6 +34,10 @@ const editSchema = transitionSchema.extend({
 });
 
 export type ProductActionResult = { success: true; data: null } | { success: false; error: string };
+export type BulkProductPublishItemResult =
+  | { productId: string; success: true }
+  | { productId: string; success: false; error: string };
+export type BulkProductPublishResult = { items: BulkProductPublishItemResult[] };
 
 function failure(
   result: Parameters<typeof catalogueErrorMessage>[0],
@@ -83,6 +98,41 @@ export async function publishProductAction(
     'The product could not be published.',
     'Admin product publish failed'
   );
+}
+
+export async function bulkPublishProductsAction(
+  input: unknown
+): Promise<{ success: true; data: BulkProductPublishResult } | { success: false; error: string }> {
+  return asAdmin(async () => {
+    const parsed = bulkTransitionSchema.safeParse(input);
+    if (!parsed.success) {
+      return { success: false, error: 'Select valid draft products, then try again.' };
+    }
+
+    const result = await bulkPublishAdminProducts(
+      parsed.data.map(({ productId, reviewToken }) => ({
+        product_id: productId,
+        review_token: reviewToken,
+      }))
+    );
+    if (!result.success) {
+      logCatalogueFailure('Admin bulk product publish failed', result);
+      return {
+        success: false,
+        error: catalogueErrorMessage(result, 'The selected products could not be published.'),
+      };
+    }
+
+    const items: BulkProductPublishItemResult[] = result.data.items.map((item) =>
+      item.success
+        ? { productId: item.product_id, success: true }
+        : { productId: item.product_id, success: false, error: item.error }
+    );
+    if (items.some((item) => item.success)) {
+      revalidateCatalogue(['/products', '/admin/products']);
+    }
+    return { success: true, data: { items } };
+  });
 }
 
 export async function archiveProductAction(

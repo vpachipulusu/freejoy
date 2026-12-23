@@ -25,6 +25,12 @@ from app.api.v1.admin_catalogue_common import (
     no_store,
 )
 from app.api.v1.admin_offers_schemas import (
+    BulkPublishOfferFailure,
+    BulkPublishOfferResult,
+    BulkPublishOffersData,
+    BulkPublishOffersRequest,
+    BulkPublishOffersResponse,
+    BulkPublishOfferSuccess,
     CreateLinkRequest,
     CreateOfferRequest,
     DismissSourceChangeRequest,
@@ -127,6 +133,42 @@ async def admin_list_offers(
             offset=offset,
         )
     )
+
+
+@router.post("/bulk-publish", response_model=BulkPublishOffersResponse)
+async def admin_bulk_publish_offers(
+    body: BulkPublishOffersRequest,
+    response: Response,
+    admin: PublishAdmin,
+    service: ServiceDep,
+) -> BulkPublishOffersResponse:
+    no_store(response)
+    results: list[BulkPublishOfferResult] = []
+    for item in body.items:
+        try:
+            detail = await service.transition(
+                admin,
+                item.offer_id,
+                OfferAction.PUBLISH,
+                item.review_token,
+                item.commercial_basis,
+            )
+        except CatalogueError as exc:
+            error = catalogue_http_error(exc)
+            results.append(
+                BulkPublishOfferFailure(
+                    offer_id=item.offer_id,
+                    code=getattr(error, "code", exc.code),
+                    error=str(error.detail),
+                )
+            )
+        else:
+            results.append(
+                BulkPublishOfferSuccess(
+                    offer_id=item.offer_id, data=offer_write_out(detail)
+                )
+            )
+    return BulkPublishOffersResponse(data=BulkPublishOffersData(items=results))
 
 
 @router.post("", response_model=OfferResponse, status_code=201)

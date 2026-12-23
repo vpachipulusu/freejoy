@@ -22,6 +22,7 @@ import {
 } from '@/lib/admin-catalogue/merchant-schema';
 import {
   applyAdminOfferPartnerUpdate,
+  bulkPublishAdminOffers,
   dismissAdminOfferPartnerUpdate,
   fetchAdminOffer,
   dismissAdminOfferSourceChange,
@@ -31,6 +32,7 @@ import {
   toOfferDetail,
   toOfferRow,
 } from '@/lib/api/admin-offers';
+import { bulkPublishAdminProducts } from '@/lib/api/admin-products';
 import { toCreateOfferBody, toUpdateOfferBody } from '@/lib/api/admin-offers-body';
 import {
   setAdminCategoryEnabled,
@@ -200,6 +202,23 @@ describe('admin catalogue wrappers', () => {
       expect(first.searchParams.get('needs_review')).toBe('true');
       expect(first.searchParams.get('status')).toBe('DRAFT');
       expect(new URL(fetchMock.mock.calls[1][0].url).searchParams.has('needs_review')).toBe(false);
+    });
+
+    it('posts selected offers to the bulk publish route with their reviewed basis choices', async () => {
+      fetchMock.mockResolvedValue(jsonResponse({ success: true, data: { items: [] } }));
+
+      await bulkPublishAdminOffers([
+        { offer_id: 'o1', review_token: 'token-1', commercial_basis: 'AFFILIATE' },
+      ]);
+
+      const request = fetchMock.mock.calls[0][0];
+      expect(request.method).toBe('POST');
+      expect(new URL(request.url).pathname).toBe('/v1/admin/offers/bulk-publish');
+      expect(await request.json()).toEqual({
+        items: [{ offer_id: 'o1', review_token: 'token-1', commercial_basis: 'AFFILIATE' }],
+      });
+      expect(request.headers.get('X-Session-Token')).toBe('firebase-session-cookie');
+      expect(request.headers.get('X-Internal-Key')).toBe('server-key');
     });
 
     it('posts the dismissal to its own route with the review token the admin loaded', async () => {
@@ -709,6 +728,23 @@ describe('admin catalogue wrappers', () => {
         active: true,
         updatedAt: 'y',
       });
+    });
+  });
+
+  describe('products', () => {
+    it('posts selected products to the bulk publish route with their reviewed tokens', async () => {
+      fetchMock.mockResolvedValue(jsonResponse({ success: true, data: { items: [] } }));
+
+      await bulkPublishAdminProducts([{ product_id: 'p1', review_token: 'a'.repeat(64) }]);
+
+      const request = fetchMock.mock.calls[0][0];
+      expect(request.method).toBe('POST');
+      expect(new URL(request.url).pathname).toBe('/v1/admin/products/bulk-publish');
+      expect(await request.json()).toEqual({
+        items: [{ product_id: 'p1', review_token: 'a'.repeat(64) }],
+      });
+      expect(request.headers.get('X-Session-Token')).toBe('firebase-session-cookie');
+      expect(request.headers.get('X-Internal-Key')).toBe('server-key');
     });
   });
 });

@@ -21,6 +21,7 @@ import { callBackend, type ApiResult } from './server';
 import {
   adminApplyPartnerUpdate,
   adminArchiveOffer,
+  adminBulkPublishOffers,
   adminCreateOffer,
   adminDismissOfferSourceChange,
   adminDismissPartnerUpdate,
@@ -32,6 +33,7 @@ import {
   adminUpdateOffer,
   adminVerifyOffer,
   type AffiliateLinkOut,
+  type BulkPublishOffersRequest,
   type CreateOfferRequest,
   type OfferOut,
   type OfferProvenanceOut,
@@ -87,6 +89,10 @@ export function createAdminOffer(body: CreateOfferRequest) {
 
 export function patchAdminOffer(offerId: string, body: UpdateOfferRequest) {
   return callBackend((client) => adminUpdateOffer({ client, path: { offer_id: offerId }, body }));
+}
+
+export function bulkPublishAdminOffers(items: BulkPublishOffersRequest['items']) {
+  return callBackend((client) => adminBulkPublishOffers({ client, body: { items } }));
 }
 
 /**

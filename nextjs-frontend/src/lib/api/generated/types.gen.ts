@@ -486,6 +486,179 @@ export type BillingResponse = {
 };
 
 /**
+ * BulkPublishOfferFailure
+ */
+export type BulkPublishOfferFailure = {
+    /**
+     * Offer Id
+     */
+    offer_id: string;
+    /**
+     * Success
+     */
+    success?: false;
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Error
+     */
+    error: string;
+};
+
+/**
+ * BulkPublishOfferItem
+ */
+export type BulkPublishOfferItem = {
+    /**
+     * Offer Id
+     */
+    offer_id: string;
+    /**
+     * Review Token
+     */
+    review_token: string;
+    commercial_basis?: CommercialBasis | null;
+};
+
+/**
+ * BulkPublishOfferSuccess
+ */
+export type BulkPublishOfferSuccess = {
+    /**
+     * Offer Id
+     */
+    offer_id: string;
+    /**
+     * Success
+     */
+    success?: true;
+    data: OfferWriteOut;
+};
+
+/**
+ * BulkPublishOffersData
+ */
+export type BulkPublishOffersData = {
+    /**
+     * Items
+     */
+    items: Array<({
+        success: true;
+    } & BulkPublishOfferSuccess) | ({
+        success: false;
+    } & BulkPublishOfferFailure)>;
+};
+
+/**
+ * BulkPublishOffersRequest
+ */
+export type BulkPublishOffersRequest = {
+    /**
+     * Items
+     */
+    items: Array<BulkPublishOfferItem>;
+};
+
+/**
+ * BulkPublishOffersResponse
+ */
+export type BulkPublishOffersResponse = {
+    /**
+     * Success
+     */
+    success?: true;
+    data: BulkPublishOffersData;
+};
+
+/**
+ * BulkPublishProductFailure
+ */
+export type BulkPublishProductFailure = {
+    /**
+     * Product Id
+     */
+    product_id: string;
+    /**
+     * Success
+     */
+    success?: false;
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Error
+     */
+    error: string;
+};
+
+/**
+ * BulkPublishProductItem
+ */
+export type BulkPublishProductItem = {
+    /**
+     * Product Id
+     */
+    product_id: string;
+    /**
+     * Review Token
+     */
+    review_token: string;
+};
+
+/**
+ * BulkPublishProductSuccess
+ */
+export type BulkPublishProductSuccess = {
+    /**
+     * Product Id
+     */
+    product_id: string;
+    /**
+     * Success
+     */
+    success?: true;
+    data: ProductAdminData;
+};
+
+/**
+ * BulkPublishProductsData
+ */
+export type BulkPublishProductsData = {
+    /**
+     * Items
+     */
+    items: Array<({
+        success: true;
+    } & BulkPublishProductSuccess) | ({
+        success: false;
+    } & BulkPublishProductFailure)>;
+};
+
+/**
+ * BulkPublishProductsRequest
+ */
+export type BulkPublishProductsRequest = {
+    /**
+     * Items
+     */
+    items: Array<BulkPublishProductItem>;
+};
+
+/**
+ * BulkPublishProductsResponse
+ */
+export type BulkPublishProductsResponse = {
+    /**
+     * Success
+     */
+    success?: true;
+    data: BulkPublishProductsData;
+};
+
+/**
  * CancelData
  */
 export type CancelData = {
@@ -8413,6 +8586,61 @@ export type AdminCreateOfferResponses = {
 
 export type AdminCreateOfferResponse = AdminCreateOfferResponses[keyof AdminCreateOfferResponses];
 
+export type AdminBulkPublishOffersData = {
+    body: BulkPublishOffersRequest;
+    headers?: {
+        /**
+         * X-Internal-Key
+         */
+        'X-Internal-Key'?: string | null;
+        /**
+         * X-Session-Token
+         */
+        'X-Session-Token'?: string | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/admin/offers/bulk-publish';
+};
+
+export type AdminBulkPublishOffersErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: CatalogueErrorResponse;
+    /**
+     * Conflict
+     */
+    409: CatalogueErrorResponse;
+    /**
+     * Invalid request
+     */
+    422: CatalogueErrorResponse;
+    /**
+     * Internal server error
+     */
+    500: ErrorResponse;
+};
+
+export type AdminBulkPublishOffersError = AdminBulkPublishOffersErrors[keyof AdminBulkPublishOffersErrors];
+
+export type AdminBulkPublishOffersResponses = {
+    /**
+     * Successful Response
+     */
+    200: BulkPublishOffersResponse;
+};
+
+export type AdminBulkPublishOffersResponse = AdminBulkPublishOffersResponses[keyof AdminBulkPublishOffersResponses];
+
 export type AdminReadOfferData = {
     body?: never;
     headers?: {
@@ -9647,6 +9875,61 @@ export type AdminListProductsResponses = {
 };
 
 export type AdminListProductsResponse = AdminListProductsResponses[keyof AdminListProductsResponses];
+
+export type AdminBulkPublishProductsData = {
+    body: BulkPublishProductsRequest;
+    headers?: {
+        /**
+         * X-Internal-Key
+         */
+        'X-Internal-Key'?: string | null;
+        /**
+         * X-Session-Token
+         */
+        'X-Session-Token'?: string | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/admin/products/bulk-publish';
+};
+
+export type AdminBulkPublishProductsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: CatalogueErrorResponse;
+    /**
+     * Conflict
+     */
+    409: CatalogueErrorResponse;
+    /**
+     * Invalid request
+     */
+    422: CatalogueErrorResponse;
+    /**
+     * Internal server error
+     */
+    500: ErrorResponse;
+};
+
+export type AdminBulkPublishProductsError = AdminBulkPublishProductsErrors[keyof AdminBulkPublishProductsErrors];
+
+export type AdminBulkPublishProductsResponses = {
+    /**
+     * Successful Response
+     */
+    200: BulkPublishProductsResponse;
+};
+
+export type AdminBulkPublishProductsResponse = AdminBulkPublishProductsResponses[keyof AdminBulkPublishProductsResponses];
 
 export type AdminReadProductData = {
     body?: never;

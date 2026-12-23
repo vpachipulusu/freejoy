@@ -120,6 +120,11 @@ sentence beside the button; `/affiliate-disclosure` has a "Sponsored listings" s
    (`admin-catalogue-errors.ts`), for example "This offer cannot be published yet: it has not been verified."
 4. **Unpublish** returns it to draft; **Expire** marks a published offer ended; **Archive** is terminal.
 
+The offers list also supports publishing multiple visible `DRAFT` or `EXPIRED` rows at once. Selection is page-local;
+before confirmation, the server reads each selected offer's current detail and review token. For every offer that
+needs a commercial-basis confirmation, choose its basis separately. The bulk request still sends each captured token
+through the normal publish rule, so a change after review is reported for that item without stopping other items.
+
 **Verify and publish act on what you loaded.** The offer page arrives with a `review_token` (`reviewToken` in the
 detail view) and **Mark verified** and **Publish** send it back. The API compares it under the offer's row lock and
 answers 409 `offer_changed` if the offer, its links, its merchant or its category changed since the page was loaded

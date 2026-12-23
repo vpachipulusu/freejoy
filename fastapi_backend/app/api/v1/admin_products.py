@@ -13,6 +13,12 @@ from app.api.v1.admin_catalogue_common import (
     no_store,
 )
 from app.api.v1.admin_products_schemas import (
+    BulkPublishProductFailure,
+    BulkPublishProductResult,
+    BulkPublishProductsData,
+    BulkPublishProductsRequest,
+    BulkPublishProductsResponse,
+    BulkPublishProductSuccess,
     ProductAdminResponse,
     ProductsAdminPage,
     ProductsAdminPageResponse,
@@ -70,6 +76,39 @@ async def admin_list_products(
             offset=offset,
         )
     )
+
+
+@router.post("/bulk-publish", response_model=BulkPublishProductsResponse)
+async def admin_bulk_publish_products(
+    body: BulkPublishProductsRequest,
+    response: Response,
+    admin: PublishAdmin,
+    service: ServiceDep,
+) -> BulkPublishProductsResponse:
+    no_store(response)
+    results: list[BulkPublishProductResult] = []
+    for item in body.items:
+        try:
+            detail = await service.publish_product(
+                admin, item.product_id, item.review_token
+            )
+        except CatalogueError as exc:
+            error = catalogue_http_error(exc)
+            results.append(
+                BulkPublishProductFailure(
+                    product_id=item.product_id,
+                    code=getattr(error, "code", exc.code),
+                    error=str(error.detail),
+                )
+            )
+        else:
+            results.append(
+                BulkPublishProductSuccess(
+                    product_id=item.product_id,
+                    data=product_admin_data(detail.product, detail.review_token),
+                )
+            )
+    return BulkPublishProductsResponse(data=BulkPublishProductsData(items=results))
 
 
 @router.get("/{product_id}", response_model=ProductAdminResponse)

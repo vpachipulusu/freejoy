@@ -4,7 +4,7 @@ import { catalogueErrorMessage } from '@/lib/api/admin-catalogue-errors';
 import { logCatalogueFailure } from '@/lib/api/admin-catalogue-log';
 import { requireAdminPage } from '../_lib/require-admin-page';
 import { InlineError } from '../_components/inline-error';
-import { ProductReviewCard } from './product-review-card';
+import { ProductsReviewList } from './products-review-list';
 
 export const dynamic = 'force-dynamic';
 
@@ -93,11 +93,10 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
           No products match this search.
         </p>
       ) : (
-        <div className="grid gap-5">
-          {items.map((product) => (
-            <ProductReviewCard key={`${product.id}:${product.review_token}`} product={product} />
-          ))}
-        </div>
+        <ProductsReviewList
+          key={`${page}|${items.map((product) => product.id).join('|')}`}
+          products={items}
+        />
       )}
       {(page > 1 || hasNext) && (
         <nav aria-label="Product review pages" className="mt-8 flex items-center justify-between">
