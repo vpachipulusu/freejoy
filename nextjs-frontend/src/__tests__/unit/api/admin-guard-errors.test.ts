@@ -27,6 +27,7 @@ import {
   ADMIN_UNAVAILABLE_MESSAGE,
 } from '@/lib/api/admin-errors';
 import {
+  bulkPublishItemErrorMessage,
   catalogueErrorMessage,
   INVALID_INPUT_MESSAGE,
   OFFER_NOT_FOUND_MESSAGE,
@@ -138,6 +139,24 @@ describe('catalogueErrorMessage', () => {
     expect(catalogueErrorMessage(fail(422, 'publish_blocked', backend), 'x')).toBe(
       'This offer cannot be published yet: its commercial basis has not been confirmed (confirm it on the offer page; for a live offer, unpublish it, change its links, then publish again).'
     );
+  });
+
+  it('curates destination-check reasons for offer and product bulk failures', () => {
+    const failure = {
+      code: 'publish_blocked',
+      error:
+        'The offer cannot be published yet: one of its destinations is unavailable; private host details',
+    };
+
+    expect(
+      bulkPublishItemErrorMessage(failure, 'The offer could not be published.', 'offer')
+    ).toBe('This offer cannot be published yet: a destination is unavailable.');
+    expect(
+      bulkPublishItemErrorMessage(failure, 'The product could not be published.', 'product')
+    ).toBe('This product cannot be published yet: a destination is unavailable.');
+    expect(
+      bulkPublishItemErrorMessage({ code: 'publish_blocked', error: SECRET }, 'x', 'product')
+    ).toBe('This product cannot be published yet.');
   });
 
   it('falls back to a plain message when no publish rule is recognised', () => {
