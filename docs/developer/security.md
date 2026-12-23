@@ -1,6 +1,6 @@
 # Security
 
-**Last updated:** 2026-10-12
+**Last updated:** 2026-12-23
 
 ## Server actions are public endpoints
 
@@ -26,6 +26,33 @@ The unauthenticated auth actions and the `/api/auth/signup`, `/api/auth/login` a
 - `.env`, `.env.local` and `.env*.local` are gitignored (root `.gitignore`). `.env.example` is the only committed env file, and it contains names and placeholders only.
 - Store real values in the team's secret store. Validate required secrets at startup.
 - If a secret is exposed, rotate it immediately.
+
+## Frontend Content Security Policy
+
+The Next.js proxy emits an enforced, per-request nonce CSP for matched requests. It forwards both the nonce and the
+policy to rendering so Next.js can nonce its generated scripts; the root layout uses the nonce for its generated
+theme `<style>` block. The policy has explicit `frame-ancestors 'none'` and `form-action 'self'`, and does not
+permit `unsafe-eval` or inline scripts.
+
+The CSP allows Firebase's configured HTTPS auth domain and its identity/token API endpoints, plus Google's API
+script and account frame used by Firebase popup sign-in. When configured, the Sentry DSN contributes only its
+HTTPS origin to `connect-src`; its key and path are not included. `img-src` permits HTTPS image origins because
+published offers, launches, and user avatars carry administrator- or user-selected HTTPS image URLs. This is
+limited to image loads; scripts, frames, and connections use explicit origins. `style-src-attr 'unsafe-inline'`
+is the sole inline exception: the dashboard plan-usage meter uses a dynamic style attribute for its fill width.
+
+Nonces require dynamic rendering. Reading `x-nonce` in the root layout makes HTML routes render per request, so
+statically prerendered pages and ISR are no longer available and CDN page caching must be reconsidered. The public
+catalogue's server-side Data Cache remains in place. In development, the strict policy can suppress some React
+debugging behavior; `unsafe-eval` is intentionally not enabled.
+
+Validation evidence: `npm test -- --run src/__tests__/unit/middleware/proxy-csp.test.ts` failed before
+implementation because the policy and nonce were absent; after implementation,
+`npm test -- --run src/__tests__/unit/middleware src/__tests__/unit/firebase src/__tests__/unit/components/auth`
+passed (237 tests). `npm run typecheck` and targeted ESLint passed. `npm run build` passed with the reserved test
+origin `https://freejoy.example`. A local production request returned HTTP 200, its style and Next.js script
+nonces matched the CSP nonce, and consecutive responses used different nonces. The Firebase/Google OAuth popup
+itself was not exercised against a live provider.
 
 ## Partner API keys
 

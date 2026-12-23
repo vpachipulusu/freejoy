@@ -28,6 +28,10 @@ vi.mock('next/font/google', () => {
   };
 });
 
+vi.mock('next/headers', () => ({
+  headers: async () => new Headers({ 'x-nonce': 'test-nonce' }),
+}));
+
 const mockActiveFont = vi.fn();
 
 vi.mock('@/app/actions/theme-actions', () => ({
@@ -88,11 +92,13 @@ describe('display font', () => {
       const { displayFont, getFontById } = await import('@/config/fonts');
 
       const html = (await RootLayout({ children: null })) as ReactElement;
-      const body = (html.props as { children: ReactElement[] }).children[1];
+      const [head, body] = (html.props as { children: ReactElement[] }).children;
       const bodyFont = getFontById(fontId).font;
+      const style = (head.props as { children: ReactElement }).children;
 
       expect(classOf(html)).toContain(displayFont.variable);
       expect(classOf(html)).not.toContain(bodyFont.variable);
+      expect((style.props as { nonce?: string }).nonce).toBe('test-nonce');
       expect(classOf(body)).toContain(bodyFont.variable);
       expect(classOf(body)).not.toContain(displayFont.variable);
     }
