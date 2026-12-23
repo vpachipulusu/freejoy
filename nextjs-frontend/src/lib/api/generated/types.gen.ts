@@ -291,6 +291,149 @@ export type AvatarRequest = {
 };
 
 /**
+ * AwinImportRequest
+ */
+export type AwinImportRequest = {
+    source?: AwinSelection;
+    /**
+     * Dry Run
+     */
+    dry_run?: boolean;
+    /**
+     * Request Id
+     */
+    request_id?: string | null;
+};
+
+/**
+ * AwinQueuedResponse
+ */
+export type AwinQueuedResponse = {
+    /**
+     * Success
+     */
+    success?: true;
+    data: AwinQueuedRun;
+};
+
+/**
+ * AwinQueuedRun
+ */
+export type AwinQueuedRun = {
+    /**
+     * Id
+     */
+    id: string;
+    status: AwinRunStatus;
+    /**
+     * Status Url
+     */
+    status_url: string;
+};
+
+/**
+ * AwinRun
+ */
+export type AwinRun = {
+    /**
+     * Id
+     */
+    id: string;
+    source: AwinSelection;
+    /**
+     * Dry Run
+     */
+    dry_run: boolean;
+    status: AwinRunStatus;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Started At
+     */
+    started_at: string | null;
+    /**
+     * Finished At
+     */
+    finished_at: string | null;
+    /**
+     * Results
+     */
+    results: {
+        [key in AwinSource]?: AwinSourceResult;
+    };
+};
+
+/**
+ * AwinRunPage
+ */
+export type AwinRunPage = {
+    /**
+     * Items
+     */
+    items: Array<AwinRun>;
+    /**
+     * Total
+     */
+    total: number;
+    /**
+     * Last Successful By Source
+     */
+    last_successful_by_source: {
+        [key in AwinSource]?: string | null;
+    };
+};
+
+/**
+ * AwinRunPageResponse
+ */
+export type AwinRunPageResponse = {
+    /**
+     * Success
+     */
+    success?: true;
+    data: AwinRunPage;
+};
+
+/**
+ * AwinRunResponse
+ */
+export type AwinRunResponse = {
+    /**
+     * Success
+     */
+    success?: true;
+    data: AwinRun;
+};
+
+export type AwinRunStatus = 'queued' | 'running' | 'partial' | 'succeeded' | 'failed';
+
+export type AwinSelection = 'offers' | 'products' | 'all';
+
+export type AwinSource = 'offers' | 'products';
+
+/**
+ * AwinSourceResult
+ */
+export type AwinSourceResult = {
+    /**
+     * Status
+     */
+    status: 'succeeded' | 'partial' | 'failed';
+    /**
+     * Reason
+     */
+    reason?: string | null;
+    /**
+     * Counts
+     */
+    counts?: {
+        [key: string]: number;
+    };
+};
+
+/**
  * BanRequest
  */
 export type BanRequest = {
@@ -9804,6 +9947,185 @@ export type AdminDismissProductSourceChangeResponses = {
 };
 
 export type AdminDismissProductSourceChangeResponse = AdminDismissProductSourceChangeResponses[keyof AdminDismissProductSourceChangeResponses];
+
+export type AdminAwinListRunsData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Internal-Key
+         */
+        'X-Internal-Key'?: string | null;
+        /**
+         * X-Session-Token
+         */
+        'X-Session-Token'?: string | null;
+    };
+    path?: never;
+    query?: {
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Offset
+         */
+        offset?: number;
+    };
+    url: '/v1/admin/awin/import-runs';
+};
+
+export type AdminAwinListRunsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: CatalogueErrorResponse;
+    /**
+     * Conflict
+     */
+    409: CatalogueErrorResponse;
+    /**
+     * Invalid request
+     */
+    422: CatalogueErrorResponse;
+    /**
+     * Internal server error
+     */
+    500: ErrorResponse;
+};
+
+export type AdminAwinListRunsError = AdminAwinListRunsErrors[keyof AdminAwinListRunsErrors];
+
+export type AdminAwinListRunsResponses = {
+    /**
+     * Successful Response
+     */
+    200: AwinRunPageResponse;
+};
+
+export type AdminAwinListRunsResponse = AdminAwinListRunsResponses[keyof AdminAwinListRunsResponses];
+
+export type AdminAwinEnqueueRunData = {
+    body: AwinImportRequest;
+    headers?: {
+        /**
+         * X-Internal-Key
+         */
+        'X-Internal-Key'?: string | null;
+        /**
+         * X-Session-Token
+         */
+        'X-Session-Token'?: string | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/admin/awin/import-runs';
+};
+
+export type AdminAwinEnqueueRunErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: CatalogueErrorResponse;
+    /**
+     * Conflict
+     */
+    409: CatalogueErrorResponse;
+    /**
+     * Invalid request
+     */
+    422: CatalogueErrorResponse;
+    /**
+     * Internal server error
+     */
+    500: ErrorResponse;
+};
+
+export type AdminAwinEnqueueRunError = AdminAwinEnqueueRunErrors[keyof AdminAwinEnqueueRunErrors];
+
+export type AdminAwinEnqueueRunResponses = {
+    /**
+     * Successful Response
+     */
+    202: AwinQueuedResponse;
+};
+
+export type AdminAwinEnqueueRunResponse = AdminAwinEnqueueRunResponses[keyof AdminAwinEnqueueRunResponses];
+
+export type AdminAwinGetRunData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Internal-Key
+         */
+        'X-Internal-Key'?: string | null;
+        /**
+         * X-Session-Token
+         */
+        'X-Session-Token'?: string | null;
+    };
+    path: {
+        /**
+         * Run Id
+         */
+        run_id: string;
+    };
+    query?: never;
+    url: '/v1/admin/awin/import-runs/{run_id}';
+};
+
+export type AdminAwinGetRunErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: CatalogueErrorResponse;
+    /**
+     * Conflict
+     */
+    409: CatalogueErrorResponse;
+    /**
+     * Invalid request
+     */
+    422: CatalogueErrorResponse;
+    /**
+     * Internal server error
+     */
+    500: ErrorResponse;
+};
+
+export type AdminAwinGetRunError = AdminAwinGetRunErrors[keyof AdminAwinGetRunErrors];
+
+export type AdminAwinGetRunResponses = {
+    /**
+     * Successful Response
+     */
+    200: AwinRunResponse;
+};
+
+export type AdminAwinGetRunResponse = AdminAwinGetRunResponses[keyof AdminAwinGetRunResponses];
 
 export type AdminListPartnerKeysData = {
     body?: never;

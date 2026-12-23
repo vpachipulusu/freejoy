@@ -24,7 +24,8 @@ AFFILIATE and never refreshes) and the offer's links
 changed the offer (a refresh by the importer re-stores the new fingerprint). ``updated_at`` would also
 move for the importer's own writes and for housekeeping such as expiry, which is why it is not used.
 
-Nothing here publishes, verifies or features an offer. Every create, refresh and source-change marker
+The default importer never publishes, verifies or features an offer. The worker can supply a
+publication callback for eligible source-owned drafts inside the same transaction. Each import change
 writes an audit row through ``record_system_action`` (actor ``commands.import_awin_offers``) holding ids,
 enums and counts, never copy, a URL beyond its host, or a token. The caller opens the session, passes
 the store, auditor and committer, and a failure leaves the batch uncommitted.
@@ -39,6 +40,7 @@ from urllib.parse import urlsplit
 
 from app.core.offer_content import AUDITED_FIELDS
 from app.core.offer_fingerprint import fingerprint, is_untouched_draft
+from app.models.platform.offer import OfferStatus
 from app.repositories.admin_categories import CategoryRecord
 from app.repositories.admin_merchants import MerchantRecord
 from app.repositories.admin_offers import AffiliateLinkRecord, OfferRecord
@@ -77,6 +79,7 @@ class Outcome(enum.StrEnum):
 class ItemResult:
     outcome: Outcome
     reason: SkipReason | None = None
+    publication: str | None = None
 
 
 @dataclass(frozen=True)
@@ -88,6 +91,7 @@ class ImportTally:
     unchanged: int = 0
     source_changed: int = 0
     skipped: Mapping[str, int] = field(default_factory=dict)
+    publication: Mapping[str, int] = field(default_factory=dict)
 
     @property
     def skipped_total(self) -> int:
@@ -101,8 +105,13 @@ class ImportTally:
     def plus(self, result: ItemResult) -> "ImportTally":
         if result.outcome is Outcome.SKIPPED:
             return self.skip(result.reason or SkipReason.INVALID_ITEM)
+        publication = dict(self.publication)
+        if result.publication is not None:
+            publication[result.publication] = publication.get(result.publication, 0) + 1
         return replace(
-            self, **{result.outcome.value: getattr(self, result.outcome.value) + 1}
+            self,
+            publication=publication,
+            **{result.outcome.value: getattr(self, result.outcome.value) + 1},
         )
 
     def skip(self, reason: SkipReason) -> "ImportTally":
@@ -113,12 +122,16 @@ class ImportTally:
         skipped = dict(self.skipped)
         for reason, count in other.skipped.items():
             skipped[reason] = skipped.get(reason, 0) + count
+        publication = dict(self.publication)
+        for reason, count in other.publication.items():
+            publication[reason] = publication.get(reason, 0) + count
         return ImportTally(
             self.created + other.created,
             self.updated + other.updated,
             self.unchanged + other.unchanged,
             self.source_changed + other.source_changed,
             skipped,
+            publication,
         )
 
 
@@ -177,6 +190,9 @@ class Committer(Protocol):
     async def commit(self) -> None: ...
 
 
+OfferPublisher = Callable[[Promotion, OfferRecord, AffiliateLinkRecord], Awaitable[str]]
+
+
 def _host(url: str) -> str:
     return urlsplit(url).hostname or ""
 
@@ -185,9 +201,11 @@ class OfferImporter:
     def __init__(
         self,
         store: ImportStore,
-        session: Committer,
+        session: Committer | None,
         auditor: SystemAuditor,
         clock: Clock = utc_now,
+        *,
+        publish: OfferPublisher | None = None,
     ) -> None:
         self.store, self.session, self.auditor, self.clock = (
             store,
@@ -195,15 +213,17 @@ class OfferImporter:
             auditor,
             clock,
         )
+        self.publish = publish
 
     async def import_batch(self, promotions: Sequence[Promotion]) -> ImportTally:
-        """Import every promotion in one transaction and commit once (a failure commits nothing)."""
+        """Stage a batch; the CLI commits here, the worker owns its transaction."""
         await self.store.lock_import_run()
         category_id = await self._import_category()
         tally = ImportTally()
         for promotion in promotions:
             tally = tally.plus(await self._import_one(promotion, category_id))
-        await self.session.commit()
+        if self.session is not None:
+            await self.session.commit()
         return tally
 
     async def _import_one(self, promotion: Promotion, category_id: str) -> ItemResult:
@@ -213,7 +233,11 @@ class OfferImporter:
         )
         if known is None:
             return await self._create(promotion, category_id, digest)
-        if known.source_hash == digest and known.source_changed_at is None:
+        if (
+            known.source_hash == digest
+            and known.source_changed_at is None
+            and self.publish is None
+        ):
             return ItemResult(Outcome.UNCHANGED)
         return await self._reconcile(promotion, known, digest)
 
@@ -252,7 +276,19 @@ class OfferImporter:
             }
         )
         await self._audit_created(promotion, offer, link)
-        return ItemResult(Outcome.CREATED)
+        return await self._publish_if_enabled(promotion, offer, link, Outcome.CREATED)
+
+    async def _publish_if_enabled(
+        self,
+        promotion: Promotion,
+        offer: OfferRecord,
+        link: AffiliateLinkRecord,
+        outcome: Outcome,
+    ) -> ItemResult:
+        reason = None
+        if self.publish is not None and offer.status is OfferStatus.DRAFT:
+            reason = await self.publish(promotion, offer, link)
+        return ItemResult(outcome, publication=reason)
 
     async def _merchant_id(self, promotion: Promotion) -> str | None:
         external_id = str(promotion.advertiser_id)
@@ -341,6 +377,16 @@ class OfferImporter:
         ):  # deleted between the lookup and the lock; the next run recreates it
             raise LookupError("imported offer vanished")
         links = await self.store.list_links(offer.id)
+        if known.source_hash == digest and known.source_changed_at is None:
+            if (
+                self.publish is not None
+                and known.applied_source_hash == digest
+                and await self._may_refresh(promotion, known, offer, links)
+            ):
+                return await self._publish_if_enabled(
+                    promotion, offer, links[0], Outcome.UNCHANGED
+                )
+            return ItemResult(Outcome.UNCHANGED)
         if await self._may_refresh(promotion, known, offer, links):
             return await self._refresh(promotion, known, offer, links[0], digest)
         if digest == known.source_hash:  # already recorded: nothing new for a reviewer
@@ -398,7 +444,9 @@ class OfferImporter:
             },
         )
         if not changes:
-            return ItemResult(Outcome.UNCHANGED)
+            return await self._publish_if_enabled(
+                promotion, updated, link, Outcome.UNCHANGED
+            )
         before, after = changed_values(offer, changes, AUDITED_NON_TEXT_FIELDS)
         await self.auditor.record_system_action(
             SOURCE,
@@ -414,7 +462,7 @@ class OfferImporter:
                 "reason": "source_refreshed",
             },
         )
-        return ItemResult(Outcome.UPDATED)
+        return await self._publish_if_enabled(promotion, updated, link, Outcome.UPDATED)
 
     async def _note_source_change(
         self, known: OfferImportRecord, digest: str

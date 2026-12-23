@@ -3,6 +3,7 @@ from fastapi import APIRouter
 from app.api.v1 import (
     admin_analytics,
     admin_audit_logs,
+    admin_awin,
     admin_categories,
     admin_launches,
     admin_merchants,
@@ -43,6 +44,7 @@ api_router.include_router(admin_merchants.router)
 api_router.include_router(admin_offers.router)
 api_router.include_router(admin_launches.router)
 api_router.include_router(admin_products.router)
+api_router.include_router(admin_awin.router)
 api_router.include_router(admin_partner_keys.router)
 api_router.include_router(organizations.router)
 api_router.include_router(settings.router)

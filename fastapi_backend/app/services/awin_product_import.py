@@ -1,8 +1,8 @@
-"""Import Awin publisher products as drafts and reconcile later source changes safely."""
+"""Stage Awin product drafts and reconcile changes; the worker can supply a publication policy."""
 
 import asyncio
 import logging
-from collections.abc import Callable, Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass, field, replace
 from datetime import datetime
@@ -18,7 +18,8 @@ from app.core.awin_client import (
 from app.models.platform.product import ProductStatus
 from app.repositories.products import ProductRecord
 from app.services.admin_catalogue_common import Clock, utc_now
-from app.services.awin_offer_import import SystemAuditor
+from app.services.awin_import_run import failure_cause
+from app.services.awin_offer_import import ImportAborted, SystemAuditor
 from app.services.awin_products import (
     PROVIDER,
     Product,
@@ -61,11 +62,15 @@ class Committer(Protocol):
     async def commit(self) -> None: ...
 
 
+ProductPublisher = Callable[[Product, ProductRecord], Awaitable[str]]
+
+
 @dataclass(frozen=True)
 class ProductUnit:
     store: ProductStore
-    session: Committer
+    session: Committer | None
     auditor: SystemAuditor
+    publish: ProductPublisher | None = None
 
 
 UnitOpener = Callable[[], AbstractAsyncContextManager[ProductUnit]]
@@ -78,6 +83,8 @@ class ImportOptions:
     limit: int = DEFAULT_LIMIT
     max_pages: int = DEFAULT_MAX_PAGES
     max_seconds: float = DEFAULT_MAX_SECONDS
+    page_token: str | None = field(default=None, repr=False)
+    require_complete_pages: bool = False
 
     def __post_init__(self) -> None:
         if not 1 <= self.limit <= MAX_LIMIT:
@@ -100,6 +107,8 @@ class ImportReport:
     valid: int = 0
     pages: int = 0
     stopped_early: str | None = None
+    next_page_token: str | None = field(default=None, repr=False)
+    publication: dict[str, int] = field(default_factory=dict)
 
 
 class ProductImportFailed(Exception):
@@ -114,6 +123,7 @@ class _Outcome:
     updated: int = 0
     unchanged: int = 0
     source_changed: int = 0
+    publication: dict[str, int] = field(default_factory=dict)
 
 
 def _values(product: Product) -> dict[str, Any]:
@@ -147,9 +157,11 @@ class ProductImporter:
     def __init__(
         self,
         store: ProductStore,
-        session: Committer,
+        session: Committer | None,
         auditor: SystemAuditor,
         clock: Clock = utc_now,
+        *,
+        publish: ProductPublisher | None = None,
     ) -> None:
         self.store, self.session, self.auditor, self.clock = (
             store,
@@ -157,14 +169,24 @@ class ProductImporter:
             auditor,
             clock,
         )
+        self.publish = publish
 
     async def import_batch(self, products: Sequence[Product]) -> _Outcome:
         await self.store.lock_import_run()
         totals = _Outcome()
         for product in products:
             totals = _sum(totals, await self._import_one(product))
-        await self.session.commit()
+        if self.session is not None:
+            await self.session.commit()
         return totals
+
+    async def _publish_if_enabled(
+        self, product: Product, record: ProductRecord, outcome: _Outcome
+    ) -> _Outcome:
+        if self.publish is None or record.status is not ProductStatus.DRAFT:
+            return outcome
+        reason = await self.publish(product, record)
+        return replace(outcome, publication={reason: 1})
 
     async def _import_one(self, product: Product) -> _Outcome:
         digest = source_hash(product)
@@ -193,7 +215,7 @@ class ProductImporter:
                     "reason": "imported",
                 },
             )
-            return _Outcome(created=1)
+            return await self._publish_if_enabled(product, created, _Outcome(created=1))
 
         known = await self.store.get_by_external_id(
             product.unique_product_id, lock=True
@@ -201,6 +223,13 @@ class ProductImporter:
         if known is None:  # pragma: no cover - import lock serializes importer deletes
             raise LookupError(product.unique_product_id)
         if known.source_hash == digest and known.source_changed_at is None:
+            if (
+                known.applied_source_hash == digest
+                and product_content_hash(known) == known.applied_content_hash
+            ):
+                return await self._publish_if_enabled(
+                    product, known, _Outcome(unchanged=1)
+                )
             return _Outcome(unchanged=1)
         if digest == known.applied_source_hash:
             await self.store.update(
@@ -256,8 +285,12 @@ class ProductImporter:
                         "reason": "source_refreshed",
                     },
                 )
-                return _Outcome(updated=1)
-            return _Outcome(unchanged=1)
+                return await self._publish_if_enabled(
+                    product, refreshed, _Outcome(updated=1)
+                )
+            return await self._publish_if_enabled(
+                product, refreshed, _Outcome(unchanged=1)
+            )
 
         changed_at = known.source_changed_at or self.clock()
         await self.store.update(
@@ -277,12 +310,20 @@ class ProductImporter:
         return _Outcome(source_changed=1)
 
 
+def _merge_counts(left: dict[str, int], right: dict[str, int]) -> dict[str, int]:
+    merged = dict(left)
+    for reason, count in right.items():
+        merged[reason] = merged.get(reason, 0) + count
+    return merged
+
+
 def _sum(left: _Outcome, right: _Outcome) -> _Outcome:
     return _Outcome(
         created=left.created + right.created,
         updated=left.updated + right.updated,
         unchanged=left.unchanged + right.unchanged,
         source_changed=left.source_changed + right.source_changed,
+        publication=_merge_counts(left.publication, right.publication),
     )
 
 
@@ -294,17 +335,25 @@ async def run_product_import(
 ) -> ImportReport:
     if not options.dry_run and units is None:
         raise ValueError("database units are required unless this is a dry run")
-    report, seen_ids, seen_tokens = ImportReport(), set[str](), set[str]()
+    token = options.page_token
+    report = ImportReport(next_page_token=token)
+    seen_ids, seen_tokens = set[str](), {token} if token is not None else set[str]()
     stage = STAGE_FETCH
     deadline = asyncio.timeout(options.max_seconds)
     try:
         async with deadline:
-            token: str | None = None
             for page_no in range(1, options.max_pages + 1):
                 requested = min(MAX_PRODUCT_PAGE_SIZE, options.limit - report.received)
                 page: ProductsPage = await client.fetch_products(
                     ProductFilters(options.locale), limit=requested, page_token=token
                 )
+                if (
+                    options.require_complete_pages
+                    and page.next_page_token in seen_tokens
+                ):
+                    raise ImportAborted("pagination_repeat")
+                if options.require_complete_pages and len(page.items) > requested:
+                    raise ImportAborted("unrecognised_response")
                 raw_items = page.items[:requested]
                 valid: list[Product] = []
                 skipped = dict(report.skipped)
@@ -323,16 +372,12 @@ async def run_product_import(
                         continue
                     seen_ids.add(product.unique_product_id)
                     valid.append(product)
-                report = ImportReport(
+                report = replace(
+                    report,
                     received=report.received + len(raw_items),
                     valid=report.valid + len(valid),
                     pages=page_no,
-                    stopped_early=report.stopped_early,
                     skipped=skipped,
-                    created=report.created,
-                    updated=report.updated,
-                    unchanged=report.unchanged,
-                    source_changed=report.source_changed,
                 )
                 for start in range(0, len(valid), BATCH_SIZE):
                     if options.dry_run:
@@ -341,7 +386,11 @@ async def run_product_import(
                     stage = STAGE_WRITE
                     async with units() as unit:
                         outcome = await ProductImporter(
-                            unit.store, unit.session, unit.auditor, lambda: now
+                            unit.store,
+                            unit.session,
+                            unit.auditor,
+                            lambda: now,
+                            publish=unit.publish,
                         ).import_batch(valid[start : start + BATCH_SIZE])
                     report = replace(
                         report,
@@ -349,8 +398,13 @@ async def run_product_import(
                         updated=report.updated + outcome.updated,
                         unchanged=report.unchanged + outcome.unchanged,
                         source_changed=report.source_changed + outcome.source_changed,
+                        publication=_merge_counts(
+                            report.publication, outcome.publication
+                        ),
                     )
                 stage = STAGE_FETCH
+                if len(raw_items) == len(page.items):
+                    report = replace(report, next_page_token=page.next_page_token)
                 if report.received >= options.limit and (
                     len(page.items) > requested or page.next_page_token is not None
                 ):
@@ -358,7 +412,7 @@ async def run_product_import(
                 if page.next_page_token is None:
                     return report
                 if page.next_page_token in seen_tokens:
-                    raise ValueError("pagination_repeat")
+                    raise ImportAborted("pagination_repeat")
                 seen_tokens.add(page.next_page_token)
                 token = page.next_page_token
                 if report.received >= options.limit:
@@ -368,8 +422,8 @@ async def run_product_import(
             return report
     except AwinError as error:
         raise ProductImportFailed(report, stage, error.reason.value) from None
+    except ImportAborted as error:
+        raise ProductImportFailed(report, stage, error.reason) from None
     except Exception as error:  # noqa: BLE001 - expose only a safe failure code
-        cause = RUN_DEADLINE if deadline.expired() else type(error).__name__
-        if isinstance(error, ValueError) and str(error) == "pagination_repeat":
-            cause = "pagination_repeat"
+        cause = RUN_DEADLINE if deadline.expired() else failure_cause(error)
         raise ProductImportFailed(report, stage, cause) from None

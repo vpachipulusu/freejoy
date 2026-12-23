@@ -1,0 +1,89 @@
+name: Scheduled Awin sync
+
+on:
+  schedule:
+    - cron: '43 3 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Probe without writes, drain queued requests, or also queue today's sweep
+        type: choice
+        options:
+          - probe
+          - queue
+          - daily
+        default: probe
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scheduled-awin-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: awin-sync
+    timeout-minutes: 25
+    steps:
+      - name: Check rollout and required settings
+        id: guard
+        env:
+          ENABLED: ${{ vars.AWIN_SYNC_ENABLED }}
+          MODE: ${{ inputs.mode || 'daily' }}
+          DATABASE_URL: ${{ secrets.AWIN_SYNC_DATABASE_URL }}
+          AWIN_PUBLISHER_ID: ${{ vars.AWIN_PUBLISHER_ID }}
+          AWIN_OAUTH_API_TOKEN: ${{ secrets.AWIN_OAUTH_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ "$MODE" != probe && "$ENABLED" != true ]]; then
+            echo "::notice::Awin queue processing is disabled; the read-only probe remains available."
+            echo 'enabled=false' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ -z "$DATABASE_URL" || -z "$AWIN_PUBLISHER_ID" || -z "$AWIN_OAUTH_API_TOKEN" ]]; then
+            echo "::error::Configure database access and Awin publisher settings in the awin-sync environment."
+            exit 1
+          fi
+          echo 'enabled=true' >> "$GITHUB_OUTPUT"
+      - if: steps.guard.outputs.enabled == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: steps.guard.outputs.enabled == 'true'
+        uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          version: '0.8.12'
+          enable-cache: false
+      - name: Install worker dependencies
+        if: steps.guard.outputs.enabled == 'true'
+        working-directory: fastapi_backend
+        run: uv sync --frozen --no-dev
+      - name: Run Awin worker
+        if: steps.guard.outputs.enabled == 'true'
+        working-directory: fastapi_backend
+        env:
+          MODE: ${{ inputs.mode || 'daily' }}
+          DATABASE_URL: ${{ secrets.AWIN_SYNC_DATABASE_URL }}
+          AWIN_PUBLISHER_ID: ${{ vars.AWIN_PUBLISHER_ID }}
+          AWIN_OAUTH_API_TOKEN: ${{ secrets.AWIN_OAUTH_API_TOKEN }}
+          AWIN_AUTO_PUBLISH: ${{ vars.AWIN_AUTO_PUBLISH || 'false' }}
+          ENVIRONMENT: production
+          UPSTASH_REDIS_REST_URL: https://unused.invalid
+          UPSTASH_REDIS_REST_TOKEN: unused-placeholder
+          SUBSCRIBER_TOKEN_SECRET: placeholder-unused-by-awin-worker
+          BACKEND_INTERNAL_KEY: placeholder-unused-by-awin-worker
+          RATE_LIMIT_EMAIL_KEY: placeholder-unused-by-awin-worker
+          FIREBASE_ADMIN_PROJECT_ID: unused-placeholder
+          FIREBASE_ADMIN_CLIENT_EMAIL: unused-placeholder@example.invalid
+          FIREBASE_ADMIN_PRIVATE_KEY: unused-placeholder
+        run: |
+          set -euo pipefail
+          case "$MODE" in
+            probe) uv run --no-sync python -m commands.sync_awin --probe ;;
+            queue) uv run --no-sync python -m commands.sync_awin ;;
+            daily) uv run --no-sync python -m commands.sync_awin --daily ;;
+            *) echo "::error::Invalid Awin worker mode"; exit 1 ;;
+          esac
