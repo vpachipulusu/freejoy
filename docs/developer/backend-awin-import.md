@@ -552,3 +552,35 @@ The product client uses the documented `GET https://api.awin.com/public/v1/publi
 Records are keyed by provider plus feed product ID and locale. New products stay unpublished. A repeat run refreshes source-managed values only while the draft remains untouched; if source data changes after editorial review, it preserves the editor's content and records a source-change marker for the admin review page. A changed AWIN tracking URL is not silently replaced. The admin page is `/admin/products`; publication is an explicit action and requires a valid AWIN tracking URL. Public records are listed at `/v1/catalogue/products`, and the browser goes through the first-party `/go/products/{productId}` route to resolve the destination.
 
 The product persistence model and importer are migration `0009` and `commands/import_awin_products.py`. The importer uses the bounded shared HTTP client (TLS verification, redirects disabled, response caps and call limiting) and does not request advertiser sites or resolve feed product links. `--dry-run` is safe for diagnosis, but it still makes a live Awin API request when real credentials are supplied.
+## Daily worker and rollout
+
+The storefront admin Awin page queues runs; it does not call Awin from the browser or start a request-scoped background task. The API under `/v1/admin/awin/import-runs` accepts `POST` (202 and a `Location` status link), paginated `GET`, and `GET /{run_id}`. `offers.read` grants history access; `offers.write` grants queueing dry runs, and live requests also require `offers.publish`. Reuse the optional UUID `request_id` if retrying a submission. A dry run performs no catalogue writes; a live run writes drafts unless the worker's auto-publish switch and all eligibility checks permit publication.
+
+The separate **Scheduled Awin sync** workflow runs at 03:43 UTC or by manual dispatch, only from `main`. Configure a dedicated `awin-sync` GitHub Environment restricted to `main`, with `AWIN_SYNC_DATABASE_URL` and `AWIN_OAUTH_API_TOKEN` as environment secrets and `AWIN_PUBLISHER_ID` as an environment variable. Use `?sslmode=verify-full` and a database role scoped to the queue, import, catalogue and audit writes; it also needs read access to `admin_users` for queued permission rechecks and `app_settings` for publication approvals. Deploy the additive migration and exercise an operator job with that restricted role in non-production. Do not copy these settings to the storefront or repository-wide secrets.
+
+1. Leave `AWIN_SYNC_ENABLED` and `AWIN_AUTO_PUBLISH` unset. Dispatch **probe** using an authorized environment and confirm real read-only access to both Awin sources, joined UK scope and the data shapes/terms needed by the policy. A probe neither writes catalogue records nor consumes the queue. Verify migration and worker behaviour against a non-production database first.
+2. Set `AWIN_SYNC_ENABLED=true` only after the probe succeeds. Dispatch **daily** to queue the UTC day's sweep or **queue** for existing requests; inspect the daily results and manually review the imported drafts. Dispatching twice does not create another scheduled job for the same UTC day.
+3. Keep `AWIN_AUTO_PUBLISH=false` until the mappings and draft results are approved. Setting it to `true` changes future eligible imports only; previously imported or editor-owned material is not bulk-published. Dry runs never publish, and the worker rechecks operator permissions before starting a queued job.
+
+### Publication approvals
+
+The private `app_settings` row with key `awin_sync.publication_approvals` holds the review decisions. Use a reviewed server-side data change; don't grant the worker permission to write its own approvals. The JSON value is keyed by Awin advertiser ID:
+
+```json
+{
+  "123": {
+    "uk_programme": true,
+    "merchant_id": "<existing active merchant ID>",
+    "merchant_host": "shop.example",
+    "category_id": "<existing active non-import category ID>",
+    "product_category": "1234",
+    "code_free_vouchers": { "456": "v1:uk:<reviewed source_hash>" }
+  }
+}
+```
+
+Confirm joined UK programme membership and the existing Awin merchant mapping. Pin the exact merchant host (omit a leading `www.`). For products, use the exact Google product category string and review the display data and tracked destination. For a code-free voucher, review the actual promotion and its material restrictions, confirm the explicit UK scope and time window, then prefix the normalized draft's `offer_imports.source_hash` with `v1:uk:`; confirm the latest and applied hashes agree. The attestation applies only to that snapshot. Offers with claims that require a voucher code stay in manual review because the importer does not retain those codes for auto-publication. Successful automated verification is recorded as source validation in the audit trail, not a manual merchant check.
+
+Monitor workflow failures and the admin timestamps for each source. Alert if a source has no successful live fetch within 48 hours or the oldest queued request exceeds one day. Partial results are not success for that source: inspect the reason and dispatch again as appropriate. For an interrupted worker, the next run recovers the expired claim; after two interrupted attempts the job fails and can be requeued. GitHub may delay schedules or disable them after inactivity, so also monitor missing runs independently.
+
+To halt automatic publication, unset `AWIN_AUTO_PUBLISH`; to halt all queue processing also unset `AWIN_SYNC_ENABLED` and cancel any active workflow if necessary. Leave the migration and queue/audit records in place. Review already-published entries through the normal catalogue controls; disabling the worker does not unpublish them.

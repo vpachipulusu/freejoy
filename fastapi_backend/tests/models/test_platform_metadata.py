@@ -38,6 +38,7 @@ EXPECTED_TABLES = {
     "merchants",
     "offers",
     "product_launches",
+    "awin_import_runs",
     "affiliate_links",
     "click_events",
     "email_subscribers",

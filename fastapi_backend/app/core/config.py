@@ -120,6 +120,7 @@ class Settings(BaseSettings):
     AWIN_PUBLISHER_ID: Annotated[int, Field(gt=0)] | None = None
     AWIN_OAUTH_API_TOKEN: SecretStr | None = None
     AWIN_PRODUCT_LOCALE: str = "en_GB"
+    AWIN_AUTO_PUBLISH: bool = False
 
     model_config = SettingsConfigDict(
         env_file=settings_env_file(),

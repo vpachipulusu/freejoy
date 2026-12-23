@@ -27,3 +27,11 @@ class AdminRepository:
         )
         row = (await self.session.execute(statement)).one_or_none()
         return AdminGrant(row[0], row[1], row[2]) if row is not None else None
+
+    async def get_grant_by_user_id(self, user_id: str) -> AdminGrant | None:
+        admin = await self.session.scalar(
+            select(AdminUser).where(AdminUser.user_id == user_id)
+        )
+        return (
+            AdminGrant(admin.user_id, admin.role, admin.permissions) if admin else None
+        )

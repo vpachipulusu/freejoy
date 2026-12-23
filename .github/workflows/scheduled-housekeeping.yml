@@ -23,7 +23,7 @@
 # disables the schedule and the cron silently stops; re-enable the workflow on the Actions tab). Check by running it
 # by hand with "Run workflow".
 #
-# Not scheduled on purpose: commands.import_awin_offers. It has not been verified against the live Awin API yet.
+# Awin has its own opt-in workflow, environment and rollout checks (scheduled-awin-sync.yml).
 name: Scheduled housekeeping
 
 on:

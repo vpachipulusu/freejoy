@@ -62,8 +62,8 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
       <header className="mb-6">
         <h1 className="text-3xl font-bold">Product review</h1>
         <p className="mt-2 text-muted-foreground">
-          Review AWIN feed records, make editorial changes and publish products explicitly. Imports
-          remain drafts until approved here.
+          Review Awin feed records, make editorial changes and approve drafts that require manual
+          review.
         </p>
       </header>
       <form method="get" role="search" className="mb-6 flex flex-wrap gap-2">

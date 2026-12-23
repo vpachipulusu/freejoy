@@ -2,10 +2,9 @@
 
 ``run_import`` is the whole loop and the only thing the command calls. For each page it asks the client
 for up to ``page_size`` items, treats every item as untrusted (``parse_promotion``), drops duplicates, and
-hands the valid ones to ``OfferImporter`` in batches of ``BATCH_SIZE``, each in its own database unit that
-commits once. A failure stops the run with ``ImportFailed`` carrying the report so far: batches already
-committed stay committed and the next run carries on (the import is idempotent). With ``dry_run`` nothing
-is opened or written: the items are fetched and validated and counted.
+hands the valid ones to ``OfferImporter`` in batches of ``BATCH_SIZE``. The CLI commits each batch; the
+worker stages each in a savepoint. ``ImportFailed`` carries the report so far and the last fully processed
+page. With ``dry_run`` items are fetched, validated, and counted without opening a database unit.
 
 How the run ends, since Awin does not document the last page:
 
@@ -43,6 +42,7 @@ from app.services.awin_offer_import import (
     ImportStore,
     ImportTally,
     OfferImporter,
+    OfferPublisher,
     SystemAuditor,
 )
 from app.services.awin_promotions import (
@@ -75,8 +75,9 @@ class Unit:
     """One database scope: the importer's store, the session that commits, the audit writer."""
 
     store: ImportStore
-    session: Committer
+    session: Committer | None
     auditor: SystemAuditor
+    publish: OfferPublisher | None = None
 
 
 UnitOpener = Callable[[], AbstractAsyncContextManager[Unit]]
@@ -91,6 +92,8 @@ class RunOptions:
     updated_since: date | None = None
     max_seconds: float = DEFAULT_MAX_SECONDS  # the whole run, fetching and writing
     membership: Membership = "joined"  # anything else is for a dry run only
+    cursor: int = 0  # last completely processed page; worker limits use full pages
+    require_complete_pages: bool = False
 
 
 def filters_for(options: RunOptions) -> PromotionFilters:
@@ -105,6 +108,7 @@ class RunReport:
     pages: int = 0
     received: int = 0
     stopped_early: str | None = None  # "limit" or "max_pages": more may exist
+    next_cursor: int | None = None
 
 
 class ImportFailed(Exception):
@@ -196,7 +200,7 @@ def _stop_reason(
         return True, None
     if received >= options.limit:
         return True, "limit"
-    if page_no >= options.max_pages:
+    if page_no - options.cursor >= options.max_pages:
         return True, "max_pages"
     return False, None
 
@@ -211,13 +215,20 @@ async def _write_page(
         batch = promotions[start : start + BATCH_SIZE]
         async with units() as unit:
             importer = OfferImporter(
-                unit.store, unit.session, unit.auditor, lambda: now
+                unit.store,
+                unit.session,
+                unit.auditor,
+                lambda: now,
+                publish=unit.publish,
             )
             written = await importer.import_batch(batch)
-            # Counted at once, with nothing awaited in between, and handed over while the unit is still
-            # open: a deadline that cancels the session's close cannot lose a batch that was committed.
-            # Only a cancellation inside commit() itself can: the failure line says "at least".
             report = replace(report, tally=report.tally.merged(written))
+            committed = unit.session is not None
+            if committed:
+                # The CLI already committed; a deadline during session close must not lose the count.
+                yield report
+        if not committed:
+            # The worker must release the savepoint successfully before counting the batch.
             yield report
 
 
@@ -229,9 +240,11 @@ async def _progress(
 ) -> AsyncIterator[_Progress]:
     page_size = max(MIN_PAGE_SIZE, min(MAX_PAGE_SIZE, options.limit))
     filters = filters_for(options)
-    report, seen = RunReport(), set[int]()
-    for page_no in range(1, options.max_pages + 1):
+    report, seen = RunReport(next_cursor=options.cursor or None), set[int]()
+    for page_no in range(options.cursor + 1, options.cursor + options.max_pages + 1):
         page = await client.fetch_promotions(filters, page=page_no, page_size=page_size)
+        if options.require_complete_pages and len(page.items) > page_size:
+            raise ImportAborted("unrecognised_response")
         _check_not_a_repeat(page.items, seen)
         items = page.items[: options.limit - report.received]
         promotions, skipped = _parse_page(
@@ -239,7 +252,7 @@ async def _progress(
         )
         report = replace(
             report,
-            pages=page_no,
+            pages=report.pages + 1,
             received=report.received + len(items),
             valid=report.valid + len(promotions),
             tally=report.tally.merged(skipped),
@@ -257,7 +270,17 @@ async def _progress(
             options,
             truncated=len(items) < len(page.items),
         )
-        report = replace(report, stopped_early=early)
+        report = replace(
+            report,
+            stopped_early=early,
+            next_cursor=(
+                None
+                if stop and early is None
+                else page_no
+                if len(items) == len(page.items)
+                else report.next_cursor
+            ),
+        )
         yield _Progress(report, STAGE_FETCH)
         if stop:
             return
@@ -282,7 +305,7 @@ async def run_import(
     if options.membership != "joined" and not options.dry_run:
         # Tracking links only work for joined programmes: importing others must be impossible.
         raise ImportFailed(RunReport(), STAGE_BEFORE_FETCH, MEMBERSHIP_NOT_JOINED)
-    progress = _Progress(RunReport(), STAGE_FETCH)
+    progress = _Progress(RunReport(next_cursor=options.cursor or None), STAGE_FETCH)
     deadline = asyncio.timeout(options.max_seconds)
     try:
         async with deadline:

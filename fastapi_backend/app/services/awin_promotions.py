@@ -119,6 +119,7 @@ class Promotion:
     source_url: str | None
     tracking_url: str = field(repr=False)
     has_voucher_code: bool
+    explicit_uk: bool = False
 
 
 class _Reject(Exception):
@@ -303,19 +304,18 @@ def _tracking_url(
     return url
 
 
-def _check_region(item: dict[str, Any]) -> None:
+def _check_region(item: dict[str, Any]) -> bool:
     regions = item.get("regions")
     if regions is None:
-        return
+        return False
     if isinstance(regions, dict):
         listed = regions.get("list")
-        if regions.get("all") is True or (
-            isinstance(listed, list)
-            and any(
-                isinstance(r, dict) and r.get("countryCode") == REGION for r in listed
-            )
+        if isinstance(listed, list) and any(
+            isinstance(r, dict) and r.get("countryCode") == REGION for r in listed
         ):
-            return
+            return True
+        if regions.get("all") is True:
+            return False
     raise _Reject(SkipReason.REGION_MISMATCH)
 
 
@@ -343,7 +343,7 @@ def _build(item: dict[str, Any], now: datetime, publisher_id: int) -> Promotion:
     description = _optional_text(item.get("description"))
     terms = _terms(item.get("terms"))
     start_at, end_at = _window(item, now)
-    _check_region(item)
+    explicit_uk = _check_region(item)
     source_url = _source_url(item)
     return Promotion(
         promotion_id=promotion_id,
@@ -359,6 +359,7 @@ def _build(item: dict[str, Any], now: datetime, publisher_id: int) -> Promotion:
         source_url=source_url,
         tracking_url=_tracking_url(item, publisher_id, advertiser_id, source_url),
         has_voucher_code=_has_voucher_code(item),
+        explicit_uk=explicit_uk,
     )
 
 
