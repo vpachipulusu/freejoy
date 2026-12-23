@@ -147,9 +147,9 @@ describe('catalogueErrorMessage', () => {
       error: 'The offer cannot be published yet: one of its destinations is unavailable.',
     };
 
-    expect(
-      bulkPublishItemErrorMessage(failure, 'The offer could not be published.', 'offer')
-    ).toBe('This offer cannot be published yet: a destination is unavailable.');
+    expect(bulkPublishItemErrorMessage(failure, 'The offer could not be published.', 'offer')).toBe(
+      'This offer cannot be published yet: a destination is unavailable.'
+    );
     expect(
       bulkPublishItemErrorMessage(failure, 'The product could not be published.', 'product')
     ).toBe('This product cannot be published yet: a destination is unavailable.');

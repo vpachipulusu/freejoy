@@ -84,7 +84,8 @@ const PUBLISH_REASONS: Record<string, string> = {
   'its commercial basis has not been confirmed':
     'its commercial basis has not been confirmed (confirm it on the offer page; for a live offer, unpublish it, change its links, then publish again)',
   'one of its destinations is unavailable': 'a destination is unavailable',
-  'one of its destinations could not be checked safely': 'a destination could not be checked safely',
+  'one of its destinations could not be checked safely':
+    'a destination could not be checked safely',
   'one of its destinations could not be confirmed as active':
     'a destination could not be confirmed as active',
 };

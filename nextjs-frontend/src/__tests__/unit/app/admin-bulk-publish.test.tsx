@@ -199,7 +199,9 @@ describe('admin bulk publish', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select Bottle' }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select Mug' }));
     expect(
-      screen.getByText(/source URLs are checked before publish; Awin tracking links are never opened/i)
+      screen.getByText(
+        /source URLs are checked before publish; Awin tracking links are never opened/i
+      )
     ).toBeInTheDocument();
     fireEvent.click(
       screen.getByRole('button', { name: 'Check source URLs and publish selected products' })
