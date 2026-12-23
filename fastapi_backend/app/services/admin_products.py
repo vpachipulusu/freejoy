@@ -231,7 +231,11 @@ class AdminProductService:
         }
         if blocked:
             raise PublishBlocked(sorted(blocked))
-        return await self.publish_product(admin, product_id, review_token)
+        try:
+            return await self.publish_product(admin, product_id, review_token)
+        except Exception:
+            await self._session.rollback()
+            raise
 
     async def archive_product(
         self, admin: AdminContext, product_id: str, review_token: str

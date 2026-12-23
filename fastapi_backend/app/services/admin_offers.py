@@ -307,76 +307,79 @@ class AdminOfferService:
         )
         findings = await probe_targets(probe, targets, max_seconds=30)
 
-        locked = await self._locked(offer_id)
-        previous = await self._require_unchanged(locked, review_token)
-        target = next_status(locked.status, OfferAction.PUBLISH)
-        partner = await self._is_partner_submission(offer_id)
-        if partner and commercial_basis is None:
-            raise PublishBlocked([PublishReason.COMMERCIAL_BASIS_REQUIRED.value])
-        if (
-            not partner
-            and commercial_basis is not None
-            and commercial_basis != locked.commercial_basis
-        ):
-            raise OfferChanged()
-        verified_at = self.clock()
-        await self._require_publishable(
-            replace(locked, last_verified_at=verified_at),
-            basis_confirmed=commercial_basis is not None,
-        )
+        try:
+            locked = await self._locked(offer_id)
+            previous = await self._require_unchanged(locked, review_token)
+            target = next_status(locked.status, OfferAction.PUBLISH)
+            partner = await self._is_partner_submission(offer_id)
+            if partner and commercial_basis is None:
+                raise PublishBlocked([PublishReason.COMMERCIAL_BASIS_REQUIRED.value])
+            if (
+                not partner
+                and commercial_basis is not None
+                and commercial_basis != locked.commercial_basis
+            ):
+                raise OfferChanged()
+            verified_at = self.clock()
+            await self._require_publishable(
+                replace(locked, last_verified_at=verified_at),
+                basis_confirmed=commercial_basis is not None,
+            )
 
-        blocked = {
-            "destination_unreachable"
-            if finding.status is ProbeStatus.UNREACHABLE
-            else "destination_refused"
-            if finding.status is ProbeStatus.REFUSED
-            else "destination_inconclusive"
-            for finding in findings
-            if finding.status is not ProbeStatus.REACHABLE
-        }
-        if blocked:
+            blocked = {
+                "destination_unreachable"
+                if finding.status is ProbeStatus.UNREACHABLE
+                else "destination_refused"
+                if finding.status is ProbeStatus.REFUSED
+                else "destination_inconclusive"
+                for finding in findings
+                if finding.status is not ProbeStatus.REACHABLE
+            }
+            if blocked:
+                raise PublishBlocked(sorted(blocked))
+
+            changes: dict[str, Any] = {
+                "last_verified_at": verified_at,
+                "status": target,
+            }
+            if partner and commercial_basis is not None:
+                changes["commercial_basis"] = commercial_basis
+            if partner:
+                fresh = await self._fresh_partner_slug(locked)
+                if fresh is not None:
+                    changes["slug"] = fresh
+            updated = await self.store.update(offer_id, changes)
+            await self.auditor.record(
+                actor,
+                action="admin.offers.verify",
+                resource=RESOURCE,
+                resource_id=offer_id,
+                before={"last_verified_at": locked.last_verified_at},
+                after={"last_verified_at": verified_at},
+                details={"automated_destination_checks": len(findings)},
+            )
+            await self.auditor.record(
+                actor,
+                action="admin.offers.publish",
+                resource=RESOURCE,
+                resource_id=offer_id,
+                before=(
+                    {
+                        "status": locked.status.value,
+                        "commercial_basis": locked.commercial_basis.value,
+                    }
+                    if partner
+                    else {"status": locked.status.value}
+                ),
+                after=self._transition_after(OfferAction.PUBLISH, target, updated),
+                details={"basis_confirmed": commercial_basis is not None},
+            )
+            detail = await self._detail(updated, previous)
+            await self.session.commit()
+            return detail
+        except Exception:
             await self.session.rollback()
-            raise PublishBlocked(sorted(blocked))
-
-        changes: dict[str, Any] = {
-            "last_verified_at": verified_at,
-            "status": target,
-        }
-        if partner and commercial_basis is not None:
-            changes["commercial_basis"] = commercial_basis
-        if partner:
-            fresh = await self._fresh_partner_slug(locked)
-            if fresh is not None:
-                changes["slug"] = fresh
-        updated = await self.store.update(offer_id, changes)
-        await self.auditor.record(
-            actor,
-            action="admin.offers.verify",
-            resource=RESOURCE,
-            resource_id=offer_id,
-            before={"last_verified_at": locked.last_verified_at},
-            after={"last_verified_at": verified_at},
-            details={"automated_destination_checks": len(findings)},
-        )
-        await self.auditor.record(
-            actor,
-            action="admin.offers.publish",
-            resource=RESOURCE,
-            resource_id=offer_id,
-            before=(
-                {
-                    "status": locked.status.value,
-                    "commercial_basis": locked.commercial_basis.value,
-                }
-                if partner
-                else {"status": locked.status.value}
-            ),
-            after=self._transition_after(OfferAction.PUBLISH, target, updated),
-            details={"basis_confirmed": commercial_basis is not None},
-        )
-        detail = await self._detail(updated, previous)
-        await self.session.commit()
-        return detail
+            raise
 
     async def update_offer(
         self,

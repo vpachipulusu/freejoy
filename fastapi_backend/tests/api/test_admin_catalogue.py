@@ -383,6 +383,44 @@ async def test_bulk_publish_offers_returns_success_and_failure_for_each_offer(ha
     ]
 
 
+async def test_bulk_publish_offers_rolls_back_locked_failure_and_processes_next_item(
+    harness,
+):
+    offers = [
+        offer("first", source_url="https://shop.example.com/first"),
+        offer("changed", source_url="https://shop.example.com/changed"),
+        offer("last", source_url="https://shop.example.com/last"),
+    ]
+    harness.offers.offers.update({item.id: item for item in offers})
+    original_get = harness.offers.get
+
+    async def change_after_lock(offer_id: str, *, lock: bool = False):
+        if lock and offer_id == "changed":
+            harness.offers.offers[offer_id] = replace(
+                harness.offers.offers[offer_id], title="Changed while checking"
+            )
+        return await original_get(offer_id, lock=lock)
+
+    harness.offers.get = change_after_lock
+    async with harness.client() as client:
+        items = [
+            {"offer_id": item.id, **await token_body(client, item.id)}
+            for item in offers
+        ]
+        result = await client.post(
+            "/v1/admin/offers/bulk-publish", json={"items": items}
+        )
+
+    results = result.json()["data"]["items"]
+    assert [item["success"] for item in results] == [True, False, True]
+    assert results[1]["code"] == "offer_changed"
+    assert harness.session.commits == 2
+    assert harness.session.rollbacks == 1
+    assert harness.offers.offers["first"].status is OfferStatus.PUBLISHED
+    assert harness.offers.offers["changed"].status is OfferStatus.DRAFT
+    assert harness.offers.offers["last"].status is OfferStatus.PUBLISHED
+
+
 async def test_bulk_publish_offers_reports_unreachable_destination_without_verifying(
     harness,
 ):
@@ -482,6 +520,52 @@ async def test_bulk_publish_products_returns_success_and_failure_for_each_produc
     assert harness.products.records["ready"].status.value == "PUBLISHED"
     assert harness.products.records["stale"].status.value == "DRAFT"
     assert [row["action"] for row in harness.auditor.rows] == ["admin.products.publish"]
+
+
+async def test_bulk_publish_products_rolls_back_locked_failure_and_processes_next_item(
+    harness,
+):
+    products = [
+        make_product("first"),
+        make_product("changed"),
+        make_product("last"),
+    ]
+    harness.products.records.update({item.id: item for item in products})
+    original_get = harness.products.get
+
+    async def change_after_lock(product_id: str, *, lock: bool = False):
+        if lock and product_id == "changed":
+            harness.products.records[product_id] = replace(
+                harness.products.records[product_id], title="Changed while checking"
+            )
+        return await original_get(product_id, lock=lock)
+
+    harness.products.get = change_after_lock
+
+    from app.services.product_fingerprint import product_review_token
+
+    async with harness.client() as client:
+        result = await client.post(
+            "/v1/admin/products/bulk-publish",
+            json={
+                "items": [
+                    {
+                        "product_id": item.id,
+                        "review_token": product_review_token(item),
+                    }
+                    for item in products
+                ]
+            },
+        )
+
+    results = result.json()["data"]["items"]
+    assert [item["success"] for item in results] == [True, False, True]
+    assert results[1]["code"] == "offer_changed"
+    assert harness.session.commits == 2
+    assert harness.session.rollbacks == 1
+    assert harness.products.records["first"].status.value == "PUBLISHED"
+    assert harness.products.records["changed"].status.value == "DRAFT"
+    assert harness.products.records["last"].status.value == "PUBLISHED"
 
 
 async def test_verify_then_publish_then_illegal_repeat(harness):
