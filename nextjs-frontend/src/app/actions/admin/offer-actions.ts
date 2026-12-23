@@ -127,11 +127,7 @@ export async function prepareOffersBulkPublishAction(
     const offers: OfferDetailView[] = [];
     for (const result of results) {
       if (!result.success) {
-        return failed(
-          result,
-          OFFER_NOT_FOUND_MESSAGE,
-          'Admin bulk offer review failed'
-        );
+        return failed(result, OFFER_NOT_FOUND_MESSAGE, 'Admin bulk offer review failed');
       }
       offers.push(toOfferDetail(result.data));
     }

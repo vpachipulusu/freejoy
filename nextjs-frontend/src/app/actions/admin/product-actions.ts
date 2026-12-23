@@ -102,9 +102,7 @@ export async function publishProductAction(
 
 export async function bulkPublishProductsAction(
   input: unknown
-): Promise<
-  { success: true; data: BulkProductPublishResult } | { success: false; error: string }
-> {
+): Promise<{ success: true; data: BulkProductPublishResult } | { success: false; error: string }> {
   return asAdmin(async () => {
     const parsed = bulkTransitionSchema.safeParse(input);
     if (!parsed.success) {
@@ -121,10 +119,7 @@ export async function bulkPublishProductsAction(
       logCatalogueFailure('Admin bulk product publish failed', result);
       return {
         success: false,
-        error: catalogueErrorMessage(
-          result,
-          'The selected products could not be published.'
-        ),
+        error: catalogueErrorMessage(result, 'The selected products could not be published.'),
       };
     }
 

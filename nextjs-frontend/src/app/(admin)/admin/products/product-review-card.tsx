@@ -32,11 +32,7 @@ export function ProductReviewCard({
 }: {
   product: ApiAdminProduct;
   selected?: boolean;
-  onSelectionChange?: (
-    productId: string,
-    reviewToken: string,
-    selected: boolean
-  ) => void;
+  onSelectionChange?: (productId: string, reviewToken: string, selected: boolean) => void;
   onDirtyChange?: (productId: string, reviewToken: string, dirty: boolean) => void;
   selectionDisabled?: boolean;
   bulkPublishPending?: boolean;
@@ -127,10 +123,7 @@ export function ProductReviewCard({
                 aria-label={`Select ${product.title}`}
                 checked={selected}
                 disabled={
-                  controlsDisabled ||
-                  selectionDisabled ||
-                  product.status !== 'DRAFT' ||
-                  isDirty
+                  controlsDisabled || selectionDisabled || product.status !== 'DRAFT' || isDirty
                 }
                 onChange={(event) =>
                   onSelectionChange(product.id, product.review_token, event.target.checked)

@@ -92,9 +92,7 @@ export function patchAdminOffer(offerId: string, body: UpdateOfferRequest) {
 }
 
 export function bulkPublishAdminOffers(items: BulkPublishOffersRequest['items']) {
-  return callBackend((client) =>
-    adminBulkPublishOffers({ client, body: { items } })
-  );
+  return callBackend((client) => adminBulkPublishOffers({ client, body: { items } }));
 }
 
 /**

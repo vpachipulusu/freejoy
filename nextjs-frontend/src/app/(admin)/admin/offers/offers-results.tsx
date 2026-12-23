@@ -82,10 +82,7 @@ export async function OffersResults({ query }: { query: OffersQuery }) {
         </div>
       ) : (
         <>
-          <OffersTable
-            key={`${query.page}|${rows.map((row) => row.id).join('|')}`}
-            rows={rows}
-          />
+          <OffersTable key={`${query.page}|${rows.map((row) => row.id).join('|')}`} rows={rows} />
           <p className="pt-3 text-sm text-muted-foreground">
             {rangeText(query.page, rows.length, total)}
           </p>

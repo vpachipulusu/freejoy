@@ -45,9 +45,7 @@ export function ProductsReviewList({ products }: { products: ApiAdminProduct[] }
     setSelectedTokens(
       allSelected
         ? {}
-        : Object.fromEntries(
-            eligibleDrafts.map((product) => [product.id, product.review_token])
-          )
+        : Object.fromEntries(eligibleDrafts.map((product) => [product.id, product.review_token]))
     );
     setResults(null);
     setMessage('');
@@ -104,9 +102,7 @@ export function ProductsReviewList({ products }: { products: ApiAdminProduct[] }
             disabled={pending || eligibleDrafts.length === 0}
             onClick={togglePageSelection}
           >
-            {allSelected
-              ? 'Clear page selection'
-              : 'Select all saved draft products on this page'}
+            {allSelected ? 'Clear page selection' : 'Select all saved draft products on this page'}
           </button>
           <button
             type="button"

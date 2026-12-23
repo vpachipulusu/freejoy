@@ -56,12 +56,9 @@ export function OffersTable({ rows }: { rows: OfferTableRow[] }) {
   const [pending, startTransition] = useTransition();
   const selectableRows = rows.filter(isSelectable);
   const selectedRows = selectableRows.filter((row) => selectedIds.includes(row.id));
-  const allSelected =
-    selectableRows.length > 0 && selectedRows.length === selectableRows.length;
+  const allSelected = selectableRows.length > 0 && selectedRows.length === selectableRows.length;
   const missingBasis = Boolean(
-    preparedOffers?.some(
-      (offer) => offer.needsBasisConfirmation && !basisChoices[offer.id]
-    )
+    preparedOffers?.some((offer) => offer.needsBasisConfirmation && !basisChoices[offer.id])
   );
   const preparedIsStale = Boolean(
     preparedOffers?.some((offer) => {
@@ -72,9 +69,7 @@ export function OffersTable({ rows }: { rows: OfferTableRow[] }) {
 
   function updateSelection(offerId: string, selected: boolean) {
     setSelectedIds((current) =>
-      selected
-        ? Array.from(new Set([...current, offerId]))
-        : current.filter((id) => id !== offerId)
+      selected ? Array.from(new Set([...current, offerId])) : current.filter((id) => id !== offerId)
     );
     setPreparedOffers(null);
     setBasisChoices({});
@@ -102,9 +97,7 @@ export function OffersTable({ rows }: { rows: OfferTableRow[] }) {
       }
       setPreparedOffers(prepared.data);
       setBasisChoices({});
-      setOfferTitles(
-        Object.fromEntries(prepared.data.map((offer) => [offer.id, offer.title]))
-      );
+      setOfferTitles(Object.fromEntries(prepared.data.map((offer) => [offer.id, offer.title])));
       setResults(null);
     });
   }
@@ -124,9 +117,7 @@ export function OffersTable({ rows }: { rows: OfferTableRow[] }) {
         preparedOffers.map((offer) => ({
           offerId: offer.id,
           reviewToken: offer.reviewToken,
-          ...(offer.needsBasisConfirmation
-            ? { commercialBasis: basisChoices[offer.id] }
-            : {}),
+          ...(offer.needsBasisConfirmation ? { commercialBasis: basisChoices[offer.id] } : {}),
         }))
       );
       setPreparedOffers(null);
@@ -207,10 +198,7 @@ export function OffersTable({ rows }: { rows: OfferTableRow[] }) {
                         : 'Confirm the commercial basis'}
                     </legend>
                     {COMMERCIAL_BASIS_OPTIONS.map((option) => (
-                      <label
-                        key={option.value}
-                        className="inline-flex min-h-11 items-center gap-2"
-                      >
+                      <label key={option.value} className="inline-flex min-h-11 items-center gap-2">
                         <input
                           type="radio"
                           name={`commercial-basis-${offer.id}`}

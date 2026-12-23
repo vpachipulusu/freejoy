@@ -105,7 +105,9 @@ describe('admin bulk publish', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select Coffee sample' }));
     fireEvent.click(screen.getByRole('button', { name: 'Prepare selected offers' }));
 
-    expect(await screen.findByText('Confirm the commercial basis for each offer that needs it.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Confirm the commercial basis for each offer that needs it.')
+    ).toBeInTheDocument();
     const basisGroup = screen.getByRole('group', { name: 'Commercial basis for Coffee sample' });
     fireEvent.click(within(basisGroup).getByRole('radio', { name: 'Affiliate' }));
     fireEvent.click(screen.getByRole('button', { name: 'Publish selected offers' }));
@@ -120,7 +122,9 @@ describe('admin bulk publish', () => {
       ])
     );
     expect(await screen.findByText('Coffee sample published.')).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Review selected offers' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: 'Review selected offers' })
+    ).not.toBeInTheDocument();
   });
 
   it('shows success and failure for every selected product', async () => {
@@ -139,7 +143,11 @@ describe('admin bulk publish', () => {
       },
     });
 
-    render(<ProductsReviewList products={[product('product-1', 'Bottle'), product('product-2', 'Mug')]} />);
+    render(
+      <ProductsReviewList
+        products={[product('product-1', 'Bottle'), product('product-2', 'Mug')]}
+      />
+    );
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select Bottle' }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select Mug' }));
     fireEvent.click(screen.getByRole('button', { name: 'Publish selected products' }));
