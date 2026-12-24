@@ -175,6 +175,64 @@ describe('admin bulk publish', () => {
     expect(screen.getByText('1 selected')).toBeInTheDocument();
   });
 
+  it('shows loading feedback and prevents a second offer publish while the request is pending', async () => {
+    let resolvePublish!: (result: {
+      success: true;
+      data: { items: { offerId: string; success: true; title: string }[] };
+    }) => void;
+    mocks.prepareOffersBulkPublishAction.mockResolvedValue({
+      success: true,
+      data: [
+        {
+          id: 'offer-1',
+          title: 'Coffee sample',
+          status: 'DRAFT',
+          updatedAt: '2026-03-06T10:00:00Z',
+          reviewToken: 'b'.repeat(64),
+          commercialBasis: 'EDITORIAL',
+          needsBasisConfirmation: false,
+          basisIsPlaceholder: false,
+        },
+      ],
+    });
+    mocks.bulkPublishOffersAction.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolvePublish = resolve;
+        })
+    );
+
+    render(<OffersTable rows={[offerRow]} />);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select Coffee sample' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Review selected offers' }));
+    await screen.findByRole('heading', { name: 'Review selected offers' });
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Check links, verify and publish selected offers' })
+      ).toBeEnabled()
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Check links, verify and publish selected offers' })
+    );
+
+    const pendingButton = await screen.findByRole('button', {
+      name: /checking links, verifying and publishing selected offers/i,
+    });
+    expect(pendingButton).toBeDisabled();
+    expect(within(pendingButton).getByRole('status')).toHaveTextContent(
+      'Checking links, verifying and publishing selected offers'
+    );
+    fireEvent.click(pendingButton);
+    expect(mocks.bulkPublishOffersAction).toHaveBeenCalledOnce();
+
+    resolvePublish({
+      success: true,
+      data: { items: [{ offerId: 'offer-1', success: true, title: 'Coffee sample' }] },
+    });
+    expect(await screen.findByText('Coffee sample published.')).toBeInTheDocument();
+  });
+
   it('shows success and failure for every selected product', async () => {
     mocks.bulkPublishProductsAction.mockResolvedValue({
       success: true,

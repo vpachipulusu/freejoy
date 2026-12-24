@@ -21,6 +21,7 @@ import {
   type OfferBulkPublishItemResult,
 } from '@/app/actions/admin/offer-actions';
 import { formatAdminDate } from '../_components/format-admin-date';
+import { Spinner } from '@/components/ui/spinner';
 import { OfferImportBadge } from './_components/offer-import-badge';
 import { OfferRowActions } from './_components/offer-row-actions';
 import { OfferStatusPill } from './_components/offer-status-pill';
@@ -54,6 +55,8 @@ export function OffersTable({ rows }: { rows: OfferTableRow[] }) {
   const [results, setResults] = useState<OfferBulkPublishItemResult[] | null>(null);
   const [message, setMessage] = useState('');
   const [pending, startTransition] = useTransition();
+  const [publishing, startPublishingTransition] = useTransition();
+  const busy = pending || publishing;
   const selectableRows = rows.filter(isSelectable);
   const selectedRows = selectableRows.filter((row) => selectedIds.includes(row.id));
   const allSelected = selectableRows.length > 0 && selectedRows.length === selectableRows.length;
@@ -112,7 +115,7 @@ export function OffersTable({ rows }: { rows: OfferTableRow[] }) {
       return;
     }
     setMessage('');
-    startTransition(async () => {
+    startPublishingTransition(async () => {
       const published = await bulkPublishOffersAction(
         preparedOffers.map((offer) => ({
           offerId: offer.id,
@@ -143,7 +146,7 @@ export function OffersTable({ rows }: { rows: OfferTableRow[] }) {
           <button
             type="button"
             className="inline-flex min-h-11 items-center rounded-md border px-4 font-medium"
-            disabled={pending}
+            disabled={busy}
             onClick={togglePageSelection}
           >
             {allSelected ? 'Clear selection' : 'Select all eligible offers on this page'}
@@ -151,7 +154,7 @@ export function OffersTable({ rows }: { rows: OfferTableRow[] }) {
           <button
             type="button"
             className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 font-medium text-primary-foreground"
-            disabled={pending || selectedRows.length === 0}
+            disabled={busy || selectedRows.length === 0}
             onClick={prepareSelected}
           >
             Review selected offers
@@ -238,15 +241,23 @@ export function OffersTable({ rows }: { rows: OfferTableRow[] }) {
             <button
               type="button"
               className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 font-medium text-primary-foreground"
-              disabled={pending || missingBasis || preparedIsStale}
+              disabled={busy || missingBasis || preparedIsStale}
+              aria-busy={publishing}
               onClick={publishSelected}
             >
-              Check links, verify and publish selected offers
+              {publishing ? (
+                <span role="status" className="inline-flex items-center gap-2">
+                  <Spinner size="sm" decorative />
+                  Checking links, verifying and publishing selected offers
+                </span>
+              ) : (
+                'Check links, verify and publish selected offers'
+              )}
             </button>
             <button
               type="button"
               className="inline-flex min-h-11 items-center rounded-md border px-4 font-medium"
-              disabled={pending}
+              disabled={busy}
               onClick={() => {
                 setPreparedOffers(null);
                 setBasisChoices({});
@@ -294,7 +305,7 @@ export function OffersTable({ rows }: { rows: OfferTableRow[] }) {
                       type="checkbox"
                       aria-label={`Select ${row.title}`}
                       checked={selectedIds.includes(row.id)}
-                      disabled={pending}
+                      disabled={busy}
                       onChange={(event) => updateSelection(row.id, event.target.checked)}
                     />
                     <span className="sr-only">Select {row.title}</span>
