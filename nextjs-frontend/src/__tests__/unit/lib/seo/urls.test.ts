@@ -24,10 +24,10 @@ describe('siteOrigin in development and test', () => {
 });
 
 describe('siteOrigin in production', () => {
-  it('throws when NEXT_PUBLIC_APP_URL is unset and the app is not on Vercel', () => {
+  it('uses the configured production site when NEXT_PUBLIC_APP_URL is unset', () => {
     stubEnv({ NODE_ENV: 'production' });
 
-    expect(() => siteOrigin()).toThrow(/NEXT_PUBLIC_APP_URL must be set/);
+    expect(siteOrigin()).toBe('https://www.grabyourperks.co.uk');
   });
 
   it('accepts an https origin and strips the trailing slash', () => {
@@ -60,10 +60,14 @@ describe('siteOrigin in production', () => {
     expect(siteOrigin()).toBe('https://freejoy-git.vercel.app');
   });
 
-  it('does not throw on Vercel with nothing configured and no deployment URL', () => {
-    stubEnv({ NODE_ENV: 'production', VERCEL_ENV: 'production' });
+  it('uses the production domain rather than the deployment URL for production canonicals', () => {
+    stubEnv({
+      NODE_ENV: 'production',
+      VERCEL_ENV: 'production',
+      VERCEL_URL: 'freejoy-abc123.vercel.app',
+    });
 
-    expect(siteOrigin()).toBe('http://localhost:3000');
+    expect(siteOrigin()).toBe('https://www.grabyourperks.co.uk');
   });
 });
 

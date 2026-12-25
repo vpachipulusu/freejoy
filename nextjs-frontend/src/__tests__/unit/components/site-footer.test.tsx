@@ -54,6 +54,15 @@ describe('site footer links', () => {
       'href',
       '/freebies?type=free_sample'
     );
+    expect(within(types).queryByRole('link', { name: 'Cashback' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Email alerts' })).toHaveAttribute('href', '/alerts');
+  });
+
+  it('does not render stray bullet separators in the legal navigation', () => {
+    render(<SiteFooter />);
+
+    expect(
+      screen.getByRole('navigation', { name: 'Legal and about' })
+    ).not.toHaveTextContent('•');
   });
 });
