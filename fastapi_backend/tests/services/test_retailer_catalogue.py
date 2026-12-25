@@ -207,6 +207,29 @@ async def test_launch_uses_explicit_release_evidence_and_never_publishes():
     assert row.offer_id is None
 
 
+async def test_launch_without_approved_category_is_skipped():
+    store, auditor, _ = approved()
+    service = CatalogueService(
+        store,
+        auditor,
+        {("shop", "adapter"): ApprovedMapping("merchant", CommercialBasis.EDITORIAL)},
+    )
+    item = LaunchEvidence(
+        "launch-uncategorised",
+        "https://shop.example/new-product",
+        "Uncategorised launch",
+        "Announced for August",
+        LaunchStage.COMING_SOON,
+        date(2026, 8, 20),
+    )
+
+    result = await service.apply_discovery("shop", "adapter", [item], now=NOW)
+
+    assert result.skipped == 1
+    assert store.targets == {}
+    assert store.provenance == {}
+
+
 @pytest.mark.parametrize("count,outcome", [(1, "matched"), (2, "ambiguous")])
 async def test_exact_cross_source_reconciliation_never_takes_ownership(count, outcome):
     store, _, service = approved()
