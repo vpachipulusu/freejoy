@@ -39,6 +39,7 @@ EDITABLE_FIELDS = frozenset(
         "image_url",
         "tracking_url",
         "join_url",
+        "category_id",
     }
 )
 URL_FIELDS = frozenset({"source_url", "image_url", "tracking_url", "join_url"})
@@ -64,6 +65,8 @@ class ProductStore(Protocol):
     async def update(
         self, product_id: str, values: dict[str, Any]
     ) -> ProductRecord: ...
+
+    async def enabled_category_slug(self, category_id: str) -> str | None: ...
 
 
 @dataclass(frozen=True)
@@ -116,6 +119,15 @@ class AdminProductService:
         if not changes or changes.keys() - EDITABLE_FIELDS:
             raise InvalidInput("invalid_product_fields")
         cleaned = dict(changes)
+        if "category_id" in cleaned:
+            category_id = cleaned["category_id"]
+            if not isinstance(category_id, str) or not category_id:
+                raise InvalidInput("unknown_category")
+            category_slug = await self._store.enabled_category_slug(category_id)
+            if category_slug is None:
+                raise InvalidInput("unknown_category")
+            cleaned["category_auto_assigned"] = False
+            cleaned["category_review_required"] = category_slug == "other"
         for field in URL_FIELDS & cleaned.keys():
             if cleaned[field] is not None:
                 try:
@@ -169,6 +181,8 @@ class AdminProductService:
         product = await self._reviewed_product(product_id, review_token)
         if product.status is not ProductStatus.DRAFT:
             raise IllegalTransition(product.status.value, "publish")
+        if product.category_review_required:
+            raise PublishBlocked(["category_review_required"])
         if product.tracking_url is None:
             raise PublishBlocked(["no_destination"])
         updated = await self._store.update(
@@ -200,6 +214,8 @@ class AdminProductService:
             raise OfferChanged()
         if product.status is not ProductStatus.DRAFT:
             raise IllegalTransition(product.status.value, "publish")
+        if product.category_review_required:
+            raise PublishBlocked(["category_review_required"])
         if product.tracking_url is None:
             raise PublishBlocked(["no_destination"])
 

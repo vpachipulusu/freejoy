@@ -10,6 +10,7 @@ import {
   updateProductAction,
   type ProductActionResult,
 } from '@/app/actions/admin/product-actions';
+import type { ProductCategoryOption } from './products-review-list';
 
 function statusLabel(status: ApiAdminProduct['status']): string {
   switch (status) {
@@ -24,6 +25,7 @@ function statusLabel(status: ApiAdminProduct['status']): string {
 
 export function ProductReviewCard({
   product,
+  categoryOptions,
   selected = false,
   onSelectionChange,
   onDirtyChange,
@@ -31,6 +33,7 @@ export function ProductReviewCard({
   bulkPublishPending = false,
 }: {
   product: ApiAdminProduct;
+  categoryOptions: ProductCategoryOption[];
   selected?: boolean;
   onSelectionChange?: (productId: string, reviewToken: string, selected: boolean) => void;
   onDirtyChange?: (productId: string, reviewToken: string, dirty: boolean) => void;
@@ -44,30 +47,35 @@ export function ProductReviewCard({
   const [title, setTitle] = useState(product.title);
   const [description, setDescription] = useState(product.description ?? '');
   const [brand, setBrand] = useState(product.brand ?? '');
+  const [categoryId, setCategoryId] = useState(product.category_id);
   const [savedValues, setSavedValues] = useState({
     title: product.title,
     description: product.description ?? '',
     brand: product.brand ?? '',
+    categoryId: product.category_id,
   });
   const [message, setMessage] = useState('');
   const [pending, startTransition] = useTransition();
   const isDirty =
     title !== savedValues.title ||
     description !== savedValues.description ||
-    brand !== savedValues.brand;
+    brand !== savedValues.brand ||
+    categoryId !== savedValues.categoryId;
 
   function reportDirty(changes: Partial<typeof savedValues>) {
     const next = {
       title: changes.title ?? title,
       description: changes.description ?? description,
       brand: changes.brand ?? brand,
+      categoryId: changes.categoryId ?? categoryId,
     };
     onDirtyChange?.(
       product.id,
       product.review_token,
       next.title !== savedValues.title ||
         next.description !== savedValues.description ||
-        next.brand !== savedValues.brand
+        next.brand !== savedValues.brand ||
+        next.categoryId !== savedValues.categoryId
     );
   }
 
@@ -99,10 +107,11 @@ export function ProductReviewCard({
           title,
           description: description || null,
           brand: brand || null,
+          ...(categoryId !== savedValues.categoryId ? { category_id: categoryId } : {}),
         }),
       'Product changes saved.',
       () => {
-        setSavedValues({ title, description, brand });
+        setSavedValues({ title, description, brand, categoryId });
         onDirtyChange?.(product.id, product.review_token, false);
       }
     );
@@ -123,7 +132,11 @@ export function ProductReviewCard({
                 aria-label={`Select ${product.title}`}
                 checked={selected}
                 disabled={
-                  controlsDisabled || selectionDisabled || product.status !== 'DRAFT' || isDirty
+                  controlsDisabled ||
+                  selectionDisabled ||
+                  product.status !== 'DRAFT' ||
+                  product.category_review_required ||
+                  isDirty
                 }
                 onChange={(event) =>
                   onSelectionChange(product.id, product.review_token, event.target.checked)
@@ -172,6 +185,14 @@ export function ProductReviewCard({
         </div>
       ) : null}
 
+      {product.category_review_required ? (
+        <div role="status" className="mb-4 rounded-md border border-warn p-3 text-sm">
+          Choose a category before publishing this product. Source taxonomy:{' '}
+          {product.product_type || 'no product type'};{' '}
+          {product.google_product_category || 'no Google category'}.
+        </div>
+      ) : null}
+
       <dl className="mb-4 grid gap-2 text-sm sm:grid-cols-2">
         <div>
           <dt className="font-medium">Advertiser IDs</dt>
@@ -199,6 +220,30 @@ export function ProductReviewCard({
 
       {canEdit ? (
         <form onSubmit={save} className="grid gap-4">
+          <div className="grid gap-1">
+            <label htmlFor={`${titleId}-category`} className="font-medium">
+              Category
+            </label>
+            <select
+              id={`${titleId}-category`}
+              className="min-h-11 rounded-md border bg-background px-3"
+              value={categoryId}
+              disabled={controlsDisabled || categoryOptions.length === 0}
+              onChange={(event) => {
+                setCategoryId(event.target.value);
+                reportDirty({ categoryId: event.target.value });
+              }}
+            >
+              {!categoryOptions.some((option) => option.id === categoryId) ? (
+                <option value={categoryId}>Current category unavailable</option>
+              ) : null}
+              {categoryOptions.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.name}
+                </option>
+              ))}
+            </select>
+          </div>
           <div className="grid gap-1">
             <label htmlFor={titleId} className="font-medium">
               Title
@@ -265,7 +310,7 @@ export function ProductReviewCard({
               <button
                 type="button"
                 className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 font-medium text-primary-foreground"
-                disabled={controlsDisabled}
+                disabled={controlsDisabled || product.category_review_required}
                 onClick={() =>
                   run(() => publishProductAction(product.id, transitionInput), 'Product published.')
                 }

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { fetchAdminProducts, ADMIN_PRODUCTS_PAGE_SIZE } from '@/lib/api/admin-products';
+import { fetchAdminCategories } from '@/lib/api/admin-categories';
 import { catalogueErrorMessage } from '@/lib/api/admin-catalogue-errors';
 import { logCatalogueFailure } from '@/lib/api/admin-catalogue-log';
 import { requireAdminPage } from '../_lib/require-admin-page';
@@ -40,6 +41,15 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
     offset: (page - 1) * ADMIN_PRODUCTS_PAGE_SIZE,
     q: query,
   });
+  const categoryResult = await fetchAdminCategories();
+  const categoryOptions = categoryResult.success
+    ? categoryResult.data.categories
+        .filter((category) => category.enabled)
+        .map(({ id, name }) => ({ id, name }))
+    : [];
+  if (!categoryResult.success) {
+    logCatalogueFailure('Admin products page: categories failed', categoryResult);
+  }
 
   if (!result.success) {
     logCatalogueFailure('Admin products page: list failed', result);
@@ -88,6 +98,11 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
       <p className="mb-4 text-sm text-muted-foreground">
         Showing {items.length} of {total} product records
       </p>
+      {!categoryResult.success ? (
+        <p role="alert" className="mb-4 rounded-md border border-warn p-3 text-sm">
+          Enabled categories could not be loaded. Category review and reassignment are unavailable.
+        </p>
+      ) : null}
       {items.length === 0 ? (
         <p className="rounded-md border p-6 text-muted-foreground">
           No products match this search.
@@ -96,6 +111,7 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
         <ProductsReviewList
           key={`${page}|${items.map((product) => product.id).join('|')}`}
           products={items}
+          categoryOptions={categoryOptions}
         />
       )}
       {(page > 1 || hasNext) && (

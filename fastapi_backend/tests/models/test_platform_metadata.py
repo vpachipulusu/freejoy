@@ -41,6 +41,7 @@ EXPECTED_TABLES = {
     "awin_import_runs",
     "retailer_import_runs",
     "retailer_import_settings",
+    "retailer_discovery_candidates",
     "retailer_provenance",
     "affiliate_links",
     "click_events",

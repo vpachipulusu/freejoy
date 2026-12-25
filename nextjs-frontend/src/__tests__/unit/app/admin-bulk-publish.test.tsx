@@ -50,6 +50,10 @@ const offerRow: OfferTableRow = {
 const product = (id: string, title: string): ApiAdminProduct => ({
   id,
   external_id: `en_GB:gtin:${id}`,
+  category_id: 'category-beauty',
+  category_review_required: false,
+  google_product_category: null,
+  product_type: null,
   locale: 'en_GB',
   product_id: id,
   title,
@@ -286,6 +290,19 @@ describe('admin bulk publish', () => {
       screen.getByRole('button', { name: 'Check source URLs and publish selected products' })
     ).toBeDisabled();
     expect(screen.getByText('Save edits before bulk publishing this product.')).toBeInTheDocument();
+  });
+
+  it('excludes products awaiting category review from bulk publishing', () => {
+    render(
+      <ProductsReviewList
+        products={[{ ...product('product-1', 'Unclassified'), category_review_required: true }]}
+      />
+    );
+
+    expect(screen.getByRole('checkbox', { name: 'Select Unclassified' })).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: 'Check source URLs and publish selected products' })
+    ).toBeDisabled();
   });
 
   it('does not keep a product selected when its review token changes', () => {

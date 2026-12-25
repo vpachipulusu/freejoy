@@ -34,6 +34,7 @@ describe('site-wide slogans', () => {
     expect(container.textContent).not.toMatch(ABSOLUTES);
     expect(container.textContent).not.toMatch(/daily|£0/i);
     expect(container.textContent).toMatch(/terms/i);
+    expect(container).not.toHaveTextContent('Good stuff. Terms upfront.');
   });
 
   it('the tagline and description (footer, metadata, manifest) make no zero-cost or quality claim', () => {

@@ -15,7 +15,6 @@ const EXPLORE_LINKS = [
 
 const OFFER_TYPE_LINKS = [
   { href: '/freebies?type=free_sample', label: 'Free samples' },
-  { href: '/freebies?type=cashback', label: 'Cashback' },
   { href: '/freebies?type=voucher', label: 'Vouchers' },
   { href: '/freebies?type=competition', label: 'Competitions' },
 ] as const;
@@ -101,14 +100,9 @@ export function SiteFooter() {
             UK offers and deals — always check the brand&apos;s own terms before claiming.
           </p>
           <nav aria-label="Legal and about">
-            <ul className="flex flex-wrap gap-x-1 gap-y-1">
-              {FOOTER_LINKS.map(({ href, label }, index) => (
-                <li key={href} className="flex items-center">
-                  {index > 0 && (
-                    <span aria-hidden="true" className="px-1 text-border">
-                      •
-                    </span>
-                  )}
+            <ul className="flex flex-wrap gap-x-3 gap-y-1">
+              {FOOTER_LINKS.map(({ href, label }) => (
+                <li key={href}>
                   <Link
                     href={href}
                     className="inline-flex min-h-11 items-center rounded-pill px-1.5 transition-colors hover:text-foreground"

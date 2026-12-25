@@ -28,6 +28,7 @@ def test_revision_constants_match_the_migration_tree() -> None:
     assert len(heads) == 1
     assert heads[0] == PLATFORM_HEAD
     assert tuple(oldest_first) == PLATFORM_REVISIONS
+    assert PLATFORM_HEAD == "0014"
 
 
 def test_database_at_the_code_head_is_not_pending() -> None:

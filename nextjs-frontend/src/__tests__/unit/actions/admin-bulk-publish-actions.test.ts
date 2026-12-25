@@ -7,6 +7,10 @@ const mocks = vi.hoisted(() => ({
   fetchAdminOffer: vi.fn(),
   bulkPublishAdminOffers: vi.fn(),
   bulkPublishAdminProducts: vi.fn(),
+  updateAdminProduct: vi.fn(),
+  publishAdminProduct: vi.fn(),
+  archiveAdminProduct: vi.fn(),
+  dismissAdminProductSourceChange: vi.fn(),
   revalidatePath: vi.fn(),
   revalidateCatalogue: vi.fn(),
   logError: vi.fn(),
@@ -32,14 +36,27 @@ vi.mock('@/lib/api/admin-products', async () => {
   const actual = await vi.importActual<typeof import('@/lib/api/admin-products')>(
     '@/lib/api/admin-products'
   );
-  return { ...actual, bulkPublishAdminProducts: mocks.bulkPublishAdminProducts };
+  return {
+    ...actual,
+    bulkPublishAdminProducts: mocks.bulkPublishAdminProducts,
+    updateAdminProduct: mocks.updateAdminProduct,
+    publishAdminProduct: mocks.publishAdminProduct,
+    archiveAdminProduct: mocks.archiveAdminProduct,
+    dismissAdminProductSourceChange: mocks.dismissAdminProductSourceChange,
+  };
 });
 
 import {
   bulkPublishOffersAction,
   prepareOffersBulkPublishAction,
 } from '@/app/actions/admin/offer-actions';
-import { bulkPublishProductsAction } from '@/app/actions/admin/product-actions';
+import {
+  archiveProductAction,
+  bulkPublishProductsAction,
+  dismissProductSourceChangeAction,
+  publishProductAction,
+  updateProductAction,
+} from '@/app/actions/admin/product-actions';
 import { OFFER_NOT_FOUND_MESSAGE } from '@/lib/api/admin-catalogue-errors';
 
 const ok = <T>(data: T) => ({ success: true as const, data });
@@ -299,5 +316,93 @@ describe('bulkPublishProductsAction', () => {
     expect(result.success).toBe(false);
     expect(JSON.stringify(result)).not.toContain('backend details');
     expect(mocks.logError).toHaveBeenCalled();
+  });
+});
+
+describe('product review actions', () => {
+  const reviewToken = 'a'.repeat(64);
+  const validProduct = {
+    review_token: reviewToken,
+    title: 'Reviewed product',
+    description: null,
+    brand: null,
+    category_id: 'category-beauty',
+  };
+
+  it('rejects invalid product edits and transition tokens before calling the API', async () => {
+    await expect(
+      updateProductAction('product-1', { ...validProduct, title: ' ' })
+    ).resolves.toEqual({
+      success: false,
+      error: 'Check the title, description and brand, then try again.',
+    });
+    await expect(publishProductAction('product-1', { review_token: 'invalid' })).resolves.toEqual({
+      success: false,
+      error: 'This product needs to be reloaded before review.',
+    });
+    expect(mocks.updateAdminProduct).not.toHaveBeenCalled();
+    expect(mocks.publishAdminProduct).not.toHaveBeenCalled();
+  });
+
+  it('saves valid product edits and maps backend failures to a safe message', async () => {
+    mocks.updateAdminProduct.mockResolvedValueOnce(ok({ id: 'product-1' }));
+    await expect(updateProductAction('product-1', validProduct)).resolves.toEqual({
+      success: true,
+      data: null,
+    });
+    expect(mocks.updateAdminProduct).toHaveBeenCalledWith('product-1', validProduct);
+    expect(mocks.revalidateCatalogue).toHaveBeenCalledWith(['/products', '/admin/products']);
+
+    mocks.updateAdminProduct.mockResolvedValueOnce(failed());
+    const result = await updateProductAction('product-1', validProduct);
+    expect(result).toMatchObject({ success: false, error: expect.any(String) });
+    expect(JSON.stringify(result)).not.toContain('backend details');
+    expect(mocks.logError).toHaveBeenCalled();
+  });
+
+  it('uses the correct transition endpoint and refreshes after successful actions', async () => {
+    mocks.publishAdminProduct.mockResolvedValueOnce(ok({ id: 'product-1' }));
+    mocks.archiveAdminProduct.mockResolvedValueOnce(ok({ id: 'product-1' }));
+    mocks.dismissAdminProductSourceChange.mockResolvedValueOnce(ok({ id: 'product-1' }));
+
+    await expect(publishProductAction('product-1', { review_token: reviewToken })).resolves.toEqual(
+      {
+        success: true,
+        data: null,
+      }
+    );
+    await expect(archiveProductAction('product-1', { review_token: reviewToken })).resolves.toEqual(
+      {
+        success: true,
+        data: null,
+      }
+    );
+    await expect(
+      dismissProductSourceChangeAction('product-1', { review_token: reviewToken })
+    ).resolves.toEqual({ success: true, data: null });
+
+    expect(mocks.publishAdminProduct).toHaveBeenCalledWith('product-1', {
+      review_token: reviewToken,
+    });
+    expect(mocks.archiveAdminProduct).toHaveBeenCalledWith('product-1', {
+      review_token: reviewToken,
+    });
+    expect(mocks.dismissAdminProductSourceChange).toHaveBeenCalledWith('product-1', {
+      review_token: reviewToken,
+    });
+    expect(mocks.revalidateCatalogue).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not refresh after a failed transition', async () => {
+    mocks.publishAdminProduct.mockResolvedValueOnce(failed());
+
+    await expect(
+      publishProductAction('product-1', { review_token: reviewToken })
+    ).resolves.toMatchObject({
+      success: false,
+      error: expect.any(String),
+    });
+    expect(mocks.logError).toHaveBeenCalled();
+    expect(mocks.revalidateCatalogue).not.toHaveBeenCalled();
   });
 });

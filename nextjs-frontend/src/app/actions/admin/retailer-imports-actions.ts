@@ -7,7 +7,12 @@ import { asAdmin, resourceIdSchema } from '@/lib/api/admin-catalogue-action';
 import { RATE_LIMITED_MESSAGE } from '@/lib/api/admin-catalogue-errors';
 import { logCatalogueFailure } from '@/lib/api/admin-catalogue-log';
 import { adminErrorMessage } from '@/lib/api/admin-errors';
-import { enqueueAdminRetailerRun, updateAdminRetailer } from '@/lib/api/admin-retailer-imports';
+import {
+  enqueueAdminRetailerRun,
+  reviewAdminRetailerCandidate,
+  searchAdminRetailerCandidates,
+  updateAdminRetailer,
+} from '@/lib/api/admin-retailer-imports';
 
 const settingsSchema = z.strictObject({
   enabled: z.boolean(),
@@ -20,6 +25,62 @@ const enqueueSchema = z.strictObject({
   retailer_ids: z.array(resourceIdSchema).min(1).max(12).nullish(),
   request_id: z.uuid().nullish(),
 });
+
+const discoveryDecisionSchema = z.enum(['approved', 'skipped']);
+
+export async function searchRetailerCandidatesAction() {
+  return asAdmin<{ results_seen: number; unique_candidates: number; new_candidates: number }>(
+    async () => {
+      const result = await searchAdminRetailerCandidates();
+      if (!result.success) {
+        logCatalogueFailure('Admin retailer imports: discovery search failed', result);
+        return {
+          success: false,
+          error:
+            result.status === 503
+              ? 'Retailer search is not configured. Add BRAVE_SEARCH_API_KEY to the backend environment.'
+              : result.status === 429
+                ? RATE_LIMITED_MESSAGE
+                : 'Retailer search could not run. Check the backend discovery configuration and try again.',
+        };
+      }
+      revalidatePath(RETAILER_IMPORTS_PATH);
+      return {
+        success: true,
+        data: {
+          results_seen: result.data.results_seen,
+          unique_candidates: result.data.unique_candidates,
+          new_candidates: result.data.new_candidates,
+        },
+      };
+    }
+  );
+}
+
+export async function reviewRetailerCandidateAction(id: unknown, decision: unknown) {
+  return asAdmin<undefined>(async () => {
+    const candidateId = resourceIdSchema.safeParse(id);
+    const parsedDecision = discoveryDecisionSchema.safeParse(decision);
+    if (!candidateId.success || !parsedDecision.success) {
+      return { success: false, error: 'Choose a valid retailer candidate decision.' };
+    }
+    const result = await reviewAdminRetailerCandidate(candidateId.data, parsedDecision.data);
+    if (!result.success) {
+      logCatalogueFailure('Admin retailer imports: candidate review failed', result);
+      return {
+        success: false,
+        error:
+          result.status === 403
+            ? 'You need offer editing permission to review retailer candidates.'
+            : result.status === 404
+              ? 'That retailer candidate no longer exists. Refresh and try again.'
+              : adminErrorMessage(result, 'The retailer candidate could not be updated.'),
+      };
+    }
+    revalidatePath(RETAILER_IMPORTS_PATH);
+    return { success: true, data: undefined };
+  });
+}
 
 export async function updateRetailerAction(id: unknown, input: unknown) {
   return asAdmin<undefined>(async () => {

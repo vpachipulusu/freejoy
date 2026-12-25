@@ -11,6 +11,7 @@ from app.models.platform.product import ProductStatus
 from app.repositories.products import ProductRecord
 from app.services.awin_product_import import (
     ImportOptions,
+    ProductPublisher,
     ProductUnit,
     run_product_import,
 )
@@ -75,9 +76,21 @@ class FakeStore:
     def __init__(self) -> None:
         self.products: dict[str, ProductRecord] = {}
         self.counter = 0
+        self.category_ids = {
+            "beauty": "category-beauty",
+            "food-drink": "category-food-drink",
+            "baby-kids": "category-baby-kids",
+            "pets": "category-pets",
+            "home-cleaning": "category-home-cleaning",
+            "health-wellness": "category-health-wellness",
+            "other": "category-other",
+        }
 
     async def lock_import_run(self) -> None:
         pass
+
+    async def category_id_for_slug(self, slug: str) -> str | None:
+        return self.category_ids.get(slug)
 
     async def get_by_external_id(
         self, external_id: str, *, lock: bool = False
@@ -110,10 +123,11 @@ class FakeDatabase:
         self.store = FakeStore()
         self.auditor = FakeAuditor()
         self.commits = 0
+        self.publish: ProductPublisher | None = None
 
     @asynccontextmanager
     async def unit(self) -> AsyncIterator[ProductUnit]:
-        yield ProductUnit(self.store, FakeSession(), self.auditor)
+        yield ProductUnit(self.store, FakeSession(), self.auditor, self.publish)
         self.commits += 1
 
 
@@ -141,6 +155,125 @@ async def test_import_creates_draft_and_repeat_is_idempotent() -> None:
     assert stored.status is ProductStatus.DRAFT
     assert db.commits == 2
     assert db.auditor.actions == ["admin.products.import"]
+
+
+async def test_import_routes_from_product_type_before_google_category() -> None:
+    db = FakeDatabase()
+    item = {
+        **RAW,
+        "product": {
+            **RAW["product"],
+            "productType": "Home & Garden > Kitchen",
+            "googleProductCategory": "Beauty & Personal Care",
+        },
+    }
+
+    await run(FakeClient([product_page(item)]), db)
+
+    stored = db.store.products["en_GB:gtin:036000291452"]
+    assert stored.product_type == "Home & Garden > Kitchen"
+    assert stored.google_product_category == "Beauty & Personal Care"
+    assert getattr(stored, "category_id", None) == "category-home-cleaning"
+    assert getattr(stored, "category_auto_assigned", None) is True
+    assert getattr(stored, "category_review_required", None) is False
+    assert stored.status is ProductStatus.DRAFT
+
+
+async def test_import_uses_google_category_when_product_type_is_unrecognized() -> None:
+    db = FakeDatabase()
+    item = {
+        **RAW,
+        "product": {
+            **RAW["product"],
+            "productType": "Miscellaneous",
+            "googleProductCategory": "Food, Beverages & Tobacco > Beverages",
+        },
+    }
+
+    await run(FakeClient([product_page(item)]), db)
+
+    stored = db.store.products["en_GB:gtin:036000291452"]
+    assert stored.product_type == "Miscellaneous"
+    assert stored.google_product_category == "Food, Beverages & Tobacco > Beverages"
+    assert getattr(stored, "category_id", None) == "category-food-drink"
+    assert getattr(stored, "category_review_required", None) is False
+
+
+async def test_import_routes_unclassified_products_to_reviewable_other() -> None:
+    db = FakeDatabase()
+
+    await run(FakeClient([product_page(RAW)]), db)
+
+    stored = db.store.products["en_GB:gtin:036000291452"]
+    assert getattr(stored, "category_id", None) == "category-other"
+    assert getattr(stored, "category_review_required", None) is True
+    assert stored.status is ProductStatus.DRAFT
+
+
+async def test_import_does_not_auto_publish_unclassified_products() -> None:
+    db = FakeDatabase()
+    published: list[str] = []
+
+    async def publish(_product: Any, record: ProductRecord) -> str:
+        published.append(record.id)
+        return "published"
+
+    db.publish = publish
+
+    report = await run(FakeClient([product_page(RAW)]), db)
+
+    assert report.created == 1
+    assert published == []
+    assert db.store.products["en_GB:gtin:036000291452"].status is ProductStatus.DRAFT
+
+
+async def test_source_taxonomy_refreshes_an_auto_assigned_category() -> None:
+    db = FakeDatabase()
+    initial = {
+        **RAW,
+        "product": {**RAW["product"], "productType": "Beauty > skincare"},
+    }
+    await run(FakeClient([product_page(initial)]), db)
+    changed = {
+        **initial,
+        "product": {**initial["product"], "productType": "Home > kitchen"},
+    }
+
+    report = await run(FakeClient([product_page(changed)]), db)
+
+    stored = db.store.products["en_GB:gtin:036000291452"]
+    assert report.updated == 1
+    assert stored.product_type == "Home > kitchen"
+    assert stored.category_id == "category-home-cleaning"
+    assert stored.category_auto_assigned is True
+
+
+async def test_source_taxonomy_refresh_preserves_an_editor_category() -> None:
+    db = FakeDatabase()
+    initial = {
+        **RAW,
+        "product": {**RAW["product"], "productType": "Beauty > skincare"},
+    }
+    await run(FakeClient([product_page(initial)]), db)
+    imported = db.store.products["en_GB:gtin:036000291452"]
+    edited = dataclasses.replace(
+        imported,
+        category_id="category-pets",
+        category_auto_assigned=False,
+        category_review_required=False,
+    )
+    db.store.products[edited.external_id] = edited
+    changed = {
+        **initial,
+        "product": {**initial["product"], "productType": "Home > kitchen"},
+    }
+
+    await run(FakeClient([product_page(changed)]), db)
+
+    stored = db.store.products[edited.external_id]
+    assert stored.product_type == "Home > kitchen"
+    assert stored.category_id == "category-pets"
+    assert stored.category_auto_assigned is False
 
 
 async def test_source_updates_refresh_only_an_untouched_draft() -> None:

@@ -23,11 +23,16 @@ describe('siteConfig', () => {
   });
 
   it('takes url and supportEmail from env with safe defaults', async () => {
+    vi.stubEnv('NODE_ENV', 'test');
     vi.stubEnv('NEXT_PUBLIC_APP_URL', '');
     vi.stubEnv('NEXT_PUBLIC_SUPPORT_EMAIL', '');
     const defaults = await loadSiteConfig();
     expect(defaults.url).toBe('http://localhost:3000');
     expect(defaults.supportEmail).toContain('@');
+
+    vi.stubEnv('NODE_ENV', 'production');
+    const productionDefaults = await loadSiteConfig();
+    expect(productionDefaults.url).toBe('https://www.grabyourperks.co.uk');
 
     vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://shop.example.com');
     vi.stubEnv('NEXT_PUBLIC_SUPPORT_EMAIL', 'help@shop.example.com');

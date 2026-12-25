@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   gate: vi.fn(),
   retailers: vi.fn(),
+  candidates: vi.fn(),
   history: vi.fn(),
   detail: vi.fn(),
   update: vi.fn(),
@@ -15,6 +16,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: mocks.refresh }
 vi.mock('@/app/(admin)/admin/_lib/require-admin-page', () => ({ requireAdminPage: mocks.gate }));
 vi.mock('@/lib/api/admin-retailer-imports', () => ({
   fetchAdminRetailers: mocks.retailers,
+  fetchAdminRetailerCandidates: mocks.candidates,
   fetchAdminRetailerRuns: mocks.history,
   fetchAdminRetailerRun: mocks.detail,
 }));
@@ -63,6 +65,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   mocks.gate.mockResolvedValue(undefined);
   mocks.retailers.mockResolvedValue({ success: true, data: [] });
+  mocks.candidates.mockResolvedValue({ success: true, data: { items: [], total: 0 } });
   mocks.history.mockResolvedValue({ success: true, data: { items: [], total: 0 } });
 });
 
@@ -80,9 +83,13 @@ describe('retailer imports pages', () => {
     expect(mocks.detail).not.toHaveBeenCalled();
   });
 
-  it('shows a neutral empty source list without offering to queue a run', async () => {
+  it('offers automatic candidate discovery when no safe sources are configured', async () => {
     render(await AdminRetailerImportsPage({ searchParams: Promise.resolve({}) }));
-    expect(screen.getByText('No approved retailer sources are configured.')).toBeVisible();
+    expect(screen.getByText(/No safe retailer source adapters are configured/)).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Search for UK retailers' })).toBeVisible();
+    expect(
+      screen.getByText(/does not fetch the retailer site or create catalogue drafts/)
+    ).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Queue run' })).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Run history' })).toBeVisible();
     expect(screen.getByRole('link', { name: /offers/i })).toHaveAttribute('href', '/admin/offers');

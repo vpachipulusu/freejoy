@@ -45,7 +45,7 @@ _SOURCE_KEY = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:/-]{0,127}")
 class ApprovedMapping:
     merchant_id: str
     commercial_basis: CommercialBasis
-    category_id: str | None = None
+    category_id: str
 
 
 # Source approval, a commercial basis, and catalogue references must be reviewed explicitly.
@@ -138,9 +138,7 @@ class CatalogueStore(Protocol):
         self, row: RetailerProvenance, *, lock: bool = False
     ) -> CatalogueTarget | None: ...
     async def content_token(self, target: CatalogueTarget) -> str: ...
-    async def valid_references(
-        self, merchant_id: str, category_id: str | None
-    ) -> bool: ...
+    async def valid_references(self, merchant_id: str, category_id: str) -> bool: ...
     async def insert_target(self, target: CatalogueTarget) -> None: ...
     async def insert_provenance(self, row: RetailerProvenance) -> None: ...
 
@@ -341,8 +339,12 @@ class CatalogueService:
         now: datetime,
     ) -> CatalogueResult:
         mapping = self.mappings.get((registry_id or retailer_id, adapter_key))
-        if mapping is None or not await self.store.valid_references(
-            mapping.merchant_id, mapping.category_id
+        if (
+            mapping is None
+            or mapping.category_id is None
+            or not await self.store.valid_references(
+                mapping.merchant_id, mapping.category_id
+            )
         ):
             return CatalogueResult(skipped=len(items))
 
@@ -455,9 +457,10 @@ class CatalogueService:
                 ):
                     return CatalogueResult(stale=1)
             result = CatalogueResult(matched=1)
-        elif isinstance(item, OfferEvidence) and (
-            mapping.category_id is None
-            or (item.end_at is not None and item.end_at <= now)
+        elif (
+            isinstance(item, OfferEvidence)
+            and item.end_at is not None
+            and item.end_at <= now
         ):
             return CatalogueResult(skipped=1)
         else:

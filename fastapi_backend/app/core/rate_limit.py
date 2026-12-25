@@ -108,6 +108,10 @@ OUTBOUND_OFFER_CAP_SIGNAL_POLICY = RateLimitPolicy(
 ADMIN_SYNC_POLICY = RateLimitPolicy(
     "admin_sync", limit=3, window_seconds=60, fail_closed=True
 )
+# Search is an external metered call; cap each admin at two bounded batches per five minutes.
+ADMIN_RETAILER_DISCOVERY_POLICY = RateLimitPolicy(
+    "admin_retailer_discovery", limit=2, window_seconds=5 * 60, fail_closed=True
+)
 
 
 # One IPv6 subscriber usually holds a whole /64, so a per-address key would give one client 2**64 buckets.

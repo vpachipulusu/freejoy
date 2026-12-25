@@ -6,10 +6,14 @@ from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_session
-from app.api.v1.admin_retailer_imports import get_retailer_run_service
+from app.api.v1.admin_retailer_imports import (
+    get_retailer_discovery_service,
+    get_retailer_run_service,
+)
 from app.api.v1.router import api_router
 from app.core.retailer_sources import RETAILERS, RetailerSource, SourcePage
 from app.models.platform.retailer_run import RetailerImportRun, RetailerImportSetting
+from app.services.retailer_discovery import DiscoverySummary, RetailerSearchError
 from app.services.retailer_runs import RetailerRequestError
 from tests.api.test_admin_catalogue import Harness
 
@@ -21,6 +25,10 @@ PREFIX = "/v1/admin/retailer-imports"
     [
         ("/retailers", "GET", None),
         ("/retailers/{retailer_id}", "PATCH", None),
+        ("/discovery/search", "POST", None),
+        ("/discovery/candidates", "GET", None),
+        ("/discovery/candidates/{candidate_id}/approve", "POST", None),
+        ("/discovery/candidates/{candidate_id}/skip", "POST", None),
         ("/import-runs", "POST", 202),
         ("/import-runs", "GET", None),
         ("/import-runs/{run_id}", "GET", None),
@@ -118,6 +126,141 @@ async def test_queue_refusals_are_explicit(harness, reason, status):
     async with harness.client("retailer") as client:
         response = await client.post(PREFIX + "/import-runs", json={})
     assert response.status_code == status
+
+
+@pytest.mark.parametrize(
+    ("permissions", "path", "method", "status"),
+    [
+        ([], "/discovery/search", "POST", 403),
+        ([], "/discovery/candidates", "GET", 403),
+        (["offers.read"], "/discovery/search", "POST", 403),
+    ],
+)
+async def test_discovery_permissions_are_enforced(
+    harness, permissions, path, method, status
+):
+    harness.grants["retailer"] = permissions
+    async with harness.client("retailer") as client:
+        response = await client.request(method, PREFIX + path)
+    assert response.status_code == status
+
+
+async def test_discovery_surfaces_missing_provider_configuration_without_leaking_details(
+    harness,
+):
+    class Service:
+        async def discover(self, admin):
+            del admin
+            raise RetailerSearchError("search_unconfigured")
+
+    harness.app.dependency_overrides[get_retailer_discovery_service] = lambda: Service()
+    harness.grants["retailer"] = ["offers.write"]
+    async with harness.client("retailer") as client:
+        response = await client.post(PREFIX + "/discovery/search")
+    assert response.status_code == 503
+    assert response.json() == {
+        "success": False,
+        "error": "Retailer discovery is not configured",
+    }
+
+
+async def test_discovery_search_returns_only_bounded_summary(harness):
+    class Service:
+        async def discover(self, admin):
+            assert admin.user_id == "retailer"
+            return DiscoverySummary(60, 27, 12, 3, 0)
+
+    harness.app.dependency_overrides[get_retailer_discovery_service] = lambda: Service()
+    harness.grants["retailer"] = ["offers.write"]
+    async with harness.client("retailer") as client:
+        response = await client.post(PREFIX + "/discovery/search")
+    assert response.status_code == 200
+    assert response.headers["Cache-Control"] == "no-store"
+    assert response.json()["data"] == {
+        "results_seen": 60,
+        "unique_candidates": 27,
+        "new_candidates": 12,
+        "invalid_results": 3,
+        "storage_limit_reached": 0,
+    }
+
+
+async def test_retailer_candidate_approve_and_skip_are_auditable_decisions(harness):
+    from app.models.platform.retailer_discovery_candidate import (
+        RetailerDiscoveryCandidate,
+    )
+
+    candidate = RetailerDiscoveryCandidate(
+        id="candidate-1",
+        domain="example.co.uk",
+        source_url="https://example.co.uk/offers",
+        title="Example offers",
+        snippet="Untrusted search excerpt",
+        query="UK retailer free samples official brand offers",
+        status="pending",
+        first_seen_at=datetime(2026, 12, 25, tzinfo=UTC),
+        last_seen_at=datetime(2026, 12, 25, tzinfo=UTC),
+        reviewed_by=None,
+        reviewed_at=None,
+    )
+
+    class Service:
+        async def review(self, admin, candidate_id, status):
+            assert admin.user_id == "retailer"
+            assert candidate_id == candidate.id
+            candidate.status = status
+            return candidate
+
+    harness.app.dependency_overrides[get_retailer_discovery_service] = lambda: Service()
+    harness.grants["retailer"] = ["offers.write"]
+    async with harness.client("retailer") as client:
+        approved = await client.post(
+            PREFIX + "/discovery/candidates/candidate-1/approve"
+        )
+        skipped = await client.post(PREFIX + "/discovery/candidates/candidate-1/skip")
+    assert approved.status_code == skipped.status_code == 200
+    assert approved.json()["data"]["status"] == "approved"
+    assert skipped.json()["data"]["status"] == "skipped"
+    assert "Untrusted search excerpt" in skipped.json()["data"]["snippet"]
+
+
+async def test_retailer_candidate_queue_filters_and_paginates(harness):
+    from app.models.platform.retailer_discovery_candidate import (
+        RetailerDiscoveryCandidate,
+    )
+
+    candidate = RetailerDiscoveryCandidate(
+        id="candidate-1",
+        domain="example.co.uk",
+        source_url="https://example.co.uk/offers",
+        title="Example offers",
+        snippet="Search excerpt",
+        query="UK retailer free samples official brand offers",
+        status="pending",
+        first_seen_at=datetime(2026, 12, 25, tzinfo=UTC),
+        last_seen_at=datetime(2026, 12, 25, tzinfo=UTC),
+        reviewed_by=None,
+        reviewed_at=None,
+    )
+
+    class Store:
+        async def list(self, status, limit, offset):
+            assert (status, limit, offset) == ("pending", 10, 20)
+            return [candidate], 21
+
+    class Service:
+        store = Store()
+
+    harness.app.dependency_overrides[get_retailer_discovery_service] = lambda: Service()
+    harness.grants["retailer"] = ["offers.read"]
+    async with harness.client("retailer") as client:
+        response = await client.get(
+            PREFIX + "/discovery/candidates?status=pending&limit=10&offset=20"
+        )
+    assert response.status_code == 200
+    assert response.headers["Cache-Control"] == "no-store"
+    assert response.json()["data"]["total"] == 21
+    assert response.json()["data"]["items"][0]["domain"] == "example.co.uk"
 
 
 async def test_read_approved_settings_and_disable_stale_page_selection(

@@ -62,6 +62,8 @@ fastar==0.12.0
     # via
     #   fastapi
     #   fastapi-cloud-cli
+filelock==4.1.1
+    # via tldextract
 firebase-admin==7.7.0
     # via yourapp-backend
 google-api-core==2.42.0
@@ -131,6 +133,7 @@ idna==3.20
     #   email-validator
     #   httpx
     #   requests
+    #   tldextract
 jinja2==3.1.6
     # via fastapi
 mako==1.4.3
@@ -223,6 +226,10 @@ requests==2.34.2
     #   google-cloud-storage
     #   opentelemetry-exporter-http-transport
     #   opentelemetry-exporter-otlp-proto-http
+    #   requests-file
+    #   tldextract
+requests-file==3.0.1
+    # via tldextract
 rich==15.0.0
     # via
     #   rich-toolkit
@@ -245,6 +252,8 @@ sqlalchemy==2.1.4
     #   yourapp-backend
 starlette==1.8.0
     # via fastapi
+tldextract==5.4.0
+    # via yourapp-backend
 typer==0.27.3
     # via
     #   fastapi-cli

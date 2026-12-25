@@ -3660,6 +3660,22 @@ export type ProductAdminData = {
      */
     external_id: string;
     /**
+     * Category Id
+     */
+    category_id: string;
+    /**
+     * Category Review Required
+     */
+    category_review_required: boolean;
+    /**
+     * Google Product Category
+     */
+    google_product_category: string | null;
+    /**
+     * Product Type
+     */
+    product_type: string | null;
+    /**
      * Locale
      */
     locale: string;
@@ -4343,6 +4359,99 @@ export type RefundResponse = {
     data: RefundData;
 };
 
+/**
+ * RetailerDiscoveryCandidateView
+ */
+export type RetailerDiscoveryCandidateView = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Domain
+     */
+    domain: string;
+    /**
+     * Source Url
+     */
+    source_url: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Snippet
+     */
+    snippet: string | null;
+    /**
+     * Query
+     */
+    query: string;
+    status: RetailerDiscoveryStatus;
+    /**
+     * First Seen At
+     */
+    first_seen_at: string;
+    /**
+     * Last Seen At
+     */
+    last_seen_at: string;
+    /**
+     * Reviewed At
+     */
+    reviewed_at: string | null;
+};
+
+/**
+ * RetailerDiscoveryPage
+ */
+export type RetailerDiscoveryPage = {
+    /**
+     * Items
+     */
+    items: Array<RetailerDiscoveryCandidateView>;
+    /**
+     * Total
+     */
+    total: number;
+    /**
+     * Limit
+     */
+    limit: number;
+    /**
+     * Offset
+     */
+    offset: number;
+};
+
+/**
+ * RetailerDiscoverySearchData
+ */
+export type RetailerDiscoverySearchData = {
+    /**
+     * Results Seen
+     */
+    results_seen: number;
+    /**
+     * Unique Candidates
+     */
+    unique_candidates: number;
+    /**
+     * New Candidates
+     */
+    new_candidates: number;
+    /**
+     * Invalid Results
+     */
+    invalid_results: number;
+    /**
+     * Storage Limit Reached
+     */
+    storage_limit_reached: number;
+};
+
+export type RetailerDiscoveryStatus = 'pending' | 'approved' | 'skipped';
+
 export type RetailerMode = 'discover' | 'validate_published';
 
 /**
@@ -4358,6 +4467,39 @@ export type RetailerQueuedRun = {
      * Status Url
      */
     status_url: string;
+};
+
+/**
+ * RetailerResponse[RetailerDiscoveryCandidateView]
+ */
+export type RetailerResponseRetailerDiscoveryCandidateView = {
+    /**
+     * Success
+     */
+    success?: true;
+    data: RetailerDiscoveryCandidateView;
+};
+
+/**
+ * RetailerResponse[RetailerDiscoveryPage]
+ */
+export type RetailerResponseRetailerDiscoveryPage = {
+    /**
+     * Success
+     */
+    success?: true;
+    data: RetailerDiscoveryPage;
+};
+
+/**
+ * RetailerResponse[RetailerDiscoverySearchData]
+ */
+export type RetailerResponseRetailerDiscoverySearchData = {
+    /**
+     * Success
+     */
+    success?: true;
+    data: RetailerDiscoverySearchData;
 };
 
 /**
@@ -5403,6 +5545,10 @@ export type UpdateProductRequest = {
      * Review Token
      */
     review_token: string;
+    /**
+     * Category Id
+     */
+    category_id?: string | null;
     /**
      * Title
      */
@@ -10639,6 +10785,261 @@ export type AdminAwinGetRunResponses = {
 };
 
 export type AdminAwinGetRunResponse = AdminAwinGetRunResponses[keyof AdminAwinGetRunResponses];
+
+export type AdminRetailerSearchCandidatesData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Internal-Key
+         */
+        'X-Internal-Key'?: string | null;
+        /**
+         * X-Session-Token
+         */
+        'X-Session-Token'?: string | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/admin/retailer-imports/discovery/search';
+};
+
+export type AdminRetailerSearchCandidatesErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: CatalogueErrorResponse;
+    /**
+     * Conflict
+     */
+    409: CatalogueErrorResponse;
+    /**
+     * Invalid request
+     */
+    422: CatalogueErrorResponse;
+    /**
+     * Search limit reached
+     */
+    429: ErrorResponse;
+    /**
+     * Internal server error
+     */
+    500: ErrorResponse;
+    /**
+     * Search provider unavailable
+     */
+    502: ErrorResponse;
+    /**
+     * Search is not configured
+     */
+    503: ErrorResponse;
+};
+
+export type AdminRetailerSearchCandidatesError = AdminRetailerSearchCandidatesErrors[keyof AdminRetailerSearchCandidatesErrors];
+
+export type AdminRetailerSearchCandidatesResponses = {
+    /**
+     * Successful Response
+     */
+    200: RetailerResponseRetailerDiscoverySearchData;
+};
+
+export type AdminRetailerSearchCandidatesResponse = AdminRetailerSearchCandidatesResponses[keyof AdminRetailerSearchCandidatesResponses];
+
+export type AdminRetailerListCandidatesData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Internal-Key
+         */
+        'X-Internal-Key'?: string | null;
+        /**
+         * X-Session-Token
+         */
+        'X-Session-Token'?: string | null;
+    };
+    path?: never;
+    query?: {
+        /**
+         * Status
+         */
+        status?: RetailerDiscoveryStatus | null;
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Offset
+         */
+        offset?: number;
+    };
+    url: '/v1/admin/retailer-imports/discovery/candidates';
+};
+
+export type AdminRetailerListCandidatesErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: CatalogueErrorResponse;
+    /**
+     * Conflict
+     */
+    409: CatalogueErrorResponse;
+    /**
+     * Invalid request
+     */
+    422: CatalogueErrorResponse;
+    /**
+     * Internal server error
+     */
+    500: ErrorResponse;
+};
+
+export type AdminRetailerListCandidatesError = AdminRetailerListCandidatesErrors[keyof AdminRetailerListCandidatesErrors];
+
+export type AdminRetailerListCandidatesResponses = {
+    /**
+     * Successful Response
+     */
+    200: RetailerResponseRetailerDiscoveryPage;
+};
+
+export type AdminRetailerListCandidatesResponse = AdminRetailerListCandidatesResponses[keyof AdminRetailerListCandidatesResponses];
+
+export type AdminRetailerApproveCandidateData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Internal-Key
+         */
+        'X-Internal-Key'?: string | null;
+        /**
+         * X-Session-Token
+         */
+        'X-Session-Token'?: string | null;
+    };
+    path: {
+        /**
+         * Candidate Id
+         */
+        candidate_id: string;
+    };
+    query?: never;
+    url: '/v1/admin/retailer-imports/discovery/candidates/{candidate_id}/approve';
+};
+
+export type AdminRetailerApproveCandidateErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: CatalogueErrorResponse;
+    /**
+     * Conflict
+     */
+    409: CatalogueErrorResponse;
+    /**
+     * Invalid request
+     */
+    422: CatalogueErrorResponse;
+    /**
+     * Internal server error
+     */
+    500: ErrorResponse;
+};
+
+export type AdminRetailerApproveCandidateError = AdminRetailerApproveCandidateErrors[keyof AdminRetailerApproveCandidateErrors];
+
+export type AdminRetailerApproveCandidateResponses = {
+    /**
+     * Successful Response
+     */
+    200: RetailerResponseRetailerDiscoveryCandidateView;
+};
+
+export type AdminRetailerApproveCandidateResponse = AdminRetailerApproveCandidateResponses[keyof AdminRetailerApproveCandidateResponses];
+
+export type AdminRetailerSkipCandidateData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Internal-Key
+         */
+        'X-Internal-Key'?: string | null;
+        /**
+         * X-Session-Token
+         */
+        'X-Session-Token'?: string | null;
+    };
+    path: {
+        /**
+         * Candidate Id
+         */
+        candidate_id: string;
+    };
+    query?: never;
+    url: '/v1/admin/retailer-imports/discovery/candidates/{candidate_id}/skip';
+};
+
+export type AdminRetailerSkipCandidateErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: CatalogueErrorResponse;
+    /**
+     * Conflict
+     */
+    409: CatalogueErrorResponse;
+    /**
+     * Invalid request
+     */
+    422: CatalogueErrorResponse;
+    /**
+     * Internal server error
+     */
+    500: ErrorResponse;
+};
+
+export type AdminRetailerSkipCandidateError = AdminRetailerSkipCandidateErrors[keyof AdminRetailerSkipCandidateErrors];
+
+export type AdminRetailerSkipCandidateResponses = {
+    /**
+     * Successful Response
+     */
+    200: RetailerResponseRetailerDiscoveryCandidateView;
+};
+
+export type AdminRetailerSkipCandidateResponse = AdminRetailerSkipCandidateResponses[keyof AdminRetailerSkipCandidateResponses];
 
 export type AdminRetailerListData = {
     body?: never;

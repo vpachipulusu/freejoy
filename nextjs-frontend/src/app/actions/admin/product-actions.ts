@@ -34,6 +34,7 @@ const editSchema = transitionSchema.extend({
   title: z.string().trim().min(1).max(150),
   description: z.string().max(5000).nullable(),
   brand: z.string().max(500).nullable(),
+  category_id: z.string().trim().min(1).max(128).optional(),
 });
 
 export type ProductActionResult = { success: true; data: null } | { success: false; error: string };

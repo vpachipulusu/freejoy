@@ -145,14 +145,12 @@ class RetailerCatalogueRepository:
         )
         return hashlib.sha256(payload.encode()).hexdigest()
 
-    async def valid_references(self, merchant_id: str, category_id: str | None) -> bool:
+    async def valid_references(self, merchant_id: str, category_id: str) -> bool:
         merchant = exists().where(Merchant.id == merchant_id, Merchant.active.is_(True))
-        stmt = select(merchant)
-        if category_id is not None:
-            category = exists().where(
-                Category.id == category_id, Category.enabled.is_(True)
-            )
-            stmt = select(merchant & category)
+        category = exists().where(
+            Category.id == category_id, Category.enabled.is_(True)
+        )
+        stmt = select(merchant & category)
         return bool(await self.session.scalar(stmt))
 
     async def insert_target(self, target: CatalogueTarget) -> None:

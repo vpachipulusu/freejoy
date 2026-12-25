@@ -69,6 +69,12 @@ def _row_counts(url: str) -> dict[str, int]:
     }
 
 
+def _assert_schema_tables_empty_after_rebuild(url: str) -> None:
+    counts = _row_counts(url)
+    assert counts.pop("public.categories") == 7
+    assert set(counts.values()) == {0}
+
+
 @contextmanager
 def _leaked(url: str, statement: str) -> Iterator[tuple[str, ...]]:
     """Apply ``statement`` to a healthy database; if the test fails the next module rebuilds the database."""
@@ -86,7 +92,7 @@ def _leaked(url: str, statement: str) -> Iterator[tuple[str, ...]]:
 def test_a_rebuild_leaves_every_table_empty(url: str) -> None:
     rebuild_schema(url)
 
-    assert set(_row_counts(url).values()) == {0}  # the migrations insert no rows
+    _assert_schema_tables_empty_after_rebuild(url)
 
 
 def test_an_unchanged_schema_is_only_truncated(
@@ -117,7 +123,7 @@ def test_a_change_the_fingerprint_covers_is_repaired_by_a_rebuild(
 
         assert alembic_calls == REBUILD
         assert schema_once.schema_fingerprint(url) == healthy
-        assert set(_row_counts(url).values()) == {0}
+        _assert_schema_tables_empty_after_rebuild(url)
 
 
 def test_a_dropped_trigger_is_repaired_although_the_downgrade_cannot_run(
@@ -132,7 +138,7 @@ def test_a_dropped_trigger_is_repaired_although_the_downgrade_cannot_run(
         assert alembic_calls == REBUILD
         assert schema_once.schema_fingerprint(url) == healthy
         assert any("trg_offers_update_guard" in line for line in healthy)
-        assert set(_row_counts(url).values()) == {0}
+        _assert_schema_tables_empty_after_rebuild(url)
 
 
 def test_a_schema_left_at_an_older_revision_is_rebuilt_to_head(
@@ -165,4 +171,4 @@ def test_a_database_marked_dirty_is_rebuilt(
     clean_head_schema(url)
 
     assert alembic_calls == REBUILD
-    assert set(_row_counts(url).values()) == {0}
+    _assert_schema_tables_empty_after_rebuild(url)
