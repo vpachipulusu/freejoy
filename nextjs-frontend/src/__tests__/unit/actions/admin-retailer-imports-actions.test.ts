@@ -108,6 +108,7 @@ describe('retailer imports actions and transport', () => {
     const result = await updateRetailerAction('example', { enabled: true, page_ids: ['offers'] });
 
     expect(result).toMatchObject({ success: false, error: expect.any(String) });
+    if (result.success) throw new Error('Expected retailer settings to fail.');
     expect(JSON.stringify(result)).not.toContain('private backend response');
     if (expected) expect(result.error).toContain(expected);
     expect(mocks.revalidatePath).not.toHaveBeenCalled();
@@ -164,6 +165,7 @@ describe('retailer imports actions and transport', () => {
     const result = await enqueueRetailerRunAction({ mode: 'discover' });
 
     expect(result).toMatchObject({ success: false, error: expect.any(String) });
+    if (result.success) throw new Error('Expected the retailer run to fail.');
     expect(JSON.stringify(result)).not.toContain('private backend response');
     if (expected) expect(result.error.toLowerCase()).toContain(expected.toLowerCase());
     expect(mocks.revalidatePath).not.toHaveBeenCalled();
@@ -230,6 +232,7 @@ describe('retailer imports actions and transport', () => {
     const result = await reviewRetailerCandidateAction('candidate-1', 'approved');
 
     expect(result).toMatchObject({ success: false, error: expect.any(String) });
+    if (result.success) throw new Error('Expected candidate review to fail.');
     expect(JSON.stringify(result)).not.toContain('private backend response');
     if (expected) expect(result.error).toContain(expected);
     expect(mocks.revalidatePath).not.toHaveBeenCalled();

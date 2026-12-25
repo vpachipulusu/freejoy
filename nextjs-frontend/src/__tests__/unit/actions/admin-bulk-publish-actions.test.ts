@@ -330,7 +330,9 @@ describe('product review actions', () => {
   };
 
   it('rejects invalid product edits and transition tokens before calling the API', async () => {
-    await expect(updateProductAction('product-1', { ...validProduct, title: ' ' })).resolves.toEqual({
+    await expect(
+      updateProductAction('product-1', { ...validProduct, title: ' ' })
+    ).resolves.toEqual({
       success: false,
       error: 'Check the title, description and brand, then try again.',
     });
@@ -363,14 +365,18 @@ describe('product review actions', () => {
     mocks.archiveAdminProduct.mockResolvedValueOnce(ok({ id: 'product-1' }));
     mocks.dismissAdminProductSourceChange.mockResolvedValueOnce(ok({ id: 'product-1' }));
 
-    await expect(publishProductAction('product-1', { review_token: reviewToken })).resolves.toEqual({
-      success: true,
-      data: null,
-    });
-    await expect(archiveProductAction('product-1', { review_token: reviewToken })).resolves.toEqual({
-      success: true,
-      data: null,
-    });
+    await expect(publishProductAction('product-1', { review_token: reviewToken })).resolves.toEqual(
+      {
+        success: true,
+        data: null,
+      }
+    );
+    await expect(archiveProductAction('product-1', { review_token: reviewToken })).resolves.toEqual(
+      {
+        success: true,
+        data: null,
+      }
+    );
     await expect(
       dismissProductSourceChangeAction('product-1', { review_token: reviewToken })
     ).resolves.toEqual({ success: true, data: null });
