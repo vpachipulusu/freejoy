@@ -84,6 +84,7 @@ async def test_a_publish_in_flight_makes_the_disable_wait_for_its_commit(
     engine, world, kind
 ):
     factory, offer_id, category_id, merchant_id = world
+    await seed_link(factory, offer_id)
     target = category_id if kind == "category" else merchant_id
     publishing, off = GatedAuditor(True), GatedAuditor(False)
     session_a, service_a = publisher(factory, publishing)

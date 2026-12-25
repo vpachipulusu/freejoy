@@ -104,7 +104,7 @@ async def test_the_detail_read_carries_the_token_of_the_offer_its_links_and_refe
 
 
 async def test_publish_with_the_token_it_loaded_succeeds():
-    service, _, auditor, session = build(reviewable())
+    service, _, auditor, session = build(reviewable(), links=[link("tracking")])
     token = await loaded_token(service)
 
     detail = await approve(service, "publish", token)
@@ -232,7 +232,7 @@ async def test_the_token_is_compared_under_the_row_lock_after_it_is_taken(step):
 
 
 async def test_the_token_of_a_published_result_matches_what_the_next_read_returns():
-    service, *_ = build(reviewable())
+    service, *_ = build(reviewable(), links=[link("tracking")])
     token = await loaded_token(service)
 
     detail = await approve(service, "publish", token)

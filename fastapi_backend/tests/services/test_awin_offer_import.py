@@ -126,6 +126,7 @@ async def test_an_imported_draft_cannot_be_published_until_an_editor_acts() -> N
             category_enabled=category.enabled,
             merchant_active=merchant.active,
             active_links=1,
+            active_affiliate_links=1,
             has_source_url=bool(offer.source_url),
             end_at=offer.end_at,
             last_verified_at=offer.last_verified_at,

@@ -47,6 +47,7 @@ async def live_offer(
     merchant = await make_merchant(client, admin)
     await put_offer(merchant.key, "sku-1", offer_body(category, **changes))
     url = f"{OFFERS}/{await sub.offer_id_of(client, admin, 'Free')}"
+    await support.add_affiliate_link(client, admin, url)
     await approve(client, admin, url, "verify")
     published = await approve(
         client, admin, url, "publish", commercial_basis="EDITORIAL"
@@ -231,6 +232,7 @@ async def test_publishing_a_partner_offer_stores_the_basis_the_editor_chose(
     merchant = await make_merchant(client, admin)
     await put_offer(merchant.key, "sku-1", offer_body(category))
     url = f"{OFFERS}/{await sub.offer_id_of(client, admin, 'Free')}"
+    await support.add_affiliate_link(client, admin, url)
     await approve(client, admin, url, "verify")
     (before,) = await rows(engine, "SELECT commercial_basis FROM offers")
 
@@ -249,7 +251,7 @@ async def test_publishing_a_partner_offer_stores_the_basis_the_editor_chose(
         ("SPONSORED", False, True),
     ],
 )
-async def test_a_published_partner_offer_with_a_direct_link_discloses_what_the_editor_stated(
+async def test_a_published_partner_offer_with_tracking_discloses_what_the_editor_stated(
     client: AsyncClient,
     admin: dict[str, str],
     partner_world: None,
@@ -261,6 +263,7 @@ async def test_a_published_partner_offer_with_a_direct_link_discloses_what_the_e
     merchant = await make_merchant(client, admin)
     await put_offer(merchant.key, "sku-1", offer_body(category))
     url = f"{OFFERS}/{await sub.offer_id_of(client, admin, 'Free')}"
+    await support.add_affiliate_link(client, admin, url)
     await approve(client, admin, url, "verify")
     unconfirmed = await approve(client, admin, url, "publish")
     assert (
@@ -286,6 +289,7 @@ async def test_the_slug_follows_the_title_an_editor_published_for_a_never_publis
     url = f"{OFFERS}/{await sub.offer_id_of(client, admin, 'Keyword')}"
     (first,) = await rows(engine, "SELECT slug FROM offers")
     await client.patch(url, json={"title": "Plain editor title"}, headers=admin)
+    await support.add_affiliate_link(client, admin, url)
     await approve(client, admin, url, "verify")
 
     await approve(client, admin, url, "publish", commercial_basis="EDITORIAL")

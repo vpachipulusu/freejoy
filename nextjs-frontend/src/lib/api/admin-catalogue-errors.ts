@@ -79,6 +79,8 @@ const PUBLISH_REASONS: Record<string, string> = {
   'its category is disabled': 'its category is disabled',
   'its merchant is inactive': 'its merchant is inactive',
   'it has no active affiliate link or source URL': 'it has no active affiliate link or source URL',
+  'it has no active affiliate-network tracking link':
+    'it has no active affiliate-network tracking link (set up the affiliate programme and add a real tracking URL to the offer; the retailer website alone does not count)',
   'its end date has passed': 'its end date has passed',
   'it has not been verified': 'it has not been verified',
   'its commercial basis has not been confirmed':

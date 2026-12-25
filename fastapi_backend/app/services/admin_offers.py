@@ -47,7 +47,11 @@ from urllib.parse import urlsplit
 
 from sqlalchemy.exc import IntegrityError
 
-from app.core.affiliate_hosts import destination_allowed, is_known_provider
+from app.core.affiliate_hosts import (
+    PROVIDER_HOSTS,
+    destination_allowed,
+    is_known_provider,
+)
 from app.core.catalogue_urls import InvalidUrl, validate_https_url
 from app.core.config import settings
 from app.core.permissions import AdminContext
@@ -435,8 +439,13 @@ class AdminOfferService:
         await self._require_references(merged.category_id, merged.merchant_id)
         if merged.status is OfferStatus.PUBLISHED:
             # An offer already past its end date stays editable; the date is only judged
-            # when this request changes it.
-            await self._require_publishable(merged, check_end="end_at" in values)
+            # when this request changes it. The affiliate-link gate applies to new publication,
+            # not unrelated edits of offers already live before the gate was introduced.
+            await self._require_publishable(
+                merged,
+                check_end="end_at" in values,
+                check_affiliate_tracking=False,
+            )
         updated = await self.store.update(offer_id, values)
         before, after = changed_values(current, values, AUDITED_FIELDS)
         await self.auditor.record(
@@ -876,17 +885,23 @@ class AdminOfferService:
         *,
         check_end: bool = True,
         basis_confirmed: bool = True,
+        check_affiliate_tracking: bool = True,
     ) -> None:
         facts = PublishFacts(
             category_enabled=bool(await self.store.category_enabled(offer.category_id)),
             merchant_active=bool(await self.store.merchant_active(offer.merchant_id)),
             active_links=await self.store.count_active_links(offer.id),
+            active_affiliate_links=sum(
+                link.active and link.provider in PROVIDER_HOSTS
+                for link in await self.store.list_links(offer.id)
+            ),
             has_source_url=bool(offer.source_url),
             end_at=offer.end_at if check_end else None,
             last_verified_at=offer.last_verified_at,
             basis_unconfirmed=await self._basis_unconfirmed(
                 offer.id, confirmed=basis_confirmed
             ),
+            check_affiliate_tracking=check_affiliate_tracking,
         )
         blockers = publish_blockers(facts, self.clock())
         if blockers:

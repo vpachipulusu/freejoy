@@ -36,7 +36,9 @@ async def world(engine, client):
     created = await client.post(
         OFFERS, json=offer_body(category_id, merchant_id), headers=headers
     )
-    return headers, f"{OFFERS}/{created.json()['data']['id']}"
+    url = f"{OFFERS}/{created.json()['data']['id']}"
+    await support.add_affiliate_link(client, headers, url)
+    return headers, url
 
 
 async def snapshot(engine):

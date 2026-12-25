@@ -189,6 +189,22 @@ async def approve(
     )
 
 
+async def add_affiliate_link(
+    client: AsyncClient, headers: dict[str, str], offer_url: str
+) -> dict[str, Any]:
+    """Configure the tracking link required before an offer may be published."""
+    result = await client.post(
+        f"{offer_url}/links",
+        json={
+            "provider": "awin",
+            "destination_url": "https://www.awin1.com/c?x=1",
+        },
+        headers=headers,
+    )
+    assert result.status_code == 201, result.text
+    return dict(result.json()["data"])
+
+
 async def create_references(
     client: AsyncClient, headers: dict[str, str]
 ) -> tuple[str, str]:

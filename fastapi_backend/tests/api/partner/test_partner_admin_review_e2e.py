@@ -146,6 +146,7 @@ async def test_applying_never_changes_the_status_the_verification_or_the_basis_o
     client: AsyncClient, admin: dict[str, str], partner_world: None
 ) -> None:
     category, merchant, url, ref = await waiting_update(client, admin)
+    await support.add_affiliate_link(client, admin, url)
     await approve(client, admin, url, "verify")
     assert (
         await approve(client, admin, url, "publish", commercial_basis="EDITORIAL")
@@ -166,6 +167,7 @@ async def test_applying_to_a_live_offer_needs_the_publish_permission(
     client: AsyncClient, engine: AsyncEngine, admin: dict[str, str], partner_world: None
 ) -> None:
     category, merchant, url, ref = await waiting_update(client, admin)
+    await support.add_affiliate_link(client, admin, url)
     await approve(client, admin, url, "verify")
     await approve(client, admin, url, "publish", commercial_basis="EDITORIAL")
     await put_offer(merchant.key, ref, offer_body(category, title="Retailer title"))

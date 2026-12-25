@@ -209,10 +209,23 @@ describe('retailer imports actions and transport', () => {
     });
     expect(mocks.fetch).not.toHaveBeenCalled();
 
-    respond({ success: true, data: {} });
-    respond({ success: true, data: {} });
-    await expect(reviewRetailerCandidateAction('candidate-1', 'approved')).resolves.toMatchObject({
+    const reviewedCandidate = {
+      id: 'candidate-1',
+      domain: 'example.co.uk',
+      source_url: 'https://example.co.uk/offers',
+      title: 'Example offers',
+      snippet: null,
+      query: 'UK retailer free samples official brand offers',
+      status: 'approved',
+      first_seen_at: '2026-12-25T12:00:00Z',
+      last_seen_at: '2026-12-25T12:00:00Z',
+      reviewed_at: '2026-12-25T12:01:00Z',
+    };
+    respond({ success: true, data: reviewedCandidate });
+    respond({ success: true, data: { ...reviewedCandidate, status: 'skipped' } });
+    await expect(reviewRetailerCandidateAction('candidate-1', 'approved')).resolves.toEqual({
       success: true,
+      data: reviewedCandidate,
     });
     await expect(reviewRetailerCandidateAction('candidate-1', 'skipped')).resolves.toMatchObject({
       success: true,

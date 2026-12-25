@@ -114,6 +114,7 @@ async def test_dismissing_clears_only_the_marker_and_audits_before_and_after(
 
 async def test_dismissing_leaves_the_queue_for_a_published_offer(client, engine, world):
     headers, url, offer_id = world
+    await support.add_affiliate_link(client, headers, url)
     await support.approve(client, headers, url, "verify")
     published = await support.approve(client, headers, url, "publish")
     assert published.status_code == 200

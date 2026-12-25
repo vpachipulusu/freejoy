@@ -328,13 +328,15 @@ async def test_publish_requires_verification_and_never_stamps_it():
             ACTOR, "off1", OfferAction.PUBLISH, review_token=await token(service)
         )
 
-    assert raised.value.reasons == ["not_verified"]
+    assert raised.value.reasons == ["affiliate_link_required", "not_verified"]
     assert store.offers["off1"].last_verified_at is None
     assert auditor.rows == [] and session.commits == 0
 
 
 async def test_publish_succeeds_when_every_rule_holds_and_audits_the_transition():
-    service, store, auditor, session = build(verified(id="off1"))
+    service, store, auditor, session = build(
+        verified(id="off1"), links=[link("tracking", provider="awin")]
+    )
 
     detail = await service.transition(
         ACTOR, "off1", OfferAction.PUBLISH, review_token=await token(service)
@@ -361,6 +363,24 @@ async def test_publish_with_an_active_link_instead_of_a_source_url():
     assert detail.offer.status is OfferStatus.PUBLISHED
 
 
+async def test_publish_requires_network_tracking_not_a_direct_merchant_link():
+    service, *_ = build(
+        offer("off1", last_verified_at=EARLIER),
+        links=[link("direct-link", provider="direct")],
+    )
+
+    with pytest.raises(PublishBlocked) as raised:
+        await service.transition(
+            ACTOR,
+            "off1",
+            OfferAction.PUBLISH,
+            review_token=await token(service),
+            commercial_basis=CommercialBasis.EDITORIAL,
+        )
+
+    assert raised.value.reasons == ["affiliate_link_required"]
+
+
 async def test_publish_with_only_inactive_links_and_no_source_is_blocked():
     service, *_ = build(
         offer("off1", last_verified_at=EARLIER), links=[link("l1", active=False)]
@@ -371,7 +391,7 @@ async def test_publish_with_only_inactive_links_and_no_source_is_blocked():
             ACTOR, "off1", OfferAction.PUBLISH, review_token=await token(service)
         )
 
-    assert raised.value.reasons == ["no_destination"]
+    assert raised.value.reasons == ["no_destination", "affiliate_link_required"]
 
 
 async def test_publish_blocked_by_disabled_category_inactive_merchant_and_past_end():
@@ -387,12 +407,16 @@ async def test_publish_blocked_by_disabled_category_inactive_merchant_and_past_e
     assert raised.value.reasons == [
         "category_disabled",
         "merchant_inactive",
+        "affiliate_link_required",
         "end_date_passed",
     ]
 
 
 async def test_expired_offers_republish_after_the_rules_are_met_again():
-    service, *_ = build(verified(id="off1", status=OfferStatus.EXPIRED, end_at=LATER))
+    service, *_ = build(
+        verified(id="off1", status=OfferStatus.EXPIRED, end_at=LATER),
+        links=[link("tracking", provider="awin")],
+    )
 
     detail = await service.transition(
         ACTOR, "off1", OfferAction.PUBLISH, review_token=await token(service)

@@ -345,6 +345,7 @@ async def test_full_lifecycle_and_illegal_transitions_are_409(client, engine, ed
     headers, *_ = editor
     data = await make_offer(client, editor)
     url = f"{OFFERS}/{data['id']}"
+    await support.add_affiliate_link(client, headers, url)
     await approve(client, headers, url, "verify")
 
     async def step(action):
@@ -379,24 +380,27 @@ async def test_full_lifecycle_and_illegal_transitions_are_409(client, engine, ed
     } <= set(actions)
 
 
-async def test_published_offers_cannot_be_edited_into_an_unpublishable_state(
+async def test_published_offer_can_rely_on_its_affiliate_destination(
     client, engine, editor
 ):
     headers, *_ = editor
     data = await make_offer(client, editor)
     url = f"{OFFERS}/{data['id']}"
+    await support.add_affiliate_link(client, headers, url)
     await approve(client, headers, url, "verify")
     await approve(client, headers, url, "publish")
 
     past = await client.patch(
         url, json={"end_at": "2020-01-01T00:00:00Z"}, headers=headers
     )
-    no_destination = await client.patch(url, json={"source_url": None}, headers=headers)
+    without_source_url = await client.patch(
+        url, json={"source_url": None}, headers=headers
+    )
 
     assert past.json()["code"] == "publish_blocked"
-    assert no_destination.json()["code"] == "publish_blocked"
+    assert without_source_url.status_code == 200
     stored = await rows(engine, "SELECT end_at, source_url FROM offers")
-    assert stored[0] == (None, "https://shop.example.com/box")
+    assert stored[0] == (None, None)
 
 
 async def test_the_database_check_is_the_backstop_for_published_offers(

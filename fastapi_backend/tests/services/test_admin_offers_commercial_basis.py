@@ -277,7 +277,7 @@ def test_review_token_differs_for_each_basis():
     assert len(tokens) == len(ALL_BASES)
 
 
-async def test_publishing_with_only_direct_links_needs_an_explicit_basis():
+async def test_publishing_with_only_direct_links_needs_basis_and_network_tracking():
     service, store, auditor, session = build(
         ready(id="off1"), links=[link("l1", provider="direct")]
     )
@@ -285,24 +285,25 @@ async def test_publishing_with_only_direct_links_needs_an_explicit_basis():
     with pytest.raises(PublishBlocked) as raised:
         await publish(service)
 
-    assert raised.value.reasons == ["commercial_basis_required"]
+    assert raised.value.reasons == [
+        "affiliate_link_required",
+        "commercial_basis_required",
+    ]
     assert store.offers["off1"].status is OfferStatus.DRAFT
     assert auditor.rows == [] and session.commits == 0
 
 
 @pytest.mark.parametrize("basis", ALL_BASES)
-async def test_publishing_with_only_direct_links_passes_once_the_basis_is_confirmed(
-    basis,
-):
+async def test_direct_links_cannot_be_published_even_with_a_confirmed_basis(basis):
     service, *_ = build(
         ready(id="off1", commercial_basis=basis),
         links=[link("l1", provider="direct"), link("l2", provider="direct")],
     )
 
-    detail = await publish(service, commercial_basis=basis)
+    with pytest.raises(PublishBlocked) as raised:
+        await publish(service, commercial_basis=basis)
 
-    assert detail.offer.status is OfferStatus.PUBLISHED
-    assert detail.offer.commercial_basis is basis
+    assert raised.value.reasons == ["affiliate_link_required"]
 
 
 async def test_a_confirmed_basis_other_than_the_stored_one_is_a_changed_offer():
@@ -379,15 +380,19 @@ async def test_publishing_with_no_active_network_link_needs_the_confirmation(lin
     with pytest.raises(PublishBlocked) as raised:
         await publish(service)
 
-    assert raised.value.reasons == ["commercial_basis_required"]
+    assert raised.value.reasons == [
+        "affiliate_link_required",
+        "commercial_basis_required",
+    ]
 
 
-async def test_publishing_on_a_source_url_alone_needs_no_confirmation():
+async def test_publishing_on_a_source_url_alone_still_needs_network_tracking():
     service, *_ = build(ready(id="off1", source_url="https://shop.example.com"))
 
-    detail = await publish(service)
+    with pytest.raises(PublishBlocked) as raised:
+        await publish(service)
 
-    assert detail.offer.status is OfferStatus.PUBLISHED
+    assert raised.value.reasons == ["affiliate_link_required"]
 
 
 async def test_republishing_an_expired_direct_only_offer_needs_the_basis_again():
@@ -399,7 +404,10 @@ async def test_republishing_an_expired_direct_only_offer_needs_the_basis_again()
     with pytest.raises(PublishBlocked) as raised:
         await publish(service)
 
-    assert raised.value.reasons == ["commercial_basis_required"]
+    assert raised.value.reasons == [
+        "affiliate_link_required",
+        "commercial_basis_required",
+    ]
 
 
 async def test_the_confirmation_is_reported_with_the_other_publish_blockers():
@@ -411,6 +419,7 @@ async def test_the_confirmation_is_reported_with_the_other_publish_blockers():
 
     assert raised.value.reasons == [
         "category_disabled",
+        "affiliate_link_required",
         "not_verified",
         "commercial_basis_required",
     ]
@@ -528,7 +537,7 @@ async def test_the_same_link_changes_on_an_unpublished_offer_pass(status):
     assert store.links["l1"].active is False and len(store.links) == 2
 
 
-async def test_an_unpublish_then_link_change_then_confirmed_publish_is_the_way_through():
+async def test_an_unpublished_offer_needs_network_tracking_restored_before_publish():
     service, _store, *_ = build(published(), links=[link("l1", provider="awin")])
 
     await service.transition(ACTOR, "off1", OfferAction.UNPUBLISH)
@@ -538,24 +547,31 @@ async def test_an_unpublish_then_link_change_then_confirmed_publish_is_the_way_t
         "off1",
         {"provider": "direct", "destination_url": "https://www.acme.example/x"},
     )
-    detail = await publish(service, commercial_basis=CommercialBasis.AFFILIATE)
+    with pytest.raises(PublishBlocked) as raised:
+        await publish(service, commercial_basis=CommercialBasis.AFFILIATE)
+    assert raised.value.reasons == ["affiliate_link_required"]
+
+    await service.create_link(
+        ACTOR,
+        "off1",
+        {"provider": "awin", "destination_url": "https://www.awin1.com/c?x=2"},
+    )
+    detail = await publish(service)
 
     assert detail.offer.status is OfferStatus.PUBLISHED
 
 
-async def test_a_publish_audits_the_basis_it_went_live_with_and_whether_it_was_confirmed():
+async def test_a_direct_only_publish_with_basis_confirmation_is_not_audited():
     service, _store, auditor, _session = build(
         ready(id="off1", commercial_basis=CommercialBasis.SPONSORED),
         links=[link("l1", provider="direct")],
     )
 
-    await publish(service, commercial_basis=CommercialBasis.SPONSORED)
+    with pytest.raises(PublishBlocked) as raised:
+        await publish(service, commercial_basis=CommercialBasis.SPONSORED)
 
-    (row,) = auditor.rows
-    assert row["action"] == "admin.offers.publish"
-    assert row["before"] == {"status": "DRAFT"}
-    assert row["after"] == {"status": "PUBLISHED", "commercial_basis": "SPONSORED"}
-    assert row["details"] == {"basis_confirmed": True}
+    assert raised.value.reasons == ["affiliate_link_required"]
+    assert auditor.rows == []
 
 
 async def test_a_publish_that_needed_no_confirmation_audits_basis_confirmed_false():

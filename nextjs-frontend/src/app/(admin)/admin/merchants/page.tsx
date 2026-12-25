@@ -14,6 +14,7 @@ import {
 import { catalogueErrorMessage } from '@/lib/api/admin-catalogue-errors';
 import { fetchAdminMerchants, toMerchantView } from '@/lib/api/admin-merchants';
 import { logCatalogueFailure } from '@/lib/api/admin-catalogue-log';
+import { MAX_OFFSET } from '@/lib/admin-catalogue/paging';
 import { EmptyCell } from '../_components/empty-cell';
 import { formatAdminDate } from '../_components/format-admin-date';
 import { InlineError } from '../_components/inline-error';
@@ -23,10 +24,40 @@ import { StateToggleButton } from '../_components/state-toggle-button';
 export const metadata = { title: 'Merchants' };
 
 const MERCHANTS_PATH = '/admin/merchants';
+const MERCHANTS_PAGE_SIZE = 25;
+const MAX_PAGE = Math.floor(MAX_OFFSET / MERCHANTS_PAGE_SIZE) + 1;
 
-export default async function AdminMerchantsPage() {
+function pageHref(page: number) {
+  return page === 1 ? MERCHANTS_PATH : `${MERCHANTS_PATH}?page=${page}`;
+}
+
+function pageNumber(value: string | string[] | undefined) {
+  const first = Array.isArray(value) ? value[0] : value;
+  return first && /^\d+$/.test(first) ? Number(first) : 1;
+}
+
+export default async function AdminMerchantsPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ page?: string | string[] }>;
+}) {
   await requireAdminPage();
-  const result = await fetchAdminMerchants();
+  const params = searchParams ? await searchParams : {};
+  let page = Math.max(1, Math.min(pageNumber(params.page), MAX_PAGE));
+  let result = await fetchAdminMerchants({
+    limit: MERCHANTS_PAGE_SIZE,
+    offset: (page - 1) * MERCHANTS_PAGE_SIZE,
+  });
+  if (result.success) {
+    const lastPage = Math.max(1, Math.ceil(result.data.total_count / MERCHANTS_PAGE_SIZE));
+    if (page > lastPage) {
+      page = lastPage;
+      result = await fetchAdminMerchants({
+        limit: MERCHANTS_PAGE_SIZE,
+        offset: (page - 1) * MERCHANTS_PAGE_SIZE,
+      });
+    }
+  }
   if (!result.success) logCatalogueFailure('Admin merchants page: list failed', result);
 
   return (
@@ -57,6 +88,7 @@ export default async function AdminMerchantsPage() {
             <MerchantsTable
               merchants={result.data.merchants.map(toMerchantView)}
               total={result.data.total_count}
+              page={page}
             />
           )}
         </CardContent>
@@ -68,12 +100,19 @@ export default async function AdminMerchantsPage() {
 function MerchantsTable({
   merchants,
   total,
+  page,
 }: {
   merchants: ReturnType<typeof toMerchantView>[];
   total: number;
+  page: number;
 }) {
+  const pageCount = Math.max(1, Math.ceil(total / MERCHANTS_PAGE_SIZE));
   if (merchants.length === 0) {
-    return <p className="py-10 text-center font-medium">No merchants yet</p>;
+    return (
+      <p className="py-10 text-center font-medium">
+        {total > 0 ? 'No merchants on this page' : 'No merchants yet'}
+      </p>
+    );
   }
   return (
     <section aria-labelledby="merchants-heading">
@@ -136,10 +175,22 @@ function MerchantsTable({
           ))}
         </TableBody>
       </Table>
-      {total > merchants.length ? (
-        <p className="pt-3 text-sm text-muted-foreground">
-          Showing the first {merchants.length} of {total} merchants.
-        </p>
+      {pageCount > 1 ? (
+        <nav aria-label="Merchant pages" className="flex items-center gap-4 pt-3 text-sm">
+          {page > 1 && (
+            <Link className="inline-flex min-h-11 items-center underline" href={pageHref(page - 1)}>
+              Previous
+            </Link>
+          )}
+          <span>
+            Page {page} of {pageCount}
+          </span>
+          {page < pageCount && (
+            <Link className="inline-flex min-h-11 items-center underline" href={pageHref(page + 1)}>
+              Next
+            </Link>
+          )}
+        </nav>
       ) : null}
     </section>
   );

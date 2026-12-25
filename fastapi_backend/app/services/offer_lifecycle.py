@@ -67,6 +67,7 @@ class PublishReason(enum.StrEnum):
     CATEGORY_DISABLED = "category_disabled"
     MERCHANT_INACTIVE = "merchant_inactive"
     NO_DESTINATION = "no_destination"
+    AFFILIATE_LINK_REQUIRED = "affiliate_link_required"
     END_DATE_PASSED = "end_date_passed"
     NOT_VERIFIED = "not_verified"
     COMMERCIAL_BASIS_REQUIRED = "commercial_basis_required"
@@ -79,19 +80,22 @@ class PublishFacts:
     category_enabled: bool
     merchant_active: bool
     active_links: int
+    active_affiliate_links: int
     has_source_url: bool
     end_at: datetime | None
     last_verified_at: datetime | None
     # True when the offer's only active links are ``direct`` and the editor has not confirmed its basis.
     basis_unconfirmed: bool = False
+    check_affiliate_tracking: bool = True
 
 
 def publish_blockers(facts: PublishFacts, now: datetime) -> list[PublishReason]:
     """Every unmet publish rule (empty when the offer may go live).
 
     Rules: the category is enabled, the merchant is active, there is at least one active
-    affiliate link or a source URL, ``end_at`` is null or in the future, and the offer has
-    been verified (``last_verified_at`` set; publishing never stamps it itself), and an offer whose only
+    affiliate link or a source URL, there is an active link for a reviewed affiliate network,
+    ``end_at`` is null or in the future, and the offer has been verified (``last_verified_at``
+    set; publishing never stamps it itself), and an offer whose only
     active links are ``direct`` (no network is paid for it, so the basis is a judgement call) has had its
     commercial basis confirmed by the editor in the publish request.
     """
@@ -102,6 +106,8 @@ def publish_blockers(facts: PublishFacts, now: datetime) -> list[PublishReason]:
         blockers.append(PublishReason.MERCHANT_INACTIVE)
     if facts.active_links < 1 and not facts.has_source_url:
         blockers.append(PublishReason.NO_DESTINATION)
+    if facts.check_affiliate_tracking and facts.active_affiliate_links < 1:
+        blockers.append(PublishReason.AFFILIATE_LINK_REQUIRED)
     if facts.end_at is not None and facts.end_at <= now:
         blockers.append(PublishReason.END_DATE_PASSED)
     if facts.last_verified_at is None:
