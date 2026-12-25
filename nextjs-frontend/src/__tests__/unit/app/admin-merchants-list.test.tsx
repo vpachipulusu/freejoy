@@ -5,7 +5,10 @@ const mocks = vi.hoisted(() => ({
   gate: vi.fn(),
   fetch: vi.fn(),
   log: vi.fn(),
-  form: vi.fn(() => null),
+  form: vi.fn((props: Record<string, unknown>) => {
+    void props;
+    return null;
+  }),
 }));
 
 vi.mock('@/app/(admin)/admin/_lib/require-admin-page', () => ({

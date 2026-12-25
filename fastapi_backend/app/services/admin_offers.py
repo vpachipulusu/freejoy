@@ -47,7 +47,11 @@ from urllib.parse import urlsplit
 
 from sqlalchemy.exc import IntegrityError
 
-from app.core.affiliate_hosts import PROVIDER_HOSTS, destination_allowed, is_known_provider
+from app.core.affiliate_hosts import (
+    PROVIDER_HOSTS,
+    destination_allowed,
+    is_known_provider,
+)
 from app.core.catalogue_urls import InvalidUrl, validate_https_url
 from app.core.config import settings
 from app.core.permissions import AdminContext

@@ -22,6 +22,7 @@ from tests.fakes_admin_catalogue import (
     FakeOfferStore,
     FakeSession,
     category,
+    link,
     offer,
 )
 
@@ -137,6 +138,7 @@ async def test_a_failing_audit_write_means_no_commit_for_create_transition_and_t
     offers.offers["off1"] = offer(
         "off1", last_verified_at=EARLIER, source_url="https://shop.example.com"
     )
+    offers.links["tracking"] = link("tracking", offer_id="off1")
     offer_service = AdminOfferService(
         offers, session, FailingAuditor(), clock=lambda: NOW
     )

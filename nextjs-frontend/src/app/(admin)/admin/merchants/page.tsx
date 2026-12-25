@@ -39,10 +39,11 @@ function pageNumber(value: string | string[] | undefined) {
 export default async function AdminMerchantsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string | string[] }>;
-}) {
+  searchParams?: Promise<{ page?: string | string[] }>;
+} = {}) {
   await requireAdminPage();
-  let page = Math.max(1, Math.min(pageNumber((await searchParams).page), MAX_PAGE));
+  const params = searchParams ? await searchParams : {};
+  let page = Math.max(1, Math.min(pageNumber(params.page), MAX_PAGE));
   let result = await fetchAdminMerchants({
     limit: MERCHANTS_PAGE_SIZE,
     offset: (page - 1) * MERCHANTS_PAGE_SIZE,

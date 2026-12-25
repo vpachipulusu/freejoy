@@ -394,7 +394,10 @@ async def test_bulk_publish_offers_rolls_back_locked_failure_and_processes_next_
     ]
     harness.offers.offers.update({item.id: item for item in offers})
     harness.offers.links.update(
-        {f"{item.id}-tracking": link(f"{item.id}-tracking", offer_id=item.id) for item in offers}
+        {
+            f"{item.id}-tracking": link(f"{item.id}-tracking", offer_id=item.id)
+            for item in offers
+        }
     )
     original_get = harness.offers.get
 

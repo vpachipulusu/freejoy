@@ -132,10 +132,11 @@ async def test_publishing_with_only_direct_links_without_a_basis_is_422_with_a_c
     assert result.status_code == 422
     assert result.json()["code"] == "publish_blocked"
     assert "its commercial basis has not been confirmed" in result.json()["error"]
+    assert "it has no active affiliate-network tracking link" in result.json()["error"]
     assert harness.offers.offers["off1"].status is OfferStatus.DRAFT
 
 
-async def test_publishing_with_only_direct_links_and_the_basis_passes(
+async def test_publishing_with_only_direct_links_still_needs_network_tracking(
     harness: Harness,  # noqa: F811
 ):
     harness.offers.offers["off1"] = ready(commercial_basis=CommercialBasis.SPONSORED)
@@ -145,9 +146,10 @@ async def test_publishing_with_only_direct_links_and_the_basis_passes(
         body = {**await token_body(client), "commercial_basis": "SPONSORED"}
         result = await client.post("/v1/admin/offers/off1/publish", json=body)
 
-    assert result.status_code == 200
-    assert result.json()["data"]["status"] == "PUBLISHED"
-    assert result.json()["data"]["commercial_basis"] == "SPONSORED"
+    assert result.status_code == 422
+    assert result.json()["code"] == "publish_blocked"
+    assert "it has no active affiliate-network tracking link" in result.json()["error"]
+    assert harness.offers.offers["off1"].status is OfferStatus.DRAFT
 
 
 async def test_publishing_with_a_basis_other_than_the_stored_one_is_409_offer_changed(

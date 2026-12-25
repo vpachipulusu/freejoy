@@ -78,7 +78,9 @@ def test_a_complete_offer_has_no_blockers():
 
 
 def test_a_source_url_does_not_replace_the_need_for_an_affiliate_link():
-    facts = ready(active_links=0, active_affiliate_links=0, has_source_url=True, end_at=None)
+    facts = ready(
+        active_links=0, active_affiliate_links=0, has_source_url=True, end_at=None
+    )
 
     assert publish_blockers(facts, NOW) == [PublishReason.AFFILIATE_LINK_REQUIRED]
 
