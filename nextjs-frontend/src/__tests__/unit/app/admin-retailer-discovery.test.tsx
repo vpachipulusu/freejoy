@@ -62,7 +62,9 @@ describe('retailer discovery panel', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Approve for onboarding' }));
     expect(
-      await screen.findByText('Candidate decision saved. Retailer-site fetching remains disabled.')
+      await screen.findByText(
+        'Candidate approved for onboarding. It now appears in the setup list below; the site has not been fetched.'
+      )
     ).toBeVisible();
     expect(mocks.review).toHaveBeenCalledWith(candidate.id, 'approved');
 

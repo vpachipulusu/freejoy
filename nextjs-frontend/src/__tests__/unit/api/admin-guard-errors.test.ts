@@ -132,6 +132,15 @@ describe('catalogueErrorMessage', () => {
     expect(message).not.toContain('script');
   });
 
+  it('explains that an active affiliate-network link is required before publishing', () => {
+    const backend =
+      'The offer cannot be published yet: it has no active affiliate-network tracking link.';
+
+    expect(catalogueErrorMessage(fail(422, 'publish_blocked', backend), 'x')).toBe(
+      'This offer cannot be published yet: it has no active affiliate-network tracking link (set up the affiliate programme and add a real tracking URL to the offer; the retailer website alone does not count).'
+    );
+  });
+
   it('names an unconfirmed commercial basis and says how to confirm it, also for a link change on a live offer', () => {
     const backend =
       'The offer cannot be published yet: its commercial basis has not been confirmed';

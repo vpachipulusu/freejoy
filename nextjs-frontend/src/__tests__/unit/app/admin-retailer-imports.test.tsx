@@ -61,6 +61,19 @@ const run = {
   },
 };
 
+const approvedCandidate = {
+  id: 'candidate-1',
+  domain: 'example.co.uk',
+  source_url: 'https://example.co.uk/offers',
+  title: 'Example offers',
+  snippet: 'Search result excerpt',
+  query: 'UK retailer free samples official brand offers',
+  status: 'approved' as const,
+  first_seen_at: '2026-12-25T12:00:00Z',
+  last_seen_at: '2026-12-25T12:00:00Z',
+  reviewed_at: '2026-12-25T12:00:00Z',
+};
+
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.gate.mockResolvedValue(undefined);
@@ -98,6 +111,61 @@ describe('retailer imports pages', () => {
       '/admin/launches'
     );
     expect(activeAdminHref('/admin/retailer-imports/run-1')).toBe('/admin/retailer-imports');
+  });
+
+  it('keeps approved candidates visible with their status and next setup steps', async () => {
+    mocks.candidates.mockImplementation(({ status }: { status: string }) =>
+      Promise.resolve({
+        success: true,
+        data: {
+          items: status === 'approved' ? [approvedCandidate] : [],
+          total: status === 'approved' ? 1 : 0,
+        },
+      })
+    );
+
+    render(await AdminRetailerImportsPage({ searchParams: Promise.resolve({}) }));
+
+    expect(mocks.candidates).toHaveBeenCalledWith({ status: 'pending', limit: 50, offset: 0 });
+    expect(mocks.candidates).toHaveBeenCalledWith({ status: 'approved', limit: 20, offset: 0 });
+    expect(screen.getByRole('heading', { name: 'Approved candidates awaiting setup' })).toBeVisible();
+    expect(screen.getByText('Approved for onboarding')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Create or confirm merchant record' })).toHaveAttribute(
+      'href',
+      '/admin/merchants/new?name=Example+offers&website=https%3A%2F%2Fexample.co.uk%2F'
+    );
+    expect(screen.getByRole('link', { name: 'Retailer source settings' })).toHaveAttribute(
+      'href',
+      '/admin/retailer-imports#retailer-sources'
+    );
+    expect(
+      screen.getByText(/Approval does not fetch the site or make imports available/)
+    ).toBeVisible();
+    expect(
+      screen.getByText(/real affiliate-program setup and an active tracking link for each offer/)
+    ).toBeVisible();
+  });
+
+  it('paginates approved onboarding candidates independently from pending review', async () => {
+    mocks.candidates.mockImplementation(({ status }: { status: string }) =>
+      Promise.resolve({
+        success: true,
+        data: {
+          items: [],
+          total: status === 'approved' ? 21 : 0,
+        },
+      })
+    );
+    render(
+      await AdminRetailerImportsPage({
+        searchParams: Promise.resolve({ approved_page: '2' }),
+      })
+    );
+
+    expect(mocks.candidates).toHaveBeenCalledWith({ status: 'approved', limit: 20, offset: 20 });
+    expect(
+      screen.getByRole('navigation', { name: 'Approved retailer onboarding pages' })
+    ).toHaveTextContent('Page 2 of 2');
   });
 
   it('links to run details and paginates the read', async () => {

@@ -65,6 +65,7 @@ def ready(**changes):
         "category_enabled": True,
         "merchant_active": True,
         "active_links": 1,
+        "active_affiliate_links": 1,
         "has_source_url": False,
         "end_at": LATER,
         "last_verified_at": EARLIER,
@@ -76,10 +77,10 @@ def test_a_complete_offer_has_no_blockers():
     assert publish_blockers(ready(), NOW) == []
 
 
-def test_a_source_url_replaces_the_need_for_a_link_and_a_null_end_is_fine():
-    facts = ready(active_links=0, has_source_url=True, end_at=None)
+def test_a_source_url_does_not_replace_the_need_for_an_affiliate_link():
+    facts = ready(active_links=0, active_affiliate_links=0, has_source_url=True, end_at=None)
 
-    assert publish_blockers(facts, NOW) == []
+    assert publish_blockers(facts, NOW) == [PublishReason.AFFILIATE_LINK_REQUIRED]
 
 
 def test_every_unmet_rule_is_reported_together():
@@ -87,6 +88,7 @@ def test_every_unmet_rule_is_reported_together():
         category_enabled=False,
         merchant_active=False,
         active_links=0,
+        active_affiliate_links=0,
         end_at=NOW,
         last_verified_at=None,
     )
@@ -95,6 +97,7 @@ def test_every_unmet_rule_is_reported_together():
         PublishReason.CATEGORY_DISABLED,
         PublishReason.MERCHANT_INACTIVE,
         PublishReason.NO_DESTINATION,
+        PublishReason.AFFILIATE_LINK_REQUIRED,
         PublishReason.END_DATE_PASSED,
         PublishReason.NOT_VERIFIED,
     ]
