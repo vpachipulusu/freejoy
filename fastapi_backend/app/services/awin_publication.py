@@ -212,7 +212,15 @@ class AwinPublicationPolicy:
             )
         ):
             return "destination_not_approved"
-        facts = PublishFacts(True, True, 1, bool(offer.source_url), offer.end_at, now)
+        facts = PublishFacts(
+            category_enabled=True,
+            merchant_active=True,
+            active_links=1,
+            active_affiliate_links=1,
+            has_source_url=bool(offer.source_url),
+            end_at=offer.end_at,
+            last_verified_at=now,
+        )
         if publish_blockers(facts, now):
             return "offer_review_required"
         status = next_status(offer.status, OfferAction.PUBLISH)

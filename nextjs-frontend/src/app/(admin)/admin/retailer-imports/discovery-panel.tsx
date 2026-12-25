@@ -35,6 +35,7 @@ export function RetailerDiscoveryPanel({
   const [pending, startTransition] = useTransition();
   const [searchResult, setSearchResult] = useState<SearchResult | null>(null);
   const [reviewResult, setReviewResult] = useState<ReviewResult | null>(null);
+  const [reviewDecision, setReviewDecision] = useState<'approved' | 'skipped' | null>(null);
   const [busyCandidate, setBusyCandidate] = useState<string | null>(null);
   const inFlight = useRef(false);
 
@@ -42,6 +43,8 @@ export function RetailerDiscoveryPanel({
     if (inFlight.current) return;
     inFlight.current = true;
     setSearchResult(null);
+    setReviewResult(null);
+    setReviewDecision(null);
     startTransition(async () => {
       const result = await settleAction(searchRetailerCandidatesAction);
       inFlight.current = false;
@@ -55,6 +58,7 @@ export function RetailerDiscoveryPanel({
     inFlight.current = true;
     setBusyCandidate(candidateId);
     setReviewResult(null);
+    setReviewDecision(decision);
     startTransition(async () => {
       const result = await settleAction(() => reviewRetailerCandidateAction(candidateId, decision));
       inFlight.current = false;
@@ -90,7 +94,9 @@ export function RetailerDiscoveryPanel({
           : searchResult?.success
             ? `Search checked ${searchResult.data.results_seen} results and found ${searchResult.data.unique_candidates} unique retailer candidates (${searchResult.data.new_candidates} new).`
             : reviewResult?.success
-              ? 'Candidate decision saved. Retailer-site fetching remains disabled.'
+              ? reviewDecision === 'approved'
+                ? 'Candidate approved for onboarding. It now appears in the setup list below; the site has not been fetched.'
+                : 'Candidate skipped. It has been removed from the onboarding review queue.'
               : null}
       </p>
       {searchResult?.success === false && (

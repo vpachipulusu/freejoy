@@ -120,6 +120,7 @@ PUBLISH_BLOCKERS = {
     "category_disabled": "its category is disabled",
     "merchant_inactive": "its merchant is inactive",
     "no_destination": "it has no active affiliate link or source URL",
+    "affiliate_link_required": "it has no active affiliate-network tracking link",
     "end_date_passed": "its end date has passed",
     "not_verified": "it has not been verified",
     "commercial_basis_required": "its commercial basis has not been confirmed",

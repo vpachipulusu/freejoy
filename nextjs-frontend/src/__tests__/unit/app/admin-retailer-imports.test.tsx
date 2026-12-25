@@ -129,7 +129,7 @@ describe('retailer imports pages', () => {
     expect(mocks.candidates).toHaveBeenCalledWith({ status: 'pending', limit: 50, offset: 0 });
     expect(mocks.candidates).toHaveBeenCalledWith({ status: 'approved', limit: 20, offset: 0 });
     expect(screen.getByRole('heading', { name: 'Approved candidates awaiting setup' })).toBeVisible();
-    expect(screen.getByText('Approved for onboarding')).toBeVisible();
+    expect(screen.getByText(/Approved for onboarding/)).toBeVisible();
     expect(screen.getByRole('link', { name: 'Create or confirm merchant record' })).toHaveAttribute(
       'href',
       '/admin/merchants/new?name=Example+offers&website=https%3A%2F%2Fexample.co.uk%2F'

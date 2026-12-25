@@ -339,6 +339,7 @@ async def test_publish_blocked_is_422_and_lists_the_reasons(harness):
     assert result.status_code == 422
     assert result.json()["code"] == "publish_blocked"
     assert "it has no active affiliate link or source URL" in result.json()["error"]
+    assert "it has no active affiliate-network tracking link" in result.json()["error"]
     assert "it has not been verified" in result.json()["error"]
 
 
@@ -392,6 +393,9 @@ async def test_bulk_publish_offers_rolls_back_locked_failure_and_processes_next_
         offer("last", source_url="https://shop.example.com/last"),
     ]
     harness.offers.offers.update({item.id: item for item in offers})
+    harness.offers.links.update(
+        {f"{item.id}-tracking": link(f"{item.id}-tracking", offer_id=item.id) for item in offers}
+    )
     original_get = harness.offers.get
 
     async def change_after_lock(offer_id: str, *, lock: bool = False):
@@ -427,6 +431,12 @@ async def test_bulk_publish_offers_reports_unreachable_destination_without_verif
     healthy = offer("healthy", source_url="https://shop.example.com/healthy")
     blocked = offer("blocked", source_url="https://shop.example.com/blocked")
     harness.offers.offers.update({"healthy": healthy, "blocked": blocked})
+    harness.offers.links.update(
+        {
+            "healthy-tracking": link("healthy-tracking", offer_id="healthy"),
+            "blocked-tracking": link("blocked-tracking", offer_id="blocked"),
+        }
+    )
     harness.probe.results[blocked.source_url] = ProbeResult(
         ProbeStatus.UNREACHABLE, ProbeReason.CLIENT_ERROR
     )
@@ -570,6 +580,7 @@ async def test_bulk_publish_products_rolls_back_locked_failure_and_processes_nex
 
 async def test_verify_then_publish_then_illegal_repeat(harness):
     harness.offers.offers["off1"] = offer("off1", source_url="https://shop.example.com")
+    harness.offers.links["tracking"] = link("tracking", offer_id="off1")
 
     async with harness.client() as client:
         verified = await client.post(
@@ -921,6 +932,7 @@ async def test_the_response_of_a_verify_carries_the_token_the_next_publish_needs
     harness,
 ):
     harness.offers.offers["off1"] = offer("off1", source_url="https://shop.example.com")
+    harness.offers.links["tracking"] = link("tracking", offer_id="off1")
 
     async with harness.client() as client:
         verified = await client.post(
