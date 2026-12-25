@@ -143,6 +143,59 @@ async def test_import_creates_draft_and_repeat_is_idempotent() -> None:
     assert db.auditor.actions == ["admin.products.import"]
 
 
+async def test_import_routes_from_product_type_before_google_category() -> None:
+    db = FakeDatabase()
+    item = {
+        **RAW,
+        "product": {
+            **RAW["product"],
+            "productType": "Home & Garden > Kitchen",
+            "googleProductCategory": "Beauty & Personal Care",
+        },
+    }
+
+    await run(FakeClient([product_page(item)]), db)
+
+    stored = db.store.products["en_GB:gtin:036000291452"]
+    assert stored.product_type == "Home & Garden > Kitchen"
+    assert stored.google_product_category == "Beauty & Personal Care"
+    assert getattr(stored, "category_id", None) == "category-home-cleaning"
+    assert getattr(stored, "category_auto_assigned", None) is True
+    assert getattr(stored, "category_review_required", None) is False
+    assert stored.status is ProductStatus.DRAFT
+
+
+async def test_import_uses_google_category_when_product_type_is_unrecognized() -> None:
+    db = FakeDatabase()
+    item = {
+        **RAW,
+        "product": {
+            **RAW["product"],
+            "productType": "Miscellaneous",
+            "googleProductCategory": "Food, Beverages & Tobacco > Beverages",
+        },
+    }
+
+    await run(FakeClient([product_page(item)]), db)
+
+    stored = db.store.products["en_GB:gtin:036000291452"]
+    assert stored.product_type == "Miscellaneous"
+    assert stored.google_product_category == "Food, Beverages & Tobacco > Beverages"
+    assert getattr(stored, "category_id", None) == "category-food-drink"
+    assert getattr(stored, "category_review_required", None) is False
+
+
+async def test_import_routes_unclassified_products_to_reviewable_other() -> None:
+    db = FakeDatabase()
+
+    await run(FakeClient([product_page(RAW)]), db)
+
+    stored = db.store.products["en_GB:gtin:036000291452"]
+    assert getattr(stored, "category_id", None) == "category-other"
+    assert getattr(stored, "category_review_required", None) is True
+    assert stored.status is ProductStatus.DRAFT
+
+
 async def test_source_updates_refresh_only_an_untouched_draft() -> None:
     db = FakeDatabase()
     await run(FakeClient([product_page(RAW)]), db)

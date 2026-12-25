@@ -94,6 +94,51 @@ async def test_stale_review_token_does_not_publish_or_commit() -> None:
 
 
 @pytest.mark.asyncio
+async def test_uncategorized_fallback_cannot_be_published_until_reassigned() -> None:
+    product = make_product(
+        category_id="category-other",
+        category_auto_assigned=True,
+        category_review_required=True,
+    )
+    store = FakeProductStore(product)
+    service = AdminProductService(store, FakeSession(), FakeAuditor())
+
+    with pytest.raises(PublishBlocked) as error:
+        await service.publish_product(
+            ADMIN, product.id, product_review_token(product)
+        )
+
+    assert "category_review_required" in error.value.reasons
+    assert store.records[product.id].status is ProductStatus.DRAFT
+
+
+@pytest.mark.asyncio
+async def test_manual_category_selection_clears_fallback_review_requirement() -> None:
+    product = make_product(
+        category_id="category-other",
+        category_auto_assigned=True,
+        category_review_required=True,
+    )
+    store = FakeProductStore(product)
+    store.enabled_category_slugs = {
+        "category-other": "other",
+        "category-beauty": "beauty",
+    }
+    service = AdminProductService(store, FakeSession(), FakeAuditor())
+
+    updated = await service.update_product(
+        ADMIN,
+        product.id,
+        {"category_id": "category-beauty"},
+        product_review_token(product),
+    )
+
+    assert updated.product.category_id == "category-beauty"
+    assert updated.product.category_auto_assigned is False
+    assert updated.product.category_review_required is False
+
+
+@pytest.mark.asyncio
 async def test_public_page_is_limited_to_published_products() -> None:
     draft = make_product("draft")
     published = make_product("published", status=ProductStatus.PUBLISHED)
