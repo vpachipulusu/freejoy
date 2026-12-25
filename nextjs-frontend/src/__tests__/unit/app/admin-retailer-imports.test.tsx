@@ -126,9 +126,11 @@ describe('retailer imports pages', () => {
 
     render(await AdminRetailerImportsPage({ searchParams: Promise.resolve({}) }));
 
-    expect(mocks.candidates).toHaveBeenCalledWith({ status: 'pending', limit: 50, offset: 0 });
+    expect(mocks.candidates).toHaveBeenCalledWith({ status: 'pending', limit: 10, offset: 0 });
     expect(mocks.candidates).toHaveBeenCalledWith({ status: 'approved', limit: 20, offset: 0 });
-    expect(screen.getByRole('heading', { name: 'Approved candidates awaiting setup' })).toBeVisible();
+    expect(
+      screen.getByRole('heading', { name: 'Approved retailers awaiting setup' })
+    ).toBeVisible();
     expect(screen.getByText(/Approved for onboarding/)).toBeVisible();
     expect(screen.getByRole('link', { name: 'Create or confirm merchant record' })).toHaveAttribute(
       'href',
@@ -144,9 +146,52 @@ describe('retailer imports pages', () => {
     expect(
       screen.getByText(/Approval does not fetch the site or make imports available/)
     ).toBeVisible();
+    expect(screen.getByText(/real affiliate tracking link before publication/)).toBeVisible();
+  });
+
+  it('shows the approved retailer section even before the first approval', async () => {
+    render(await AdminRetailerImportsPage({ searchParams: Promise.resolve({}) }));
+
     expect(
-      screen.getByText(/real affiliate-program setup and an active tracking link for each offer/)
+      screen.getByRole('heading', { name: 'Approved retailers awaiting setup' })
     ).toBeVisible();
+    expect(screen.getByText('No retailers approved for onboarding yet.')).toBeVisible();
+  });
+
+  it('shows candidate-list pagination for a full search result set', async () => {
+    mocks.candidates.mockImplementation(({ status }: { status: string }) =>
+      Promise.resolve({
+        success: true,
+        data: { items: [], total: status === 'pending' ? 21 : 0 },
+      })
+    );
+
+    render(await AdminRetailerImportsPage({ searchParams: Promise.resolve({}) }));
+
+    expect(screen.getByRole('navigation', { name: 'Retailer candidate pages' })).toHaveTextContent(
+      'Page 1 of 3'
+    );
+    expect(screen.getByRole('link', { name: 'Next' })).toHaveAttribute(
+      'href',
+      '/admin/retailer-imports?candidate_page=2'
+    );
+  });
+
+  it('shows an error instead of silently hiding approved retailers when their list fails', async () => {
+    mocks.candidates.mockImplementation(({ status }: { status: string }) =>
+      Promise.resolve(
+        status === 'approved'
+          ? { success: false, status: 503, error: 'private backend detail' }
+          : { success: true, data: { items: [], total: 0 } }
+      )
+    );
+
+    render(await AdminRetailerImportsPage({ searchParams: Promise.resolve({}) }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Approved retailers could not be loaded. Refresh the page and try again.'
+    );
+    expect(screen.queryByText('private backend detail')).not.toBeInTheDocument();
   });
 
   it('paginates approved onboarding candidates independently from pending review', async () => {

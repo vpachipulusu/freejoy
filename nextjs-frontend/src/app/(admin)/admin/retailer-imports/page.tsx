@@ -14,7 +14,6 @@ import {
   fetchAdminRetailerCandidates,
   fetchAdminRetailerRuns,
   fetchAdminRetailers,
-  type RetailerDiscoveryCandidateView,
 } from '@/lib/api/admin-retailer-imports';
 import { InlineError } from '../_components/inline-error';
 import { requireAdminPage } from '../_lib/require-admin-page';
@@ -24,16 +23,12 @@ import { RetailerSettingsForm } from './settings-form';
 import { RetailerDiscoveryPanel } from './discovery-panel';
 
 const MAX_PAGE = Math.floor(MAX_OFFSET / RETAILER_PAGE_SIZE) + 1;
-const CANDIDATE_PAGE_SIZE = 50;
+const CANDIDATE_PAGE_SIZE = 10;
 const MAX_CANDIDATE_PAGE = Math.floor(MAX_OFFSET / CANDIDATE_PAGE_SIZE) + 1;
 const APPROVED_PAGE_SIZE = 20;
 const MAX_APPROVED_PAGE = Math.floor(MAX_OFFSET / APPROVED_PAGE_SIZE) + 1;
 
-function retailerPageHref(
-  historyPage: number,
-  candidatePage: number,
-  approvedPage: number
-) {
+function retailerPageHref(historyPage: number, candidatePage: number, approvedPage: number) {
   const params = new URLSearchParams();
   if (historyPage > 1) params.set('page', String(historyPage));
   if (candidatePage > 1) params.set('candidate_page', String(candidatePage));
@@ -44,91 +39,6 @@ function retailerPageHref(
 
 function historyHref(page: number, candidatePage: number, approvedPage: number) {
   return retailerPageHref(page, candidatePage, approvedPage);
-}
-
-function merchantSetupHref(candidate: RetailerDiscoveryCandidateView) {
-  const params = new URLSearchParams({ name: candidate.title });
-  try {
-    const source = new URL(candidate.source_url);
-    if (source.protocol === 'https:') params.set('website', `${source.origin}/`);
-  } catch {
-    // Candidate records are normally validated on ingestion; leave website blank if one is malformed.
-  }
-  return `/admin/merchants/new?${params.toString()}`;
-}
-
-function ApprovedCandidatesSection({
-  candidates,
-  total,
-  page,
-  previousHref,
-  nextHref,
-}: {
-  candidates: readonly RetailerDiscoveryCandidateView[];
-  total: number;
-  page: number;
-  previousHref?: string;
-  nextHref?: string;
-}) {
-  return (
-    <section aria-labelledby="approved-retailer-candidates" className="space-y-4 rounded-lg border p-4">
-      <div className="space-y-2">
-        <h2 id="approved-retailer-candidates" className="text-xl font-semibold">
-          Approved candidates awaiting setup
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          Approval does not fetch the site or make imports available. Create or confirm its merchant
-          record, then request a vetted source adapter before retailer imports can run. Imports must
-          also have real affiliate-program setup and an active tracking link for each offer before
-          publication; a retailer website is not an affiliate link.
-        </p>
-      </div>
-      <ul className="divide-y rounded-md border">
-        {candidates.map((candidate) => (
-          <li key={candidate.id} className="space-y-2 p-4">
-            <h3 className="font-semibold">{candidate.title}</h3>
-            <p className="text-sm text-muted-foreground">
-              {candidate.domain} · Approved for onboarding
-            </p>
-            <div className="flex flex-wrap gap-x-4 text-sm">
-              <Link className="inline-flex min-h-11 items-center underline" href={merchantSetupHref(candidate)}>
-                Create or confirm merchant record
-              </Link>
-              <Link className="inline-flex min-h-11 items-center underline" href="/admin/offers">
-                Review offers and configure affiliate links
-              </Link>
-              <Link
-                className="inline-flex min-h-11 items-center underline"
-                href={`${RETAILER_IMPORTS_PATH}#retailer-sources`}
-              >
-                Retailer source settings
-              </Link>
-            </div>
-          </li>
-        ))}
-      </ul>
-      {total > APPROVED_PAGE_SIZE && (
-        <nav
-          aria-label="Approved retailer onboarding pages"
-          className="flex items-center gap-4 text-sm"
-        >
-          {previousHref && (
-            <Link className="inline-flex min-h-11 items-center underline" href={previousHref}>
-              Previous
-            </Link>
-          )}
-          <span>
-            Page {page} of {Math.ceil(total / APPROVED_PAGE_SIZE)}
-          </span>
-          {nextHref && (
-            <Link className="inline-flex min-h-11 items-center underline" href={nextHref}>
-              Next
-            </Link>
-          )}
-        </nav>
-      )}
-    </section>
-  );
 }
 
 export default async function AdminRetailerImportsPage({
@@ -208,9 +118,7 @@ export default async function AdminRetailerImportsPage({
         page={candidatePage}
         pageSize={CANDIDATE_PAGE_SIZE}
         previousHref={
-          candidatePage > 1
-            ? retailerPageHref(page, candidatePage - 1, approvedPage)
-            : undefined
+          candidatePage > 1 ? retailerPageHref(page, candidatePage - 1, approvedPage) : undefined
         }
         nextHref={
           candidates.success && candidatePage * CANDIDATE_PAGE_SIZE < candidates.data.total
@@ -222,24 +130,24 @@ export default async function AdminRetailerImportsPage({
             ? undefined
             : 'Retailer candidate queue could not be loaded. Refresh the page and try again.'
         }
+        approvedCandidates={approvedCandidates.success ? approvedCandidates.data.items : []}
+        approvedTotal={approvedCandidates.success ? approvedCandidates.data.total : 0}
+        approvedPage={approvedPage}
+        approvedPreviousHref={
+          approvedPage > 1 ? retailerPageHref(page, candidatePage, approvedPage - 1) : undefined
+        }
+        approvedNextHref={
+          approvedCandidates.success &&
+          approvedPage * APPROVED_PAGE_SIZE < approvedCandidates.data.total
+            ? retailerPageHref(page, candidatePage, approvedPage + 1)
+            : undefined
+        }
+        approvedError={
+          approvedCandidates.success
+            ? undefined
+            : 'Approved retailers could not be loaded. Refresh the page and try again.'
+        }
       />
-      {approvedCandidates.success && approvedCandidates.data.total > 0 && (
-        <ApprovedCandidatesSection
-          candidates={approvedCandidates.data.items}
-          total={approvedCandidates.data.total}
-          page={approvedPage}
-          previousHref={
-            approvedPage > 1
-              ? retailerPageHref(page, candidatePage, approvedPage - 1)
-              : undefined
-          }
-          nextHref={
-            approvedPage * APPROVED_PAGE_SIZE < approvedCandidates.data.total
-              ? retailerPageHref(page, candidatePage, approvedPage + 1)
-              : undefined
-          }
-        />
-      )}
       <section aria-labelledby="retailer-sources" className="space-y-4">
         <h2 id="retailer-sources" className="text-xl font-semibold">
           Retailer settings

@@ -12,6 +12,7 @@ import {
   reviewAdminRetailerCandidate,
   searchAdminRetailerCandidates,
   updateAdminRetailer,
+  type RetailerDiscoveryCandidateView,
 } from '@/lib/api/admin-retailer-imports';
 
 const settingsSchema = z.strictObject({
@@ -58,7 +59,7 @@ export async function searchRetailerCandidatesAction() {
 }
 
 export async function reviewRetailerCandidateAction(id: unknown, decision: unknown) {
-  return asAdmin<undefined>(async () => {
+  return asAdmin<RetailerDiscoveryCandidateView>(async () => {
     const candidateId = resourceIdSchema.safeParse(id);
     const parsedDecision = discoveryDecisionSchema.safeParse(decision);
     if (!candidateId.success || !parsedDecision.success) {
@@ -78,7 +79,7 @@ export async function reviewRetailerCandidateAction(id: unknown, decision: unkno
       };
     }
     revalidatePath(RETAILER_IMPORTS_PATH);
-    return { success: true, data: undefined };
+    return { success: true, data: result.data };
   });
 }
 
