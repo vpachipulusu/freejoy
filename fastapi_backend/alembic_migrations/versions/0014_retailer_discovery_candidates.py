@@ -19,7 +19,7 @@ depends_on: str | Sequence[str] | None = None
 def upgrade() -> None:
     op.create_table(
         "retailer_discovery_candidates",
-        sa.Column("id", sa.String(), nullable=False),
+        sa.Column("id", sa.Text(), nullable=False),
         sa.Column("domain", sa.String(length=253), nullable=False),
         sa.Column("source_url", sa.String(length=2048), nullable=False),
         sa.Column("title", sa.String(length=200), nullable=False),
@@ -38,7 +38,7 @@ def upgrade() -> None:
             server_default=sa.func.now(),
             nullable=False,
         ),
-        sa.Column("reviewed_by", sa.String(), nullable=True),
+        sa.Column("reviewed_by", sa.Text(), nullable=True),
         sa.Column("reviewed_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column(
             "created_at",
