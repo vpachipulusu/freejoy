@@ -134,6 +134,9 @@ describe('retailer imports pages', () => {
       'href',
       '/admin/merchants/new?name=Example+offers&website=https%3A%2F%2Fexample.co.uk%2F'
     );
+    expect(
+      screen.getByRole('link', { name: 'Review offers and configure affiliate links' })
+    ).toHaveAttribute('href', '/admin/offers');
     expect(screen.getByRole('link', { name: 'Retailer source settings' })).toHaveAttribute(
       'href',
       '/admin/retailer-imports#retailer-sources'

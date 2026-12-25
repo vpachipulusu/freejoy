@@ -94,6 +94,9 @@ function ApprovedCandidatesSection({
               <Link className="inline-flex min-h-11 items-center underline" href={merchantSetupHref(candidate)}>
                 Create or confirm merchant record
               </Link>
+              <Link className="inline-flex min-h-11 items-center underline" href="/admin/offers">
+                Review offers and configure affiliate links
+              </Link>
               <Link
                 className="inline-flex min-h-11 items-center underline"
                 href={`${RETAILER_IMPORTS_PATH}#retailer-sources`}
