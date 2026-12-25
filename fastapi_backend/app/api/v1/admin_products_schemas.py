@@ -16,6 +16,10 @@ Availability = Literal["IN_STOCK", "OUT_OF_STOCK", "PREORDER", "BACKORDER"]
 class ProductAdminData(BaseModel):
     id: str
     external_id: str
+    category_id: str
+    category_review_required: bool
+    google_product_category: str | None
+    product_type: str | None
     locale: str
     product_id: str
     title: str
@@ -60,6 +64,20 @@ class UpdateProductRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     review_token: ReviewToken
+    category_id: (
+        Annotated[
+            str, StringConstraints(strip_whitespace=True, min_length=1, max_length=128)
+        ]
+        | None
+    ) = None
+
+    @field_validator("category_id", mode="before")
+    @classmethod
+    def reject_null_category(cls, value: object) -> object:
+        if value is None:
+            raise ValueError("category_id cannot be null")
+        return value
+
     title: Annotated[
         str | None,
         StringConstraints(
@@ -159,6 +177,10 @@ def product_admin_data(product: ProductRecord, review_token: str) -> ProductAdmi
     return ProductAdminData(
         id=product.id,
         external_id=product.external_id,
+        category_id=product.category_id,
+        category_review_required=product.category_review_required,
+        google_product_category=product.google_product_category,
+        product_type=product.product_type,
         locale=product.locale,
         product_id=product.product_id,
         title=product.title,

@@ -2,7 +2,10 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ApiAdminProduct } from '@/lib/api/admin-products';
 
-const mocks = vi.hoisted(() => ({ fetchAdminProducts: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  fetchAdminProducts: vi.fn(),
+  fetchAdminCategories: vi.fn(),
+}));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: vi.fn() }),
 }));
@@ -14,6 +17,12 @@ vi.mock('@/lib/api/admin-products', async () => {
     '@/lib/api/admin-products'
   );
   return { ...actual, fetchAdminProducts: mocks.fetchAdminProducts };
+});
+vi.mock('@/lib/api/admin-categories', async () => {
+  const actual = await vi.importActual<typeof import('@/lib/api/admin-categories')>(
+    '@/lib/api/admin-categories'
+  );
+  return { ...actual, fetchAdminCategories: mocks.fetchAdminCategories };
 });
 vi.mock('@/app/actions/admin/product-actions', () => ({
   archiveProductAction: vi.fn(),
@@ -27,6 +36,10 @@ import AdminProductsPage from '@/app/(admin)/admin/products/page';
 const product: ApiAdminProduct = {
   id: 'product-1',
   external_id: 'en_GB:gtin:036000291452',
+  category_id: 'category-beauty',
+  category_review_required: false,
+  google_product_category: null,
+  product_type: null,
   locale: 'en_GB',
   product_id: 'merchant-1',
   title: 'Original feed title',
@@ -57,7 +70,18 @@ function result(item: ApiAdminProduct) {
   };
 }
 
-beforeEach(() => mocks.fetchAdminProducts.mockReset());
+beforeEach(() => {
+  mocks.fetchAdminProducts.mockReset();
+  mocks.fetchAdminCategories.mockResolvedValue({
+    success: true,
+    data: {
+      categories: [{ id: 'category-beauty', name: 'Beauty', enabled: true }],
+      total_count: 1,
+      limit: 100,
+      offset: 0,
+    },
+  });
+});
 
 describe('admin products page', () => {
   it('discards stale form fields when the review token changes', async () => {

@@ -124,6 +124,8 @@ class Settings(BaseSettings):
 
     RETAILER_IMPORT_WORKER_ENABLED: bool = False
     RETAILER_IMPORT_DAILY_DRY_RUN: bool = True
+    # Optional UK retailer candidate discovery. Search results are not fetched or imported.
+    BRAVE_SEARCH_API_KEY: SecretStr | None = None
 
     model_config = SettingsConfigDict(
         env_file=settings_env_file(),
@@ -160,7 +162,12 @@ class Settings(BaseSettings):
                 ) from None
         return self
 
-    @field_validator("SUBSCRIBER_TOKEN_SECRET", "EMAIL_PROVIDER_API_KEY", mode="before")
+    @field_validator(
+        "SUBSCRIBER_TOKEN_SECRET",
+        "EMAIL_PROVIDER_API_KEY",
+        "BRAVE_SEARCH_API_KEY",
+        mode="before",
+    )
     @classmethod
     def blank_secret_is_unset(cls, value: object) -> object:
         """A blank value (``NAME=`` copied from .env.example) means "not set", never an empty secret."""

@@ -7,6 +7,7 @@ from typing import Any
 from sqlalchemy import func, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.platform.category import Category
 from app.models.platform.product import CatalogueProduct, ProductStatus
 from app.repositories.base import BaseRepository
 from app.repositories.catalogue import escape_like
@@ -20,6 +21,9 @@ class ProductRecord:
     id: str
     provider: str
     external_id: str
+    category_id: str
+    category_auto_assigned: bool
+    category_review_required: bool
     locale: str
     product_id: str
     title: str
@@ -60,6 +64,9 @@ def _record(row: CatalogueProduct) -> ProductRecord:
         id=row.id,
         provider=row.provider,
         external_id=row.external_id,
+        category_id=row.category_id,
+        category_auto_assigned=row.category_auto_assigned,
+        category_review_required=row.category_review_required,
         locale=row.locale,
         product_id=row.product_id,
         title=row.title,
@@ -107,6 +114,18 @@ class ProductRepository(BaseRepository):
             {"key": PRODUCT_IMPORT_LOCK_KEY},
         )
 
+    async def category_id_for_slug(self, slug: str) -> str | None:
+        return await self._session.scalar(
+            select(Category.id).where(Category.slug == slug, Category.enabled.is_(True))
+        )
+
+    async def enabled_category_slug(self, category_id: str) -> str | None:
+        return await self._session.scalar(
+            select(Category.slug).where(
+                Category.id == category_id, Category.enabled.is_(True)
+            )
+        )
+
     async def get_by_external_id(
         self, external_id: str, *, lock: bool = False
     ) -> ProductRecord | None:
@@ -143,6 +162,7 @@ class ProductRepository(BaseRepository):
                 [
                     CatalogueProduct.status == ProductStatus.PUBLISHED,
                     CatalogueProduct.tracking_url.is_not(None),
+                    CatalogueProduct.category_review_required.is_(False),
                 ]
             )
         if locale is not None:

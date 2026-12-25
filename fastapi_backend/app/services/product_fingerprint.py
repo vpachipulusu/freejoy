@@ -54,6 +54,9 @@ def product_review_token(product: ProductRecord) -> str:
             if product.source_changed_at is not None
             else None
         ),
+        "category_id": product.category_id,
+        "category_auto_assigned": product.category_auto_assigned,
+        "category_review_required": product.category_review_required,
         "content_hash": product_content_hash(product),
     }
     encoded = json.dumps(

@@ -224,10 +224,20 @@ async def test_offer_requires_exact_uk_approval_and_never_republishes(
 @pytest.mark.parametrize(
     ("price", "target", "merchant_host", "expected"),
     [
-        ("12.95 GBP", "shoe", "acme.example", "published"),
-        ("0.00 GBP", "shoe", "acme.example", "product_evidence_missing"),
+        ("12.95 GBP", "face-cream", "acme.example", "published"),
+        (
+            "0.00 GBP",
+            "face-cream",
+            "acme.example",
+            "product_evidence_missing",
+        ),
         ("12.95 GBP", "different-item", "acme.example", "destination_not_approved"),
-        ("12.95 GBP", "shoe", "changed.example", "destination_not_approved"),
+        (
+            "12.95 GBP",
+            "face-cream",
+            "changed.example",
+            "destination_not_approved",
+        ),
     ],
 )
 async def test_product_requires_paid_display_data_and_exact_destination(
@@ -245,10 +255,14 @@ async def test_product_requires_paid_display_data_and_exact_destination(
         ),
         "product": {
             **RAW["product"],
+            "id": "merchant-product-face-cream",
+            "title": "Moisturising face cream",
+            "description": "A face cream for everyday use",
             "price": price,
             "condition": "NEW",
-            "link": f"https://{merchant_host}/shoe",
-            "googleProductCategory": "Shoes",
+            "link": f"https://{merchant_host}/face-cream",
+            "productType": "Beauty > Skincare",
+            "googleProductCategory": "Beauty & Personal Care",
         },
     }
     product = parse_product(raw, expected_locale="en_GB")
@@ -260,7 +274,7 @@ async def test_product_requires_paid_display_data_and_exact_destination(
                 "merchant_id": "merchant",
                 "merchant_host": "acme.example",
                 "category_id": "approved",
-                "product_category": "Shoes",
+                "product_category": "Beauty & Personal Care",
             }
         }
     )
@@ -281,6 +295,8 @@ async def test_product_requires_paid_display_data_and_exact_destination(
 
     record = store.products[product.unique_product_id]
     assert result.publication == {expected: 1}
+    assert record.category_id == "category-beauty"
+    assert record.category_review_required is False
     assert record.status is (
         ProductStatus.PUBLISHED if expected == "published" else ProductStatus.DRAFT
     )

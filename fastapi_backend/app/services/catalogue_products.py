@@ -26,6 +26,7 @@ class CatalogueProductService:
             product is None
             or product.status is not ProductStatus.PUBLISHED
             or product.tracking_url is None
+            or product.category_review_required
         ):
             return None
         return product

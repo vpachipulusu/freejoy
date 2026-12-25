@@ -7,14 +7,27 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.admin import AuditorDep, require_admin
 from app.api.deps import SessionDep
+from app.api.rate_limit import limit_by_subject
 from app.api.v1.admin_catalogue_common import IdText, ResourceId, admin_router, no_store
+from app.api.v1.auth import current_subject
+from app.core.config import settings
 from app.core.errors import ErrorResponse
 from app.core.permissions import AdminContext
+from app.core.rate_limit import ADMIN_RETAILER_DISCOVERY_POLICY
 from app.core.retailer_sources import RETAILERS
+from app.models.platform.retailer_discovery_candidate import (
+    RetailerDiscoveryStatus,
+)
 from app.models.platform.retailer_run import (
     RetailerImportSetting,
     RetailerMode,
     RetailerRunStatus,
+)
+from app.repositories.retailer_discovery import RetailerDiscoveryRepository
+from app.services.retailer_discovery import (
+    BraveSearchClient,
+    RetailerDiscoveryService,
+    RetailerSearchError,
 )
 from app.services.retailer_runs import (
     MAX_RETAILERS,
@@ -103,6 +116,53 @@ def get_retailer_run_service(
 
 ServiceDep = Annotated[RetailerRunService, Depends(get_retailer_run_service)]
 
+
+class RetailerDiscoveryCandidateView(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    domain: str
+    source_url: str
+    title: str
+    snippet: str | None
+    query: str
+    status: RetailerDiscoveryStatus
+    first_seen_at: datetime
+    last_seen_at: datetime
+    reviewed_at: datetime | None
+
+
+class RetailerDiscoveryPage(BaseModel):
+    items: list[RetailerDiscoveryCandidateView]
+    total: int
+    limit: int
+    offset: int
+
+
+class RetailerDiscoverySearchData(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    results_seen: int
+    unique_candidates: int
+    new_candidates: int
+    invalid_results: int
+    storage_limit_reached: int
+
+
+def get_retailer_discovery_service(
+    session: SessionDep, auditor: AuditorDep
+) -> RetailerDiscoveryService:
+    return RetailerDiscoveryService(
+        RetailerDiscoveryRepository(session),
+        BraveSearchClient(settings.BRAVE_SEARCH_API_KEY),
+        auditor,
+    )
+
+
+DiscoveryServiceDep = Annotated[
+    RetailerDiscoveryService, Depends(get_retailer_discovery_service)
+]
+
 ERRORS = {
     "retailer_unknown": (404, "Retailer is not approved"),
     "invalid_pages": (422, "Choose approved page IDs; enabled retailers need a page"),
@@ -116,6 +176,103 @@ ERRORS = {
 def _http_error(error: RetailerRequestError) -> HTTPException:
     status, message = ERRORS[error.reason]
     return HTTPException(status, message)
+
+
+def _discovery_http_error(error: RetailerSearchError) -> HTTPException:
+    errors = {
+        "search_unconfigured": (503, "Retailer discovery is not configured"),
+        "search_provider_unavailable": (
+            502,
+            "Retailer search is temporarily unavailable",
+        ),
+        "candidate_not_found": (404, "Retailer candidate not found"),
+    }
+    status, message = errors[error.code]
+    return HTTPException(status, message)
+
+
+@router.post(
+    "/discovery/search",
+    dependencies=[
+        Depends(limit_by_subject(ADMIN_RETAILER_DISCOVERY_POLICY, current_subject))
+    ],
+    responses={
+        429: {"model": ErrorResponse, "description": "Search limit reached"},
+        502: {"model": ErrorResponse, "description": "Search provider unavailable"},
+        503: {"model": ErrorResponse, "description": "Search is not configured"},
+    },
+)
+async def admin_retailer_search_candidates(
+    response: Response, admin: WriteAdmin, service: DiscoveryServiceDep
+) -> RetailerResponse[RetailerDiscoverySearchData]:
+    try:
+        summary = await service.discover(admin)
+    except RetailerSearchError as error:
+        raise _discovery_http_error(error) from None
+    no_store(response)
+    return RetailerResponse(data=RetailerDiscoverySearchData.model_validate(summary))
+
+
+@router.get("/discovery/candidates")
+async def admin_retailer_list_candidates(
+    response: Response,
+    _admin: ReadAdmin,
+    service: DiscoveryServiceDep,
+    status: RetailerDiscoveryStatus | None = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    offset: Annotated[int, Query(ge=0, le=1_000_000)] = 0,
+) -> RetailerResponse[RetailerDiscoveryPage]:
+    no_store(response)
+    rows, total = await service.store.list(status, limit, offset)
+    return RetailerResponse(
+        data=RetailerDiscoveryPage(
+            items=[RetailerDiscoveryCandidateView.model_validate(row) for row in rows],
+            total=total,
+            limit=limit,
+            offset=offset,
+        )
+    )
+
+
+async def _review_retailer_candidate(
+    candidate_id: str,
+    status: RetailerDiscoveryStatus,
+    response: Response,
+    admin: AdminContext,
+    service: RetailerDiscoveryService,
+) -> RetailerResponse[RetailerDiscoveryCandidateView]:
+    try:
+        candidate = await service.review(admin, candidate_id, status)
+    except RetailerSearchError as error:
+        raise _discovery_http_error(error) from None
+    no_store(response)
+    return RetailerResponse(
+        data=RetailerDiscoveryCandidateView.model_validate(candidate)
+    )
+
+
+@router.post("/discovery/candidates/{candidate_id}/approve")
+async def admin_retailer_approve_candidate(
+    candidate_id: ResourceId,
+    response: Response,
+    admin: WriteAdmin,
+    service: DiscoveryServiceDep,
+) -> RetailerResponse[RetailerDiscoveryCandidateView]:
+    return await _review_retailer_candidate(
+        candidate_id, "approved", response, admin, service
+    )
+
+
+@router.post("/discovery/candidates/{candidate_id}/skip")
+async def admin_retailer_skip_candidate(
+    candidate_id: ResourceId,
+    response: Response,
+    admin: WriteAdmin,
+    service: DiscoveryServiceDep,
+) -> RetailerResponse[RetailerDiscoveryCandidateView]:
+    return await _review_retailer_candidate(
+        candidate_id, "skipped", response, admin, service
+    )
 
 
 async def _view(

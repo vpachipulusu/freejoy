@@ -13,6 +13,9 @@ def make_product(product_id: str = "product1", **changes: Any) -> ProductRecord:
         id=product_id,
         provider="awin",
         external_id="feed-item-1",
+        category_id="category-beauty",
+        category_auto_assigned=True,
+        category_review_required=False,
         locale="en_GB",
         product_id="feed-item-1",
         title="Reusable bottle",
@@ -49,6 +52,28 @@ class FakeProductStore:
         self.records = {record.id: record for record in records}
         self.locked: list[str] = []
         self.counter = len(records)
+        self.enabled_category_slugs = {
+            "category-beauty": "beauty",
+            "category-food-drink": "food-drink",
+            "category-baby-kids": "baby-kids",
+            "category-pets": "pets",
+            "category-home-cleaning": "home-cleaning",
+            "category-health-wellness": "health-wellness",
+            "category-other": "other",
+        }
+
+    async def category_id_for_slug(self, slug: str) -> str | None:
+        return next(
+            (
+                category_id
+                for category_id, category_slug in self.enabled_category_slugs.items()
+                if category_slug == slug
+            ),
+            None,
+        )
+
+    async def enabled_category_slug(self, category_id: str) -> str | None:
+        return self.enabled_category_slugs.get(category_id)
 
     async def lock_import_run(self) -> None:
         return None

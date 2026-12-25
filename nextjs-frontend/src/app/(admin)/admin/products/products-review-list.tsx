@@ -9,7 +9,15 @@ import {
 import type { ApiAdminProduct } from '@/lib/api/admin-products';
 import { ProductReviewCard } from './product-review-card';
 
-export function ProductsReviewList({ products }: { products: ApiAdminProduct[] }) {
+export type ProductCategoryOption = { id: string; name: string };
+
+export function ProductsReviewList({
+  products,
+  categoryOptions = [],
+}: {
+  products: ApiAdminProduct[];
+  categoryOptions?: ProductCategoryOption[];
+}) {
   const router = useRouter();
   const [selectedTokens, setSelectedTokens] = useState<Record<string, string>>({});
   const [dirtyTokens, setDirtyTokens] = useState<Record<string, string>>({});
@@ -22,7 +30,9 @@ export function ProductsReviewList({ products }: { products: ApiAdminProduct[] }
       .filter((product) => dirtyTokens[product.id] === product.review_token)
       .map((product) => product.id)
   );
-  const eligibleDrafts = draftProducts.filter((product) => !dirtyProductIds.has(product.id));
+  const eligibleDrafts = draftProducts.filter(
+    (product) => !product.category_review_required && !dirtyProductIds.has(product.id)
+  );
   const selectedProducts = eligibleDrafts.filter(
     (product) => selectedTokens[product.id] === product.review_token
   );
@@ -155,6 +165,7 @@ export function ProductsReviewList({ products }: { products: ApiAdminProduct[] }
           <ProductReviewCard
             key={`${product.id}:${product.review_token}`}
             product={product}
+            categoryOptions={categoryOptions}
             selected={selectedTokens[product.id] === product.review_token}
             onSelectionChange={updateSelection}
             onDirtyChange={updateDirtyState}

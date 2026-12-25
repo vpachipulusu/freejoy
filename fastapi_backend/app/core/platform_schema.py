@@ -27,6 +27,8 @@ PLATFORM_REVISIONS: tuple[str, ...] = (
     "0010",
     "0011",
     "0012",
+    "0013",
+    "0014",
 )
 PLATFORM_HEAD = PLATFORM_REVISIONS[-1]
 

@@ -1,7 +1,14 @@
 import enum
 from datetime import datetime
 
-from sqlalchemy import BigInteger, CheckConstraint, Index, UniqueConstraint
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    ForeignKey,
+    Index,
+    UniqueConstraint,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -78,11 +85,17 @@ class CatalogueProduct(IdMixin, TimestampMixin, Base):
         ),
         Index("ix_catalogue_products_status_locale", "status", "locale"),
         Index("ix_catalogue_products_locale_title", "locale", "title"),
+        Index("ix_catalogue_products_category_id", "category_id"),
     )
 
     provider: Mapped[str]
     # Awin's stable uniqueProductId, including the locale.
     external_id: Mapped[str]
+    category_id: Mapped[str] = mapped_column(
+        ForeignKey("categories.id", ondelete="RESTRICT")
+    )
+    category_auto_assigned: Mapped[bool] = mapped_column(server_default=text("false"))
+    category_review_required: Mapped[bool] = mapped_column(server_default=text("false"))
     locale: Mapped[str]
     product_id: Mapped[str]
     title: Mapped[str]

@@ -7,8 +7,8 @@ although each test already empties the tables it uses. Now:
 * :func:`clean_head_schema` is what such a fixture calls. The first call in a process (a pytest-xdist worker has
   its own database, a plain run uses ``TEST_DATABASE_URL``) rebuilds the schema for real and records a fingerprint
   of it. Every later call checks the fingerprint and, when the schema is unchanged, only truncates every table
-  (``RESTART IDENTITY CASCADE``) and leaves ``alembic_version`` alone. The migrations insert no rows
-  (``tests/test_schema_once_e2e.py`` checks it), so an empty schema at head is what a rebuild gives.
+  (``RESTART IDENTITY CASCADE``) and leaves ``alembic_version`` alone. Revision 0013 inserts seven curated
+  categories; every other table is empty after a rebuild.
 * The fingerprint (:func:`schema_fingerprint`) covers columns (type, nullability, default, identity, generated,
   collation), constraints, indexes, triggers (and whether they are enabled), function definitions with their
   owner and privileges, enum types, table and column privileges and the applied revision, all in the ``public``

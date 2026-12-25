@@ -24,3 +24,10 @@ def test_admin_product_patch_accepts_a_category_selection() -> None:
         "review_token": "a" * 64,
         "category_id": "category-beauty",
     }
+
+
+def test_admin_product_patch_rejects_a_null_category() -> None:
+    with pytest.raises(ValidationError):
+        UpdateProductRequest.model_validate(
+            {"review_token": "a" * 64, "category_id": None}
+        )

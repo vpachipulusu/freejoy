@@ -10,34 +10,62 @@ import {
 } from '@/lib/admin-catalogue/retailer-imports';
 import { logCatalogueFailure } from '@/lib/api/admin-catalogue-log';
 import { adminErrorMessage } from '@/lib/api/admin-errors';
-import { fetchAdminRetailerRuns, fetchAdminRetailers } from '@/lib/api/admin-retailer-imports';
+import {
+  fetchAdminRetailerCandidates,
+  fetchAdminRetailerRuns,
+  fetchAdminRetailers,
+} from '@/lib/api/admin-retailer-imports';
 import { InlineError } from '../_components/inline-error';
 import { requireAdminPage } from '../_lib/require-admin-page';
 import { RetailerQueueForm } from './queue-form';
 import { RefreshRetailerStatus } from './refresh-button';
 import { RetailerSettingsForm } from './settings-form';
+import { RetailerDiscoveryPanel } from './discovery-panel';
 
 const MAX_PAGE = Math.floor(MAX_OFFSET / RETAILER_PAGE_SIZE) + 1;
+const CANDIDATE_PAGE_SIZE = 50;
+const MAX_CANDIDATE_PAGE = Math.floor(MAX_OFFSET / CANDIDATE_PAGE_SIZE) + 1;
 
-function historyHref(page: number) {
-  return page > 1 ? `${RETAILER_IMPORTS_PATH}?page=${page}` : RETAILER_IMPORTS_PATH;
+function retailerPageHref(historyPage: number, candidatePage: number) {
+  const params = new URLSearchParams();
+  if (historyPage > 1) params.set('page', String(historyPage));
+  if (candidatePage > 1) params.set('candidate_page', String(candidatePage));
+  const query = params.toString();
+  return query ? `${RETAILER_IMPORTS_PATH}?${query}` : RETAILER_IMPORTS_PATH;
+}
+
+function historyHref(page: number, candidatePage: number) {
+  return retailerPageHref(page, candidatePage);
 }
 
 export default async function AdminRetailerImportsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string | string[] }>;
+  searchParams: Promise<{ page?: string | string[]; candidate_page?: string | string[] }>;
 }) {
   await requireAdminPage();
-  const { page: rawPage } = await searchParams;
+  const { page: rawPage, candidate_page: rawCandidatePage } = await searchParams;
   const requested = typeof rawPage === 'string' && /^\d+$/.test(rawPage) ? Number(rawPage) : 1;
   const page = Math.max(1, Math.min(requested, MAX_PAGE));
-  const [sources, history] = await Promise.all([
+  const requestedCandidate =
+    typeof rawCandidatePage === 'string' && /^\d+$/.test(rawCandidatePage)
+      ? Number(rawCandidatePage)
+      : 1;
+  const candidatePage = Math.max(1, Math.min(requestedCandidate, MAX_CANDIDATE_PAGE));
+  const [sources, history, candidates] = await Promise.all([
     fetchAdminRetailers(),
     fetchAdminRetailerRuns({ limit: RETAILER_PAGE_SIZE, offset: (page - 1) * RETAILER_PAGE_SIZE }),
+    fetchAdminRetailerCandidates({
+      status: 'pending',
+      limit: CANDIDATE_PAGE_SIZE,
+      offset: (candidatePage - 1) * CANDIDATE_PAGE_SIZE,
+    }),
   ]);
   if (!sources.success) logCatalogueFailure('Admin retailer imports: sources failed', sources);
   if (!history.success) logCatalogueFailure('Admin retailer imports: history failed', history);
+  if (!candidates.success) {
+    logCatalogueFailure('Admin retailer imports: candidate queue failed', candidates);
+  }
   const enabled = sources.success ? sources.data.filter((retailer) => retailer.enabled) : [];
 
   return (
@@ -60,6 +88,23 @@ export default async function AdminRetailerImportsPage({
           </li>
         </ul>
       </header>
+      <RetailerDiscoveryPanel
+        candidates={candidates.success ? candidates.data.items : []}
+        total={candidates.success ? candidates.data.total : 0}
+        page={candidatePage}
+        pageSize={CANDIDATE_PAGE_SIZE}
+        previousHref={candidatePage > 1 ? retailerPageHref(page, candidatePage - 1) : undefined}
+        nextHref={
+          candidates.success && candidatePage * CANDIDATE_PAGE_SIZE < candidates.data.total
+            ? retailerPageHref(page, candidatePage + 1)
+            : undefined
+        }
+        initialError={
+          candidates.success
+            ? undefined
+            : 'Retailer candidate queue could not be loaded. Refresh the page and try again.'
+        }
+      />
       <section aria-labelledby="retailer-sources" className="space-y-4">
         <h2 id="retailer-sources" className="text-xl font-semibold">
           Retailer settings
@@ -80,11 +125,15 @@ export default async function AdminRetailerImportsPage({
             </div>
           ) : (
             <p className="rounded-lg border p-4 text-muted-foreground">
-              No approved retailer sources are configured.
+              No safe retailer source adapters are configured. Candidate approval does not enable
+              fetching or catalogue imports.
             </p>
           )
         ) : (
-          <InlineError message={adminErrorMessage(sources)} retryHref={historyHref(page)} />
+          <InlineError
+            message={adminErrorMessage(sources)}
+            retryHref={historyHref(page, candidatePage)}
+          />
         )}
       </section>
       {sources.success && sources.data.length > 0 && (
@@ -151,7 +200,7 @@ export default async function AdminRetailerImportsPage({
                 {page > 1 && (
                   <Link
                     className="inline-flex min-h-6 items-center underline"
-                    href={historyHref(page - 1)}
+                    href={historyHref(page - 1, candidatePage)}
                   >
                     Previous
                   </Link>
@@ -160,7 +209,7 @@ export default async function AdminRetailerImportsPage({
                 {page < MAX_PAGE && page * RETAILER_PAGE_SIZE < history.data.total && (
                   <Link
                     className="inline-flex min-h-6 items-center underline"
-                    href={historyHref(page + 1)}
+                    href={historyHref(page + 1, candidatePage)}
                   >
                     Next
                   </Link>
@@ -169,7 +218,10 @@ export default async function AdminRetailerImportsPage({
             )}
           </>
         ) : (
-          <InlineError message={adminErrorMessage(history)} retryHref={historyHref(page)} />
+          <InlineError
+            message={adminErrorMessage(history)}
+            retryHref={historyHref(page, candidatePage)}
+          />
         )}
       </section>
     </main>

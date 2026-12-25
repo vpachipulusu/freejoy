@@ -24,6 +24,13 @@ unregistered page and `isolation_unavailable` even for a registered fixture. Nei
 performs network I/O or passes bytes to a parser. There is no live transport, HTML parser,
 Botasaurus dependency, or generic HTTP/browser fallback in this boundary.
 
+The separate admin discovery flow (`POST /v1/admin/retailer-imports/discovery/search`) uses
+fixed UK-targeted Brave Search queries to find candidate domains. It validates and stores only
+bounded search metadata, deduplicates on registrable domain, and requires an admin to approve
+or skip each candidate. A search result is not an approved live source: approval does not fetch
+the domain, authorize reuse, configure an adapter, or create an offer draft. `BRAVE_SEARCH_API_KEY`
+is optional and must be configured in the backend environment to use discovery.
+
 ## Botasaurus transport review (2026-12-24)
 
 **Blocked:** Review of the exact PyPI source releases

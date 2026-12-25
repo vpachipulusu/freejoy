@@ -86,7 +86,9 @@ def _leaked(url: str, statement: str) -> Iterator[tuple[str, ...]]:
 def test_a_rebuild_leaves_every_table_empty(url: str) -> None:
     rebuild_schema(url)
 
-    assert set(_row_counts(url).values()) == {0}  # the migrations insert no rows
+    counts = _row_counts(url)
+    assert counts.pop("public.categories") == 7
+    assert set(counts.values()) == {0}
 
 
 def test_an_unchanged_schema_is_only_truncated(

@@ -16,6 +16,7 @@ dependencies = [
     "cryptography==50.0.2",
     "httpx>=0.28.1,<0.29",
     "alembic>=1.20.0,<2",
+    "tldextract>=5.3,<6",
 ]
 
 [dependency-groups]

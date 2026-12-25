@@ -20,6 +20,7 @@ from app.repositories.products import ProductRecord
 from app.services.admin_catalogue_common import Clock, utc_now
 from app.services.awin_import_run import failure_cause
 from app.services.awin_offer_import import ImportAborted, SystemAuditor
+from app.services.awin_product_categories import assign_product_category
 from app.services.awin_products import (
     PROVIDER,
     Product,
@@ -46,6 +47,8 @@ logger = logging.getLogger("freejoy.awin_import")
 
 class ProductStore(Protocol):
     async def lock_import_run(self) -> None: ...
+
+    async def category_id_for_slug(self, slug: str) -> str | None: ...
 
     async def get_by_external_id(
         self, external_id: str, *, lock: bool = False
@@ -183,20 +186,55 @@ class ProductImporter:
     async def _publish_if_enabled(
         self, product: Product, record: ProductRecord, outcome: _Outcome
     ) -> _Outcome:
-        if self.publish is None or record.status is not ProductStatus.DRAFT:
+        if (
+            self.publish is None
+            or record.status is not ProductStatus.DRAFT
+            or record.category_review_required
+        ):
             return outcome
         reason = await self.publish(product, record)
         return replace(outcome, publication={reason: 1})
+
+    async def _category_values(self, product: Product) -> dict[str, Any]:
+        assignment = assign_product_category(
+            product.product_type, product.google_product_category
+        )
+        category_id = await self.store.category_id_for_slug(assignment.slug)
+        if category_id is None:
+            raise LookupError(f"required category is missing: {assignment.slug}")
+        return {
+            "category_id": category_id,
+            "category_auto_assigned": True,
+            "category_review_required": assignment.review_required,
+        }
+
+    async def _record_category_refresh(
+        self, product: Product, updated: ProductRecord
+    ) -> None:
+        await self.auditor.record_system_action(
+            SOURCE,
+            action="admin.products.update",
+            resource="catalogue_products",
+            resource_id=updated.id,
+            details={
+                "provider": PROVIDER,
+                "external_id": product.unique_product_id,
+                "fields": ["category_id", "category_review_required"],
+                "reason": "source_category_assigned",
+            },
+        )
 
     async def _import_one(self, product: Product) -> _Outcome:
         digest = source_hash(product)
         known = await self.store.get_by_external_id(product.unique_product_id)
         if known is None:
             values = _values(product)
+            category_values = await self._category_values(product)
             content_hash = product_content_hash(values)
             created = await self.store.insert(
                 {
                     **values,
+                    **category_values,
                     "source_hash": digest,
                     "applied_source_hash": digest,
                     "applied_content_hash": content_hash,
@@ -227,14 +265,47 @@ class ProductImporter:
                 known.applied_source_hash == digest
                 and product_content_hash(known) == known.applied_content_hash
             ):
+                if known.status is ProductStatus.DRAFT and known.category_auto_assigned:
+                    category_values = await self._category_values(product)
+                    category_changes = {
+                        key: value
+                        for key, value in category_values.items()
+                        if getattr(known, key) != value
+                    }
+                    if category_changes:
+                        updated = await self.store.update(known.id, category_changes)
+                        await self._record_category_refresh(product, updated)
+                        return await self._publish_if_enabled(
+                            product, updated, _Outcome(updated=1)
+                        )
                 return await self._publish_if_enabled(
                     product, known, _Outcome(unchanged=1)
                 )
             return _Outcome(unchanged=1)
         if digest == known.applied_source_hash:
-            await self.store.update(
-                known.id, {"source_hash": digest, "source_changed_at": None}
-            )
+            changes: dict[str, Any] = {
+                "source_hash": digest,
+                "source_changed_at": None,
+            }
+            if (
+                known.status is ProductStatus.DRAFT
+                and known.category_auto_assigned
+                and product_content_hash(known) == known.applied_content_hash
+            ):
+                category_values = await self._category_values(product)
+                changes.update(
+                    {
+                        key: value
+                        for key, value in category_values.items()
+                        if getattr(known, key) != value
+                    }
+                )
+            updated = await self.store.update(known.id, changes)
+            if any(
+                key in changes for key in ("category_id", "category_review_required")
+            ):
+                await self._record_category_refresh(product, updated)
+                return _Outcome(updated=1)
             return _Outcome(unchanged=1)
 
         desired = _values(product)
@@ -262,6 +333,15 @@ class ProductImporter:
                 for name, value in desired.items()
                 if getattr(known, name) != value
             }
+            if known.category_auto_assigned:
+                category_values = await self._category_values(product)
+                changes.update(
+                    {
+                        key: value
+                        for key, value in category_values.items()
+                        if getattr(known, key) != value
+                    }
+                )
             refreshed = await self.store.update(
                 known.id,
                 {
