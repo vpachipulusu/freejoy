@@ -78,8 +78,8 @@ const PAGES: ReadonlyArray<[string, () => Promise<unknown>]> = [
   ['categories list', () => AdminCategoriesPage()],
   ['new category', () => NewCategoryPage()],
   ['edit category', () => EditCategoryPage({ params: Promise.resolve({ id: 'c1' }) })],
-  ['merchants list', () => AdminMerchantsPage()],
-  ['new merchant', () => NewMerchantPage()],
+  ['merchants list', () => AdminMerchantsPage({ searchParams: Promise.resolve({}) })],
+  ['new merchant', () => NewMerchantPage({ searchParams: Promise.resolve({}) })],
   ['edit merchant', () => EditMerchantPage({ params: Promise.resolve({ id: 'm1' }) })],
 ];
 
@@ -151,7 +151,7 @@ describe('with a confirmed admin', () => {
 
     await AdminOffersPage({ searchParams: Promise.resolve({}) });
     await AdminCategoriesPage();
-    await AdminMerchantsPage();
+    await AdminMerchantsPage({ searchParams: Promise.resolve({}) });
     await NewOfferPage();
     await EditCategoryPage({ params: Promise.resolve({ id: 'c1' }) });
     await EditMerchantPage({ params: Promise.resolve({ id: 'm1' }) });

@@ -11,7 +11,7 @@ export default async function NewMerchantPage({
   searchParams,
 }: {
   searchParams?: Promise<{ name?: string | string[]; website?: string | string[] }>;
-} = {}) {
+}) {
   await requireAdminPage();
   const params = searchParams ? await searchParams : {};
   const rawName = Array.isArray(params.name) ? params.name[0] : params.name;

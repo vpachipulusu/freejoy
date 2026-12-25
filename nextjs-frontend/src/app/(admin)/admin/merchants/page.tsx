@@ -40,7 +40,7 @@ export default async function AdminMerchantsPage({
   searchParams,
 }: {
   searchParams?: Promise<{ page?: string | string[] }>;
-} = {}) {
+}) {
   await requireAdminPage();
   const params = searchParams ? await searchParams : {};
   let page = Math.max(1, Math.min(pageNumber(params.page), MAX_PAGE));

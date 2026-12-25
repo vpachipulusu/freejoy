@@ -141,8 +141,11 @@ async def test_publishing_direct_only_needs_the_editor_to_confirm_the_basis(
     assert "commercial basis" in unconfirmed.json()["error"]
     assert (wrong.status_code, wrong.json()["code"]) == (409, "offer_changed")
     assert still_draft == "DRAFT"
-    assert confirmed.status_code == 200
-    assert confirmed.json()["data"]["status"] == "PUBLISHED"
+    assert (confirmed.status_code, confirmed.json()["code"]) == (
+        422,
+        "publish_blocked",
+    )
+    assert "affiliate link" in confirmed.json()["error"]
 
 
 async def test_a_network_link_needs_no_confirmation(client, world):
@@ -173,6 +176,7 @@ async def test_the_public_api_says_sponsored_and_never_the_basis(client, world):
             featured=basis == "SPONSORED",
         )
         url = f"{OFFERS}/{offer['id']}"
+        await support.add_affiliate_link(client, headers, url)
         assert (await approve(client, headers, url, "verify")).status_code == 200
         assert (await approve(client, headers, url, "publish")).status_code == 200
         offers[basis] = offer["slug"]
@@ -234,6 +238,7 @@ async def test_only_an_editor_who_may_publish_changes_the_basis_of_a_live_offer(
     writer = as_user("writer")
     offer = await create(client, world, commercial_basis="SPONSORED")
     url = f"{OFFERS}/{offer['id']}"
+    await support.add_affiliate_link(client, headers, url)
     assert (await approve(client, headers, url, "verify")).status_code == 200
     assert (await approve(client, headers, url, "publish")).status_code == 200
 
@@ -294,6 +299,7 @@ async def test_the_publish_audit_row_says_which_basis_went_live_and_if_it_was_co
     offer = await create(client, world, source_url=None, commercial_basis="SPONSORED")
     url = f"{OFFERS}/{offer['id']}"
     await client.post(f"{url}/links", json=DIRECT_LINK, headers=headers)
+    await support.add_affiliate_link(client, headers, url)
     assert (await approve(client, headers, url, "verify")).status_code == 200
     await approve(client, headers, url, "publish", commercial_basis="SPONSORED")
 

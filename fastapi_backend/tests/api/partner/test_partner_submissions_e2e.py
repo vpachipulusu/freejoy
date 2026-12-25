@@ -252,6 +252,7 @@ async def test_a_live_offer_keeps_its_published_content_when_the_retailer_update
     await put_offer(merchant.key, "sku-1", offer_body(category))
     offer_id = await sub.offer_id_of(client, admin, "Free")
     url = f"{OFFERS}/{offer_id}"
+    await support.add_affiliate_link(client, admin, url)
     assert (await approve(client, admin, url, "verify")).status_code == 200
     published = await approve(
         client, admin, url, "publish", commercial_basis="EDITORIAL"
@@ -332,6 +333,7 @@ async def test_an_offer_that_was_live_and_is_then_archived_is_ended_not_declined
     await put_offer(merchant.key, "sku-1", offer_body(category))
     offer_id = await sub.offer_id_of(client, admin, "Free")
     url = f"{OFFERS}/{offer_id}"
+    await support.add_affiliate_link(client, admin, url)
     await approve(client, admin, url, "verify")
     await approve(client, admin, url, "publish", commercial_basis="EDITORIAL")
     await client.post(f"{url}/archive", headers=admin)
@@ -348,6 +350,7 @@ async def test_an_offer_an_editor_unpublishes_goes_back_to_pending_review(
     await put_offer(merchant.key, "sku-1", offer_body(category))
     offer_id = await sub.offer_id_of(client, admin, "Free")
     url = f"{OFFERS}/{offer_id}"
+    await support.add_affiliate_link(client, admin, url)
     await approve(client, admin, url, "verify")
     await approve(client, admin, url, "publish", commercial_basis="EDITORIAL")
     await client.post(f"{url}/unpublish", headers=admin)
@@ -357,7 +360,7 @@ async def test_an_offer_an_editor_unpublishes_goes_back_to_pending_review(
     assert view.json()["data"]["status"] == "pending_review"
 
 
-async def test_a_direct_only_draft_still_needs_the_editors_confirmation_of_the_basis_to_publish(
+async def test_a_direct_only_draft_needs_tracking_and_basis_confirmation_to_publish(
     client: AsyncClient, admin: dict[str, str], partner_world: None
 ) -> None:
     category, merchant = await setup(client, admin)
@@ -373,7 +376,13 @@ async def test_a_direct_only_draft_still_needs_the_editors_confirmation_of_the_b
 
     assert refused.status_code == 422
     assert "commercial basis" in refused.text
-    assert confirmed.status_code == 200
+    assert "affiliate link" in confirmed.text
+
+    await support.add_affiliate_link(client, admin, url)
+    published = await approve(
+        client, admin, url, "publish", commercial_basis="EDITORIAL"
+    )
+    assert published.status_code == 200
 
 
 async def test_a_partner_draft_still_needs_the_basis_confirmed_after_an_editor_adds_a_network_link(
@@ -434,6 +443,7 @@ async def test_ending_a_live_offer_takes_effect_on_the_public_site_at_once(
     await put_offer(merchant.key, "sku-1", offer_body(category))
     offer_id = await sub.offer_id_of(client, admin, "Free")
     url = f"{OFFERS}/{offer_id}"
+    await support.add_affiliate_link(client, admin, url)
     await approve(client, admin, url, "verify")
     await approve(client, admin, url, "publish", commercial_basis="EDITORIAL")
     slug = (await client.get(url, headers=admin)).json()["data"]["slug"]

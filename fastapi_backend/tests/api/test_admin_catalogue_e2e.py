@@ -345,6 +345,7 @@ async def test_full_lifecycle_and_illegal_transitions_are_409(client, engine, ed
     headers, *_ = editor
     data = await make_offer(client, editor)
     url = f"{OFFERS}/{data['id']}"
+    await support.add_affiliate_link(client, headers, url)
     await approve(client, headers, url, "verify")
 
     async def step(action):
@@ -385,6 +386,7 @@ async def test_published_offers_cannot_be_edited_into_an_unpublishable_state(
     headers, *_ = editor
     data = await make_offer(client, editor)
     url = f"{OFFERS}/{data['id']}"
+    await support.add_affiliate_link(client, headers, url)
     await approve(client, headers, url, "verify")
     await approve(client, headers, url, "publish")
 
