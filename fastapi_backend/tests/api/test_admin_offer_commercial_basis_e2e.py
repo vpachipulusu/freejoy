@@ -145,7 +145,7 @@ async def test_publishing_direct_only_needs_the_editor_to_confirm_the_basis(
         422,
         "publish_blocked",
     )
-    assert "affiliate link" in confirmed.json()["error"]
+    assert "tracking link" in confirmed.json()["error"]
 
 
 async def test_a_network_link_needs_no_confirmation(client, world):

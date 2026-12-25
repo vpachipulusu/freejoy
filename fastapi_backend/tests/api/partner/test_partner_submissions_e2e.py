@@ -376,7 +376,7 @@ async def test_a_direct_only_draft_needs_tracking_and_basis_confirmation_to_publ
 
     assert refused.status_code == 422
     assert "commercial basis" in refused.text
-    assert "affiliate link" in confirmed.text
+    assert "tracking link" in confirmed.text
 
     await support.add_affiliate_link(client, admin, url)
     published = await approve(
