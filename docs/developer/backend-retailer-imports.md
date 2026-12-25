@@ -26,9 +26,10 @@ key, rate limit, and session checks:
 
 `discover` can create drafts only. A dry run records projected results without
 changing listings, provenance, verification, or validation cursors. The importer
-does not infer commercial basis, launch date, or facts from a URL. It uses
-explicit mappings, creates genuine product launches separately from Awin catalogue
-products, preserves existing listings, and marks conflicting evidence for review.
+does not infer commercial basis, launch date, or facts from a URL. Each explicit
+mapping must name an enabled category and active merchant. The importer creates
+genuine product launches separately from Awin catalogue products, preserves
+existing listings, and marks conflicting evidence for review.
 Imported draft conflicts can block publication. A durable editor disposition
 workflow for unresolved contradictions and automatic publication are not enabled.
 

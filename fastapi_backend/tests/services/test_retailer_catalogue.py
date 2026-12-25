@@ -204,6 +204,7 @@ async def test_launch_uses_explicit_release_evidence_and_never_publishes():
     assert isinstance(launch, ProductLaunch)
     assert launch.launch_date == item.launch_date
     assert launch.status == LaunchStatus.DRAFT
+    assert launch.category_id == "category"
     assert row.offer_id is None
 
 
@@ -212,7 +213,11 @@ async def test_launch_without_approved_category_is_skipped():
     service = CatalogueService(
         store,
         auditor,
-        {("shop", "adapter"): ApprovedMapping("merchant", CommercialBasis.EDITORIAL)},
+        {
+            ("shop", "adapter"): ApprovedMapping(
+                "merchant", CommercialBasis.EDITORIAL, None
+            )
+        },
     )
     item = LaunchEvidence(
         "launch-uncategorised",
