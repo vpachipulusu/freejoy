@@ -40,6 +40,8 @@ from app.models.platform.product_launch import (
     LaunchStatus,
     ProductLaunch,
 )
+from app.models.platform.retailer_provenance import RetailerProvenance
+from app.models.platform.retailer_run import RetailerImportRun, RetailerImportSetting
 from app.models.platform.seo_meta import SeoMeta
 from app.models.platform.stripe_event import StripeEvent
 from app.models.platform.url_redirect import UrlRedirect
@@ -82,6 +84,9 @@ __all__ = [
     "PostageKind",
     "ProductLaunch",
     "ProductStatus",
+    "RetailerImportRun",
+    "RetailerImportSetting",
+    "RetailerProvenance",
     "SeoMeta",
     "StripeEvent",
     "SubscriberStatus",

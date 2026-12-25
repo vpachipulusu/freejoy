@@ -122,6 +122,9 @@ class Settings(BaseSettings):
     AWIN_PRODUCT_LOCALE: str = "en_GB"
     AWIN_AUTO_PUBLISH: bool = False
 
+    RETAILER_IMPORT_WORKER_ENABLED: bool = False
+    RETAILER_IMPORT_DAILY_DRY_RUN: bool = True
+
     model_config = SettingsConfigDict(
         env_file=settings_env_file(),
         env_file_encoding="utf-8",

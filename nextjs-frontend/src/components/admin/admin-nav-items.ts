@@ -33,6 +33,7 @@ export const ADMIN_NAV_ITEMS: ReadonlyArray<AdminNavItem> = [
   { href: '/admin/launches', label: 'Launches', icon: Rocket },
   { href: '/admin/products', label: 'Products', icon: ShoppingBag },
   { href: '/admin/awin', label: 'Awin imports', icon: RefreshCw },
+  { href: '/admin/retailer-imports', label: 'Retailer imports', icon: RefreshCw },
   { href: '/admin/users', label: 'Users', icon: Users },
   { href: '/admin/subscriptions', label: 'Subscriptions', icon: CreditCard },
   { href: '/admin/analytics', label: 'Analytics', icon: BarChart3 },

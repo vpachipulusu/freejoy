@@ -1,0 +1,88 @@
+name: Retailer imports
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+    - cron: '37 4 * * *'
+    - cron: '9,29,49 * * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Drain the queue or enqueue today's discovery or published-offer validation
+        type: choice
+        options:
+          - queue
+          - daily-discover
+          - daily-validate
+        default: queue
+
+permissions:
+  contents: read
+
+concurrency:
+  group: retailer-imports-${{ inputs.mode || github.event.schedule }}
+  cancel-in-progress: false
+
+jobs:
+  retailer-worker:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: retailer-imports
+    timeout-minutes: 20
+    steps:
+      - name: Check rollout flag
+        id: rollout
+        env:
+          ENABLED: ${{ vars.RETAILER_IMPORT_WORKER_ENABLED }}
+        run: |
+          if [[ "$ENABLED" == true ]]; then
+            echo 'enabled=true' >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Retailer worker disabled."
+          fi
+      - if: steps.rollout.outputs.enabled == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: steps.rollout.outputs.enabled == 'true'
+        uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          version: '0.8.12'
+          enable-cache: false
+      - name: Install worker dependencies
+        if: steps.rollout.outputs.enabled == 'true'
+        working-directory: fastapi_backend
+        run: uv sync --frozen --no-dev
+      - name: Run catalogue worker
+        if: steps.rollout.outputs.enabled == 'true'
+        working-directory: fastapi_backend
+        env:
+          DATABASE_URL: ${{ secrets.RETAILER_IMPORT_DATABASE_URL }}
+          RETAILER_IMPORT_WORKER_ENABLED: 'true'
+          RETAILER_IMPORT_DAILY_DRY_RUN: ${{ vars.RETAILER_IMPORT_DAILY_DRY_RUN || 'true' }}
+          MODE: ${{ inputs.mode }}
+          SCHEDULE: ${{ github.event.schedule }}
+          ENVIRONMENT: production
+          UPSTASH_REDIS_REST_URL: https://unused.invalid
+          UPSTASH_REDIS_REST_TOKEN: unused-placeholder
+          SUBSCRIBER_TOKEN_SECRET: placeholder-unused-by-retailer-worker
+          BACKEND_INTERNAL_KEY: placeholder-unused-by-retailer-worker
+          RATE_LIMIT_EMAIL_KEY: placeholder-unused-by-retailer-worker
+          FIREBASE_ADMIN_PROJECT_ID: unused-placeholder
+          FIREBASE_ADMIN_CLIENT_EMAIL: unused-placeholder@example.invalid
+          FIREBASE_ADMIN_PRIVATE_KEY: unused-placeholder
+        run: |
+          set -euo pipefail
+          if [[ -z "$DATABASE_URL" ]]; then
+            echo "::error::Configure the restricted catalogue database role in retailer-imports."
+            exit 1
+          fi
+          if [[ -z "$MODE" ]]; then
+            case "$SCHEDULE" in
+              '17 3 * * *') MODE=daily-discover ;;
+              '37 4 * * *') MODE=daily-validate ;;
+              '9,29,49 * * * *') MODE=queue ;;
+              *) echo "::error::Unrecognized retailer schedule"; exit 1 ;;
+            esac
+          fi
+          uv run --no-sync python -m commands.sync_retailers "$MODE"

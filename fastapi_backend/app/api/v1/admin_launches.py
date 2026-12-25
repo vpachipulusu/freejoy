@@ -24,6 +24,7 @@ from app.api.v1.admin_launches_schemas import (
 from app.core.permissions import AdminContext
 from app.models.platform.product_launch import LaunchStatus
 from app.repositories.admin_launches import AdminLaunchRepository, LaunchFilters
+from app.repositories.retailer_catalogue import RetailerCatalogueRepository
 from app.services.admin_catalogue_common import MAX_PAGE_SIZE
 from app.services.admin_catalogue_errors import CatalogueError
 from app.services.admin_launches import AdminLaunchService
@@ -36,7 +37,14 @@ PublishAdmin = Annotated[AdminContext, Depends(require_admin("offers.publish"))]
 
 
 def get_launch_service(session: SessionDep, auditor: AuditorDep) -> AdminLaunchService:
-    return AdminLaunchService(AdminLaunchRepository(session), session, auditor)
+    return AdminLaunchService(
+        AdminLaunchRepository(session),
+        session,
+        auditor,
+        retailer_contradiction=RetailerCatalogueRepository(
+            session
+        ).launch_has_contradiction,
+    )
 
 
 ServiceDep = Annotated[AdminLaunchService, Depends(get_launch_service)]

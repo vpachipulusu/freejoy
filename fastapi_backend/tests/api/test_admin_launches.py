@@ -14,6 +14,7 @@ from app.api.auth import get_session_identity
 from app.api.deps import get_rate_limiter, get_session
 from app.api.v1.admin_launches import get_launch_service
 from app.core.firebase import VerifiedIdentity
+from app.core.permissions import AdminContext
 from app.main import create_app
 from app.models.platform.offer import CommercialBasis
 from app.models.platform.product_launch import (
@@ -23,6 +24,7 @@ from app.models.platform.product_launch import (
 )
 from app.repositories.admin import AdminGrant
 from app.repositories.admin_launches import LaunchFilters, LaunchPage, LaunchRecord
+from app.services.admin_catalogue_errors import PublishBlocked
 from app.services.admin_launches import AdminLaunchService
 from tests.fakes import FakeRateLimiter, as_limiter
 from tests.fakes_admin_catalogue import NOW, FakeAuditor, FakeSession
@@ -109,6 +111,26 @@ def make_launch(
         created_at=NOW,
         updated_at=NOW,
     )
+
+
+async def test_retailer_contradiction_blocks_launch_publish():
+    store, session, auditor = (
+        FakeLaunchStore(make_launch()),
+        FakeSession(),
+        FakeAuditor(),
+    )
+
+    async def contradictory(launch_id):
+        return launch_id == "lnch1"
+
+    service = AdminLaunchService(
+        store, session, auditor, retailer_contradiction=contradictory
+    )
+    with pytest.raises(PublishBlocked, match="retailer_source_contradiction"):
+        await service.publish_launch(
+            AdminContext("admin1", "admin", frozenset()), "lnch1"
+        )
+    assert session.commits == 0
 
 
 class FakeLaunchStore:

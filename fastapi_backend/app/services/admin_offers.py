@@ -39,7 +39,7 @@ Rules enforced here, not only in the router (see ``offer_lifecycle`` for the sta
   from the title unless the editor supplies one, and cannot be changed afterwards.
 """
 
-from collections.abc import Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import asdict, dataclass, replace
 from datetime import datetime
 from typing import Any, Protocol
@@ -102,6 +102,7 @@ from app.services.offer_rules import (
     check_window,
     needs_basis_confirmation,
 )
+from app.services.retailer_catalogue import CONTRADICTION_REASON
 
 __all__ = ["AdminOfferService", "OfferDetail"]
 
@@ -230,9 +231,19 @@ class AdminOfferService:
         session: Committer,
         auditor: AuditRecorder,
         clock: Clock = utc_now,
+        *,
+        retailer_contradiction: Callable[[str], Awaitable[bool]] | None = None,
     ) -> None:
         self.store, self.session = store, session
         self.auditor, self.clock = auditor, clock
+        self.retailer_contradiction = retailer_contradiction
+
+    async def _require_no_retailer_contradiction(self, offer_id: str) -> None:
+        if (
+            self.retailer_contradiction is not None
+            and await self.retailer_contradiction(offer_id)
+        ):
+            raise PublishBlocked([CONTRADICTION_REASON])
 
     async def list_offers(
         self, filters: OfferFilters, limit: int, offset: int
@@ -287,6 +298,7 @@ class AdminOfferService:
             raise CatalogueNotFound("offer")
         await self._require_snapshot_token(current, review_token)
         next_status(current.status, OfferAction.PUBLISH)
+        await self._require_no_retailer_contradiction(offer_id)
         partner = await self._is_partner_submission(offer_id)
         if partner and commercial_basis is None:
             raise PublishBlocked([PublishReason.COMMERCIAL_BASIS_REQUIRED.value])
@@ -321,6 +333,7 @@ class AdminOfferService:
             ):
                 raise OfferChanged()
             verified_at = self.clock()
+            await self._require_no_retailer_contradiction(offer_id)
             await self._require_publishable(
                 replace(locked, last_verified_at=verified_at),
                 basis_confirmed=commercial_basis is not None,
@@ -472,6 +485,7 @@ class AdminOfferService:
             previous = await self._stored_token(current)
         target = next_status(current.status, action)
         if action is OfferAction.PUBLISH:
+            await self._require_no_retailer_contradiction(offer_id)
             await self._require_publishable(
                 current, basis_confirmed=commercial_basis is not None
             )

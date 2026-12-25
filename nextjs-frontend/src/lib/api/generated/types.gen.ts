@@ -180,6 +180,20 @@ export type AffiliateLinkOut = {
 };
 
 /**
+ * ApprovedRetailerPage
+ */
+export type ApprovedRetailerPage = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Label
+     */
+    label: string;
+};
+
+/**
  * AuditLogEntry
  */
 export type AuditLogEntry = {
@@ -4327,6 +4341,222 @@ export type RefundResponse = {
      */
     success?: true;
     data: RefundData;
+};
+
+export type RetailerMode = 'discover' | 'validate_published';
+
+/**
+ * RetailerQueuedRun
+ */
+export type RetailerQueuedRun = {
+    /**
+     * Id
+     */
+    id: string;
+    status: RetailerRunStatus;
+    /**
+     * Status Url
+     */
+    status_url: string;
+};
+
+/**
+ * RetailerResponse[RetailerQueuedRun]
+ */
+export type RetailerResponseRetailerQueuedRun = {
+    /**
+     * Success
+     */
+    success?: true;
+    data: RetailerQueuedRun;
+};
+
+/**
+ * RetailerResponse[RetailerRunPage]
+ */
+export type RetailerResponseRetailerRunPage = {
+    /**
+     * Success
+     */
+    success?: true;
+    data: RetailerRunPage;
+};
+
+/**
+ * RetailerResponse[RetailerRun]
+ */
+export type RetailerResponseRetailerRun = {
+    /**
+     * Success
+     */
+    success?: true;
+    data: RetailerRun;
+};
+
+/**
+ * RetailerResponse[RetailerView]
+ */
+export type RetailerResponseRetailerView = {
+    /**
+     * Success
+     */
+    success?: true;
+    data: RetailerView;
+};
+
+/**
+ * RetailerResponse[list[RetailerView]]
+ */
+export type RetailerResponseListRetailerView = {
+    /**
+     * Success
+     */
+    success?: true;
+    /**
+     * Data
+     */
+    data: Array<RetailerView>;
+};
+
+/**
+ * RetailerRun
+ */
+export type RetailerRun = {
+    /**
+     * Id
+     */
+    id: string;
+    mode: RetailerMode;
+    /**
+     * Dry Run
+     */
+    dry_run: boolean;
+    /**
+     * Retailer Ids
+     */
+    retailer_ids: Array<string>;
+    status: RetailerRunStatus;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Started At
+     */
+    started_at: string | null;
+    /**
+     * Finished At
+     */
+    finished_at: string | null;
+    /**
+     * Reason
+     */
+    reason: string | null;
+    /**
+     * Results
+     */
+    results: {
+        [key: string]: RetailerRunResult;
+    };
+};
+
+/**
+ * RetailerRunPage
+ */
+export type RetailerRunPage = {
+    /**
+     * Items
+     */
+    items: Array<RetailerRun>;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
+ * RetailerRunRequest
+ */
+export type RetailerRunRequest = {
+    mode?: RetailerMode;
+    /**
+     * Dry Run
+     */
+    dry_run?: boolean;
+    /**
+     * Retailer Ids
+     */
+    retailer_ids?: Array<string> | null;
+    /**
+     * Request Id
+     */
+    request_id?: string | null;
+};
+
+/**
+ * RetailerRunResult
+ */
+export type RetailerRunResult = {
+    /**
+     * Status
+     */
+    status: 'succeeded' | 'partial' | 'failed' | 'skipped';
+    /**
+     * Reason
+     */
+    reason?: string | null;
+    /**
+     * Counts
+     */
+    counts: {
+        [key: string]: number;
+    };
+};
+
+export type RetailerRunStatus = 'queued' | 'running' | 'succeeded' | 'partial' | 'failed';
+
+/**
+ * RetailerSettingsRequest
+ */
+export type RetailerSettingsRequest = {
+    /**
+     * Enabled
+     */
+    enabled: boolean;
+    /**
+     * Page Ids
+     */
+    page_ids: Array<string>;
+};
+
+/**
+ * RetailerView
+ */
+export type RetailerView = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Enabled
+     */
+    enabled: boolean;
+    /**
+     * Page Ids
+     */
+    page_ids: Array<string>;
+    /**
+     * Approved Pages
+     */
+    approved_pages: Array<ApprovedRetailerPage>;
+    /**
+     * Last Success
+     */
+    last_success: string | null;
 };
 
 /**
@@ -10409,6 +10639,304 @@ export type AdminAwinGetRunResponses = {
 };
 
 export type AdminAwinGetRunResponse = AdminAwinGetRunResponses[keyof AdminAwinGetRunResponses];
+
+export type AdminRetailerListData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Internal-Key
+         */
+        'X-Internal-Key'?: string | null;
+        /**
+         * X-Session-Token
+         */
+        'X-Session-Token'?: string | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/admin/retailer-imports/retailers';
+};
+
+export type AdminRetailerListErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: CatalogueErrorResponse;
+    /**
+     * Conflict
+     */
+    409: CatalogueErrorResponse;
+    /**
+     * Invalid request
+     */
+    422: CatalogueErrorResponse;
+    /**
+     * Internal server error
+     */
+    500: ErrorResponse;
+};
+
+export type AdminRetailerListError = AdminRetailerListErrors[keyof AdminRetailerListErrors];
+
+export type AdminRetailerListResponses = {
+    /**
+     * Successful Response
+     */
+    200: RetailerResponseListRetailerView;
+};
+
+export type AdminRetailerListResponse = AdminRetailerListResponses[keyof AdminRetailerListResponses];
+
+export type AdminRetailerUpdateData = {
+    body: RetailerSettingsRequest;
+    headers?: {
+        /**
+         * X-Internal-Key
+         */
+        'X-Internal-Key'?: string | null;
+        /**
+         * X-Session-Token
+         */
+        'X-Session-Token'?: string | null;
+    };
+    path: {
+        /**
+         * Retailer Id
+         */
+        retailer_id: string;
+    };
+    query?: never;
+    url: '/v1/admin/retailer-imports/retailers/{retailer_id}';
+};
+
+export type AdminRetailerUpdateErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: CatalogueErrorResponse;
+    /**
+     * Conflict
+     */
+    409: CatalogueErrorResponse;
+    /**
+     * Invalid request
+     */
+    422: CatalogueErrorResponse;
+    /**
+     * Internal server error
+     */
+    500: ErrorResponse;
+};
+
+export type AdminRetailerUpdateError = AdminRetailerUpdateErrors[keyof AdminRetailerUpdateErrors];
+
+export type AdminRetailerUpdateResponses = {
+    /**
+     * Successful Response
+     */
+    200: RetailerResponseRetailerView;
+};
+
+export type AdminRetailerUpdateResponse = AdminRetailerUpdateResponses[keyof AdminRetailerUpdateResponses];
+
+export type AdminRetailerListRunsData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Internal-Key
+         */
+        'X-Internal-Key'?: string | null;
+        /**
+         * X-Session-Token
+         */
+        'X-Session-Token'?: string | null;
+    };
+    path?: never;
+    query?: {
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Offset
+         */
+        offset?: number;
+    };
+    url: '/v1/admin/retailer-imports/import-runs';
+};
+
+export type AdminRetailerListRunsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: CatalogueErrorResponse;
+    /**
+     * Conflict
+     */
+    409: CatalogueErrorResponse;
+    /**
+     * Invalid request
+     */
+    422: CatalogueErrorResponse;
+    /**
+     * Internal server error
+     */
+    500: ErrorResponse;
+};
+
+export type AdminRetailerListRunsError = AdminRetailerListRunsErrors[keyof AdminRetailerListRunsErrors];
+
+export type AdminRetailerListRunsResponses = {
+    /**
+     * Successful Response
+     */
+    200: RetailerResponseRetailerRunPage;
+};
+
+export type AdminRetailerListRunsResponse = AdminRetailerListRunsResponses[keyof AdminRetailerListRunsResponses];
+
+export type AdminRetailerEnqueueRunData = {
+    body: RetailerRunRequest;
+    headers?: {
+        /**
+         * X-Internal-Key
+         */
+        'X-Internal-Key'?: string | null;
+        /**
+         * X-Session-Token
+         */
+        'X-Session-Token'?: string | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/admin/retailer-imports/import-runs';
+};
+
+export type AdminRetailerEnqueueRunErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: CatalogueErrorResponse;
+    /**
+     * Conflict
+     */
+    409: CatalogueErrorResponse;
+    /**
+     * Invalid request
+     */
+    422: CatalogueErrorResponse;
+    /**
+     * Too many outstanding runs
+     */
+    429: ErrorResponse;
+    /**
+     * Internal server error
+     */
+    500: ErrorResponse;
+};
+
+export type AdminRetailerEnqueueRunError = AdminRetailerEnqueueRunErrors[keyof AdminRetailerEnqueueRunErrors];
+
+export type AdminRetailerEnqueueRunResponses = {
+    /**
+     * Successful Response
+     */
+    202: RetailerResponseRetailerQueuedRun;
+};
+
+export type AdminRetailerEnqueueRunResponse = AdminRetailerEnqueueRunResponses[keyof AdminRetailerEnqueueRunResponses];
+
+export type AdminRetailerGetRunData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Internal-Key
+         */
+        'X-Internal-Key'?: string | null;
+        /**
+         * X-Session-Token
+         */
+        'X-Session-Token'?: string | null;
+    };
+    path: {
+        /**
+         * Run Id
+         */
+        run_id: string;
+    };
+    query?: never;
+    url: '/v1/admin/retailer-imports/import-runs/{run_id}';
+};
+
+export type AdminRetailerGetRunErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: CatalogueErrorResponse;
+    /**
+     * Conflict
+     */
+    409: CatalogueErrorResponse;
+    /**
+     * Invalid request
+     */
+    422: CatalogueErrorResponse;
+    /**
+     * Internal server error
+     */
+    500: ErrorResponse;
+};
+
+export type AdminRetailerGetRunError = AdminRetailerGetRunErrors[keyof AdminRetailerGetRunErrors];
+
+export type AdminRetailerGetRunResponses = {
+    /**
+     * Successful Response
+     */
+    200: RetailerResponseRetailerRun;
+};
+
+export type AdminRetailerGetRunResponse = AdminRetailerGetRunResponses[keyof AdminRetailerGetRunResponses];
 
 export type AdminListPartnerKeysData = {
     body?: never;
