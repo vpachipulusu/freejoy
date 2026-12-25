@@ -10,6 +10,7 @@ from app.api.v1 import (
     admin_offers,
     admin_partner_keys,
     admin_products,
+    admin_retailer_imports,
     admin_subscriptions,
     admin_users,
     auth,
@@ -45,6 +46,7 @@ api_router.include_router(admin_offers.router)
 api_router.include_router(admin_launches.router)
 api_router.include_router(admin_products.router)
 api_router.include_router(admin_awin.router)
+api_router.include_router(admin_retailer_imports.router)
 api_router.include_router(admin_partner_keys.router)
 api_router.include_router(organizations.router)
 api_router.include_router(settings.router)

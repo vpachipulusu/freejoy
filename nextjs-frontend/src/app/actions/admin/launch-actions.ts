@@ -42,7 +42,8 @@ const LAUNCH_ERROR_MESSAGES: Record<string, string> = {
   unknown_merchant: 'The selected merchant does not exist.',
   unknown_category: 'The selected category does not exist.',
   illegal_transition: 'That action is not allowed in the launch’s current state.',
-  publish_blocked: 'Activate the merchant and category before publishing this launch.',
+  publish_blocked:
+    'Check that the merchant and category are active and review any retailer source conflict before publishing.',
   not_found: 'This product launch could not be found.',
   permission_denied: 'You do not have permission to perform this action.',
 };

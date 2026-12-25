@@ -1,0 +1,235 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const mocks = vi.hoisted(() => ({
+  gate: vi.fn(),
+  retailers: vi.fn(),
+  history: vi.fn(),
+  detail: vi.fn(),
+  update: vi.fn(),
+  enqueue: vi.fn(),
+  refresh: vi.fn(),
+}));
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: mocks.refresh }) }));
+vi.mock('@/app/(admin)/admin/_lib/require-admin-page', () => ({ requireAdminPage: mocks.gate }));
+vi.mock('@/lib/api/admin-retailer-imports', () => ({
+  fetchAdminRetailers: mocks.retailers,
+  fetchAdminRetailerRuns: mocks.history,
+  fetchAdminRetailerRun: mocks.detail,
+}));
+vi.mock('@/app/actions/admin/retailer-imports-actions', () => ({
+  updateRetailerAction: mocks.update,
+  enqueueRetailerRunAction: mocks.enqueue,
+}));
+
+import AdminRetailerImportsPage from '@/app/(admin)/admin/retailer-imports/page';
+import AdminRetailerRunPage from '@/app/(admin)/admin/retailer-imports/[id]/page';
+import { RetailerQueueForm } from '@/app/(admin)/admin/retailer-imports/queue-form';
+import { RetailerSettingsForm } from '@/app/(admin)/admin/retailer-imports/settings-form';
+import { activeAdminHref } from '@/components/admin/admin-nav-items';
+
+const retailer = {
+  id: 'retailer-one',
+  name: 'Retailer One',
+  enabled: true,
+  page_ids: ['offers'],
+  approved_pages: [
+    { id: 'offers', label: 'Current offers' },
+    { id: 'launches', label: 'Upcoming launches' },
+  ],
+  last_success: null,
+};
+
+const run = {
+  id: 'run-1',
+  mode: 'validate_published',
+  dry_run: false,
+  retailer_ids: [retailer.id, 'retailer-two'],
+  status: 'partial',
+  created_at: '2026-01-10T09:00:00Z',
+  started_at: null,
+  finished_at: null,
+  results: {
+    [retailer.id]: {
+      status: 'partial',
+      reason: 'private-provider-details',
+      counts: { expired: 2, not_checked: 3, 'private-provider-field': 6 },
+    },
+  },
+};
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  mocks.gate.mockResolvedValue(undefined);
+  mocks.retailers.mockResolvedValue({ success: true, data: [] });
+  mocks.history.mockResolvedValue({ success: true, data: { items: [], total: 0 } });
+});
+
+describe('retailer imports pages', () => {
+  it('does not fetch if the admin gate denies access', async () => {
+    mocks.gate.mockRejectedValue(new Error('redirect'));
+    await expect(AdminRetailerImportsPage({ searchParams: Promise.resolve({}) })).rejects.toThrow(
+      'redirect'
+    );
+    await expect(AdminRetailerRunPage({ params: Promise.resolve({ id: run.id }) })).rejects.toThrow(
+      'redirect'
+    );
+    expect(mocks.retailers).not.toHaveBeenCalled();
+    expect(mocks.history).not.toHaveBeenCalled();
+    expect(mocks.detail).not.toHaveBeenCalled();
+  });
+
+  it('shows a neutral empty source list without offering to queue a run', async () => {
+    render(await AdminRetailerImportsPage({ searchParams: Promise.resolve({}) }));
+    expect(screen.getByText('No approved retailer sources are configured.')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Queue run' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Run history' })).toBeVisible();
+    expect(screen.getByRole('link', { name: /offers/i })).toHaveAttribute('href', '/admin/offers');
+    expect(screen.getByRole('link', { name: /launches/i })).toHaveAttribute(
+      'href',
+      '/admin/launches'
+    );
+    expect(activeAdminHref('/admin/retailer-imports/run-1')).toBe('/admin/retailer-imports');
+  });
+
+  it('links to run details and paginates the read', async () => {
+    mocks.retailers.mockResolvedValue({ success: true, data: [retailer] });
+    mocks.history.mockResolvedValue({ success: true, data: { items: [run], total: 65 } });
+    render(await AdminRetailerImportsPage({ searchParams: Promise.resolve({ page: '2' }) }));
+    expect(mocks.history).toHaveBeenCalledWith({ limit: 20, offset: 20 });
+    expect(screen.getByRole('link', { name: 'Run run-1' })).toHaveAttribute(
+      'href',
+      '/admin/retailer-imports/run-1'
+    );
+    expect(screen.getByRole('link', { name: 'Next' })).toHaveAttribute(
+      'href',
+      '/admin/retailer-imports?page=3'
+    );
+  });
+
+  it('shows a curated history error without hiding settings or the queue form', async () => {
+    mocks.retailers.mockResolvedValue({ success: true, data: [retailer] });
+    mocks.history.mockResolvedValue({ success: false, status: 403, error: 'private detail' });
+    render(await AdminRetailerImportsPage({ searchParams: Promise.resolve({}) }));
+    expect(screen.getByRole('button', { name: 'Queue run' })).toBeVisible();
+    expect(screen.getByRole('alert')).toHaveTextContent('You do not have permission');
+    expect(screen.queryByText('private detail')).not.toBeInTheDocument();
+  });
+
+  it('shows per-retailer outcomes without exposing unknown provider details', async () => {
+    mocks.retailers.mockResolvedValue({ success: true, data: [retailer] });
+    mocks.detail.mockResolvedValue({ success: true, data: run });
+    render(await AdminRetailerRunPage({ params: Promise.resolve({ id: run.id }) }));
+    expect(screen.getByRole('heading', { name: retailer.name })).toBeVisible();
+    expect(screen.getAllByText('Partial')).toHaveLength(2);
+    expect(screen.getByText('No result recorded')).toBeVisible();
+    expect(screen.getByText('Expired')).toBeVisible();
+    expect(screen.getByText('2')).toBeVisible();
+    expect(screen.getByText('Not checked')).toBeVisible();
+    expect(screen.getByText('3')).toBeVisible();
+    expect(screen.queryByText(/private-provider/)).not.toBeInTheDocument();
+  });
+
+  it('explains worker authorization failures even if no counts were reported', async () => {
+    mocks.detail.mockResolvedValue({
+      success: true,
+      data: {
+        ...run,
+        status: 'failed',
+        reason: 'authorization_revoked',
+        results: { [retailer.id]: { status: 'skipped', reason: 'retailer_setting_changed' } },
+      },
+    });
+    render(await AdminRetailerRunPage({ params: Promise.resolve({ id: run.id }) }));
+    expect(screen.getByText(/operator no longer has permission/)).toBeVisible();
+    expect(screen.getByText(/settings changed after this run/)).toBeVisible();
+  });
+});
+
+describe('retailer import forms', () => {
+  it('saves only selected approved page IDs', async () => {
+    mocks.update.mockResolvedValue({ success: true });
+    render(<RetailerSettingsForm retailer={retailer} />);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Current offers' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Upcoming launches' }));
+    fireEvent.click(screen.getByRole('button', { name: /save settings/i }));
+    expect(mocks.update).toHaveBeenCalledWith(retailer.id, {
+      enabled: true,
+      page_ids: ['launches'],
+    });
+    expect(await screen.findByText('Settings saved.')).toBeVisible();
+  });
+
+  it('defaults to discover dry run, then allows explicit live validation for a subset', async () => {
+    mocks.enqueue.mockResolvedValue({ success: true, data: { id: run.id } });
+    render(<RetailerQueueForm retailers={[retailer]} />);
+    const dryRun = screen.getByRole('checkbox', { name: /dry run/i });
+    expect(dryRun).toBeChecked();
+    fireEvent.click(screen.getByRole('button', { name: 'Queue run' }));
+    await screen.findByRole('link', { name: 'View run status' });
+    expect(mocks.enqueue).toHaveBeenNthCalledWith(1, {
+      mode: 'discover',
+      dry_run: true,
+      retailer_ids: null,
+      request_id: expect.any(String),
+    });
+
+    fireEvent.change(screen.getByLabelText('Run mode'), {
+      target: { value: 'validate_published' },
+    });
+    expect(screen.getByRole('option', { name: 'Validate published offers' })).toHaveProperty(
+      'selected',
+      true
+    );
+    expect(dryRun).toHaveAccessibleDescription(/not launches/i);
+    fireEvent.click(dryRun);
+    fireEvent.click(screen.getByRole('radio', { name: 'Select retailers' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: retailer.name }));
+    fireEvent.click(screen.getByRole('button', { name: 'Queue run' }));
+    expect(mocks.enqueue).toHaveBeenNthCalledWith(2, {
+      mode: 'validate_published',
+      dry_run: false,
+      retailer_ids: [retailer.id],
+      request_id: expect.any(String),
+    });
+    await screen.findByRole('link', { name: 'View run status' });
+  });
+
+  it('sends only the retailers shown when applying a live run to all enabled retailers', async () => {
+    mocks.enqueue.mockResolvedValue({ success: true, data: { id: run.id } });
+    render(<RetailerQueueForm retailers={[retailer]} />);
+    fireEvent.click(screen.getByRole('checkbox', { name: /dry run/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Queue run' }));
+    await screen.findByRole('link', { name: 'View run status' });
+    expect(mocks.enqueue).toHaveBeenCalledWith({
+      mode: 'discover',
+      dry_run: false,
+      retailer_ids: [retailer.id],
+      request_id: expect.any(String),
+    });
+  });
+
+  it('does not widen the run when the only selected retailer is removed', async () => {
+    const other = { id: 'retailer-two', name: 'Retailer Two' };
+    const { rerender } = render(<RetailerQueueForm retailers={[retailer, other]} />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Select retailers' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: retailer.name }));
+    rerender(<RetailerQueueForm retailers={[other]} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Queue run' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Select at least one retailer');
+    expect(mocks.enqueue).not.toHaveBeenCalled();
+  });
+
+  it('retries an unconfirmed run with the same request ID', async () => {
+    mocks.enqueue
+      .mockRejectedValueOnce(new Error('connection lost'))
+      .mockResolvedValueOnce({ success: true, data: { id: run.id } });
+    render(<RetailerQueueForm retailers={[retailer]} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Queue run' }));
+    await screen.findByRole('alert');
+    fireEvent.click(screen.getByRole('button', { name: 'Queue run' }));
+    await screen.findByRole('link', { name: 'View run status' });
+    expect(mocks.enqueue.mock.calls[1]).toEqual(mocks.enqueue.mock.calls[0]);
+  });
+});

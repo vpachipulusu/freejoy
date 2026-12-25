@@ -1,6 +1,6 @@
 """Admin product launches: create, edit and publish lifecycle."""
 
-from collections.abc import Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from typing import Any, Protocol
 
 from sqlalchemy.exc import IntegrityError
@@ -26,6 +26,7 @@ from app.services.admin_catalogue_errors import (
     PublishBlocked,
     SlugTaken,
 )
+from app.services.retailer_catalogue import CONTRADICTION_REASON
 
 RESOURCE = "product_launches"
 
@@ -120,11 +121,14 @@ class AdminLaunchService:
         committer: Committer,
         auditor: AuditRecorder,
         now: Clock = utc_now,
+        *,
+        retailer_contradiction: Callable[[str], Awaitable[bool]] | None = None,
     ) -> None:
         self._store = store
         self._committer = committer
         self._auditor = auditor
         self._now = now
+        self._retailer_contradiction = retailer_contradiction
 
     async def list_launches(
         self, filters: LaunchFilters, limit: int, offset: int
@@ -252,6 +256,11 @@ class AdminLaunchService:
             raise IllegalTransition(current.status.value, "publish")
 
         blockers: list[str] = []
+        if (
+            self._retailer_contradiction is not None
+            and await self._retailer_contradiction(launch_id)
+        ):
+            blockers.append(CONTRADICTION_REASON)
         merchant_active = await self._store.merchant_active(current.merchant_id)
         if not merchant_active:
             blockers.append("merchant_inactive")

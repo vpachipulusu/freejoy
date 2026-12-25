@@ -52,6 +52,7 @@ from app.api.v1.admin_offers_schemas import (
 from app.core.permissions import AdminContext
 from app.models.platform.offer import CommercialBasis, OfferStatus
 from app.repositories.admin_offers import AdminOfferRepository, OfferFilters
+from app.repositories.retailer_catalogue import RetailerCatalogueRepository
 from app.services.admin_catalogue_common import MAX_PAGE_SIZE
 from app.services.admin_catalogue_errors import CatalogueError
 from app.services.admin_offers import AdminOfferService, OfferDetail
@@ -66,7 +67,14 @@ PublishAdmin = Annotated[AdminContext, Depends(require_admin("offers.publish"))]
 
 
 def get_offer_service(session: SessionDep, auditor: AuditorDep) -> AdminOfferService:
-    return AdminOfferService(AdminOfferRepository(session), session, auditor)
+    return AdminOfferService(
+        AdminOfferRepository(session),
+        session,
+        auditor,
+        retailer_contradiction=RetailerCatalogueRepository(
+            session
+        ).offer_has_contradiction,
+    )
 
 
 ServiceDep = Annotated[AdminOfferService, Depends(get_offer_service)]

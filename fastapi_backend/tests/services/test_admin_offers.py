@@ -99,6 +99,39 @@ def verified(**changes):
     )
 
 
+async def test_retailer_contradiction_blocks_publish_and_bulk_publish():
+    _, store, auditor, session = build(verified())
+
+    async def contradictory(offer_id):
+        return offer_id == "off1"
+
+    service = AdminOfferService(
+        store,
+        session,
+        auditor,
+        clock=lambda: NOW,
+        retailer_contradiction=contradictory,
+    )
+    review_token = await token(service)
+    with pytest.raises(PublishBlocked, match="retailer_source_contradiction"):
+        await service.transition(
+            ACTOR,
+            "off1",
+            OfferAction.PUBLISH,
+            review_token=review_token,
+            commercial_basis=CommercialBasis.EDITORIAL,
+        )
+    with pytest.raises(PublishBlocked, match="retailer_source_contradiction"):
+        await service.verify_and_publish(
+            ACTOR,
+            "off1",
+            review_token,
+            CommercialBasis.EDITORIAL,
+            FakeProbe(),
+        )
+    assert session.commits == 0
+
+
 async def test_create_derives_the_slug_normalises_the_url_and_audits_once():
     service, _store, auditor, session = build()
 
