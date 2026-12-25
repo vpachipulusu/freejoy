@@ -61,8 +61,6 @@ describe('site footer links', () => {
   it('does not render stray bullet separators in the legal navigation', () => {
     render(<SiteFooter />);
 
-    expect(
-      screen.getByRole('navigation', { name: 'Legal and about' })
-    ).not.toHaveTextContent('•');
+    expect(screen.getByRole('navigation', { name: 'Legal and about' })).not.toHaveTextContent('•');
   });
 });

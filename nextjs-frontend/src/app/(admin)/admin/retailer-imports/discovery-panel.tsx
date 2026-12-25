@@ -56,9 +56,7 @@ export function RetailerDiscoveryPanel({
     setBusyCandidate(candidateId);
     setReviewResult(null);
     startTransition(async () => {
-      const result = await settleAction(() =>
-        reviewRetailerCandidateAction(candidateId, decision)
-      );
+      const result = await settleAction(() => reviewRetailerCandidateAction(candidateId, decision));
       inFlight.current = false;
       setBusyCandidate(null);
       setReviewResult(result);

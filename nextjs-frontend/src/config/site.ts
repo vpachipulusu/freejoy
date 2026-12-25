@@ -20,9 +20,7 @@ export const siteConfig = {
   tagline: 'Good perks, terms upfront.',
   url:
     process.env.NEXT_PUBLIC_APP_URL ||
-    (process.env.NODE_ENV === 'production'
-      ? PRODUCTION_SITE_URL
-      : 'http://localhost:3000'),
+    (process.env.NODE_ENV === 'production' ? PRODUCTION_SITE_URL : 'http://localhost:3000'),
   supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'support@example.com',
   ogImage: '/opengraph-image',
   logo: '/icon.png',

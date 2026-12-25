@@ -74,8 +74,8 @@ export function ProductReviewCard({
       product.review_token,
       next.title !== savedValues.title ||
         next.description !== savedValues.description ||
-      next.brand !== savedValues.brand ||
-      next.categoryId !== savedValues.categoryId
+        next.brand !== savedValues.brand ||
+        next.categoryId !== savedValues.categoryId
     );
   }
 

@@ -85,11 +85,11 @@ describe('retailer imports pages', () => {
 
   it('offers automatic candidate discovery when no safe sources are configured', async () => {
     render(await AdminRetailerImportsPage({ searchParams: Promise.resolve({}) }));
-    expect(
-      screen.getByText(/No safe retailer source adapters are configured/)
-    ).toBeVisible();
+    expect(screen.getByText(/No safe retailer source adapters are configured/)).toBeVisible();
     expect(screen.getByRole('button', { name: 'Search for UK retailers' })).toBeVisible();
-    expect(screen.getByText(/does not fetch the retailer site or create catalogue drafts/)).toBeVisible();
+    expect(
+      screen.getByText(/does not fetch the retailer site or create catalogue drafts/)
+    ).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Queue run' })).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Run history' })).toBeVisible();
     expect(screen.getByRole('link', { name: /offers/i })).toHaveAttribute('href', '/admin/offers');

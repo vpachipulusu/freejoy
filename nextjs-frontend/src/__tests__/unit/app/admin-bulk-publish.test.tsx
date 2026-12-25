@@ -295,9 +295,7 @@ describe('admin bulk publish', () => {
   it('excludes products awaiting category review from bulk publishing', () => {
     render(
       <ProductsReviewList
-        products={[
-          { ...product('product-1', 'Unclassified'), category_review_required: true },
-        ]}
+        products={[{ ...product('product-1', 'Unclassified'), category_review_required: true }]}
       />
     );
 
