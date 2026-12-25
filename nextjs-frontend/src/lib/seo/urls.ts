@@ -1,4 +1,4 @@
-import { siteConfig } from '@/config/site';
+import { PRODUCTION_SITE_URL, siteConfig } from '@/config/site';
 
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
@@ -25,10 +25,10 @@ function assertProductionOrigin(configured: string): void {
 
 /**
  * The site origin without a trailing slash; reads the env at call time.
- * - Production (not on Vercel) with `NEXT_PUBLIC_APP_URL` unset: throws, so canonicals, the sitemap
- *   and JSON-LD can never point at localhost.
+ * - Production without `NEXT_PUBLIC_APP_URL`: uses the configured production domain.
  * - Production with a value: it must be a valid https URL (loopback excepted).
- * - Vercel with it unset: `https://${VERCEL_URL}`. Dev and test: the `siteConfig.url` fallback.
+ * - Vercel preview/development with it unset: `https://${VERCEL_URL}`.
+ * - Dev and test: the `siteConfig.url` fallback.
  */
 export function siteOrigin(): string {
   const configured = process.env.NEXT_PUBLIC_APP_URL;
@@ -38,8 +38,8 @@ export function siteOrigin(): string {
     if (isProduction) assertProductionOrigin(configured);
     return configured.replace(/\/+$/, '');
   }
-  if (isProduction && !process.env.VERCEL_ENV) {
-    throw new Error('NEXT_PUBLIC_APP_URL must be set in production to build canonical URLs.');
+  if (isProduction && !['preview', 'development'].includes(process.env.VERCEL_ENV ?? '')) {
+    return PRODUCTION_SITE_URL;
   }
   if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
   return siteConfig.url.replace(/\/+$/, '');
