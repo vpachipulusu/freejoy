@@ -38,8 +38,11 @@ from app.partner.surface import PARTNER_PREFIX, PartnerSurface
 from tests.vercel_rewrites import BACKEND_SERVICE, destination_service
 
 STRIPE_WEBHOOK_PATH = "/webhooks/stripe"
+JOB_SCHEDULES_PATH = "/ops/job-schedules"
+BACKEND_REWRITE_ROUTES = frozenset({STRIPE_WEBHOOK_PATH, JOB_SCHEDULES_PATH})
 # Routes that are deliberately open. Each one has its own credential or none by design.
 OPEN_ROUTES = frozenset({"/health", STRIPE_WEBHOOK_PATH})
+DEDICATED_AUTH_ROUTES = frozenset({JOB_SCHEDULES_PATH})
 PATH_PARAMETER = re.compile(r"\{[^}]*\}")
 # Paths a partner caller can send. No main-app route's pattern may match any of them.
 PARTNER_PROBES = (
@@ -131,9 +134,11 @@ def confinement_violations(
     for route in application.routes:
         if isinstance(route, Mount):
             problems.extend(_inside_mount_problems(route, main_endpoints))
-    open_paths = OPEN_ROUTES | docs_paths(application)
+    non_internal_key_paths = (
+        OPEN_ROUTES | DEDICATED_AUTH_ROUTES | docs_paths(application)
+    )
     for context in main:
-        problems.extend(_main_route_problems(context, open_paths, rewrites))
+        problems.extend(_main_route_problems(context, non_internal_key_paths, rewrites))
     for context in low_priority_contexts(application):
         problems.append(
             f"low-priority (frontend) route {context_path(context)!r} is not allowed"
@@ -183,7 +188,7 @@ def _inside_mount_problems(mount: Mount, main_endpoints: list[Any]) -> list[str]
 
 def _main_route_problems(
     context: RouteContext,
-    open_paths: frozenset[str],
+    non_internal_key_paths: frozenset[str],
     rewrites: list[dict[str, Any]] | None,
 ) -> list[str]:
     path = context_path(context)
@@ -194,11 +199,11 @@ def _main_route_problems(
         problems.append(f"{path} is a main-app route under /partner")
     problems.extend(_probe_problems(context, path))
     keyed = carries_internal_key(getattr(context, "dependant", None))
-    if not keyed and path not in open_paths:
+    if not keyed and path not in non_internal_key_paths:
         problems.append(f"{path} has no internal key and is not on the allowlist")
     if (
         rewrites is not None
-        and path != STRIPE_WEBHOOK_PATH
+        and path not in BACKEND_REWRITE_ROUTES
         and reaches_backend(path, rewrites)
     ):
         problems.append(f"{path} is reached by a backend rewrite in vercel.json")
@@ -215,6 +220,8 @@ def _probe_problems(context: RouteContext, path: str) -> list[str]:
     ]
     if path != STRIPE_WEBHOOK_PATH and regex.match(STRIPE_WEBHOOK_PATH):
         problems.append(f"{path} can match {STRIPE_WEBHOOK_PATH}")
+    if path != JOB_SCHEDULES_PATH and regex.match(JOB_SCHEDULES_PATH):
+        problems.append(f"{path} can match {JOB_SCHEDULES_PATH}")
     return problems
 
 

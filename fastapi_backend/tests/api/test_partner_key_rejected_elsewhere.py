@@ -12,6 +12,7 @@ import pytest
 from app.main import app
 from tests.api.partner.support import call_raw
 from tests.confinement_walker import (
+    DEDICATED_AUTH_ROUTES,
     OPEN_ROUTES,
     PATH_PARAMETER,
     STRIPE_WEBHOOK_PATH,
@@ -43,7 +44,9 @@ def test_there_are_enough_routes_to_make_this_meaningful() -> None:
 async def test_a_valid_partner_key_alone_gets_nothing_from_a_main_app_route(
     world: PartnerWorld, method: str, path: str
 ) -> None:
-    open_paths = OPEN_ROUTES | docs_paths(app) | {STRIPE_WEBHOOK_PATH}
+    open_paths = (
+        OPEN_ROUTES | DEDICATED_AUTH_ROUTES | docs_paths(app) | {STRIPE_WEBHOOK_PATH}
+    )
     template = next(
         p
         for c in main_app_contexts(app)
