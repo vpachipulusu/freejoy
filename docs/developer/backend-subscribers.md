@@ -139,7 +139,8 @@ uv run python -m commands.purge_subscribers --dry-run   # counts only, changes n
 uv run python -m commands.purge_subscribers             # deletes
 ```
 
-It is scheduled: `.github/workflows/scheduled-housekeeping.yml` runs it for real (no `--dry-run`) daily at 03:17 UTC,
+It is scheduled: `.github/workflows/scheduled-housekeeping.yml` runs it for real (no `--dry-run`) daily at 03:17 UTC
+when `HOUSEKEEPING_AUTO_ENABLED=true` in backend settings,
 as the last of three steps, with the `HOUSEKEEPING_DATABASE_URL` secret of the `housekeeping` GitHub Environment; run `--dry-run` by hand when you
 want counts first. Its output is the count line in the step log; exit 1 (a provider failure with rows kept, or a database failure; stderr names only the error type) turns the run red.
 It needs `SELECT` and `DELETE` on `email_subscribers` only. The workflow sets no `EMAIL_PROVIDER` variables, so the

@@ -13,11 +13,13 @@
 # Credentials live in a GitHub Environment named "housekeeping" (Settings > Environments), not in repository
 # secrets, so a copy of this workflow on another branch cannot read them:
 #   - environment secrets   HOUSEKEEPING_DATABASE_URL (required, ends in ?sslmode=verify-full), SENTRY_DSN (optional)
-#   - environment variable  PUBLIC_SITE_URL (required, https origin: it goes into the link checker's User-Agent)
+#   - environment variables JOB_SCHEDULES_API_URL (public site origin) and PUBLIC_SITE_URL (https origin)
+#   - environment secret JOB_SCHEDULES_API_KEY (dedicated read-only schedule-query credential)
 #   - deployment branches   "Selected branches" with only "main"
 # A run started from any other branch (a manual dispatch of a modified copy, say) is refused by the environment's
 # branch rule, or, if it ever started, stops at the guard step on the missing secret: by design. See
-# docs/developer/workflow.md, "Owner setup: scheduled housekeeping". No environment variable is introduced in the apps.
+# docs/developer/workflow.md. Automatic runs query HOUSEKEEPING_AUTO_ENABLED in backend settings; manual dispatches
+# are unaffected.
 #
 # On a public repository GitHub skips scheduled runs once the repository has had no activity for 60 days (it
 # disables the schedule and the cron silently stops; re-enable the workflow on the Actions tab). Check by running it
@@ -76,10 +78,36 @@ jobs:
       FIREBASE_ADMIN_CLIENT_EMAIL: unused-placeholder@example.invalid
       FIREBASE_ADMIN_PRIVATE_KEY: unused-placeholder
     steps:
-      # First, so a missing secret or variable fails before anything is downloaded or installed. It needs no
+      - name: Read automatic schedule setting
+        id: schedule
+        if: github.event_name == 'schedule'
+        env:
+          JOB_SCHEDULES_API_URL: ${{ vars.JOB_SCHEDULES_API_URL }}
+          JOB_SCHEDULES_API_KEY: ${{ secrets.JOB_SCHEDULES_API_KEY }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$JOB_SCHEDULES_API_URL" || -z "$JOB_SCHEDULES_API_KEY" ]]; then
+            echo "::error::Configure JOB_SCHEDULES_API_URL and JOB_SCHEDULES_API_KEY in the 'housekeeping' environment."
+            exit 1
+          fi
+          response="$(curl --fail --silent --show-error --proto '=https' --max-time 15 \
+            --header "X-Job-Schedule-Key: ${JOB_SCHEDULES_API_KEY}" \
+            --url "${JOB_SCHEDULES_API_URL%/}/ops/job-schedules")"
+          enabled="$(jq -r '.housekeeping_auto_enabled | select(type == "boolean")' <<< "$response")"
+          if [[ "$enabled" != true && "$enabled" != false ]]; then
+            echo "::error::Backend returned an invalid housekeeping schedule setting."
+            exit 1
+          fi
+          echo "enabled=$enabled" >> "$GITHUB_OUTPUT"
+          if [[ "$enabled" != true ]]; then
+            echo "::notice::Housekeeping automatic schedule is disabled in backend settings."
+          fi
+
+      # The guard runs before anything is downloaded or installed. It needs no
       # checkout. The secret is only tested for emptiness, never printed.
       - name: Require the environment's secret and variable
         id: guard
+        if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || steps.schedule.outputs.enabled == 'true') }}
         env:
           HOUSEKEEPING_DATABASE_URL: ${{ secrets.HOUSEKEEPING_DATABASE_URL }}
         run: |
@@ -93,12 +121,14 @@ jobs:
           fi
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ !cancelled() && steps.guard.conclusion == 'success' }}
         with:
           persist-credentials: false
 
       # No cache: this job holds the production database credential, so it should not restore a cache written by
       # other runs, and a one-minute install gains little from it.
       - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        if: ${{ !cancelled() && steps.guard.conclusion == 'success' }}
         with:
           version: '0.8.12'
           enable-cache: false
@@ -106,6 +136,7 @@ jobs:
       # --no-dev: the interpreter that later holds the credential carries no pytest, ruff or mypy. The command steps
       # use `uv run --no-sync` so uv cannot install anything again.
       - name: Install dependencies
+        if: ${{ !cancelled() && steps.guard.conclusion == 'success' }}
         working-directory: fastapi_backend
         run: uv sync --frozen --no-dev
 

@@ -41,8 +41,11 @@ cannot run there (Firebase verification needs Node.js); every admin page and act
 
 ## Architecture
 
-- **Two apps, one direction.** Next.js server code (server components, server actions, route handlers) is the
-  only caller of FastAPI. Wrappers in `src/lib/api/` call the generated SDK through `callBackend`, which sends
+- **Two apps, one direction.** The browser never calls FastAPI. Next.js server code (server components, server
+  actions, route handlers) calls its application endpoints through wrappers in `src/lib/api/`, which call the
+  generated SDK through `callBackend`. The only exception is the narrow `GET /ops/job-schedules` endpoint:
+  GitHub Actions reads its two mode booleans with a dedicated credential; maintenance commands still run on
+  GitHub-hosted runners. `callBackend` sends
   `X-Internal-Key` (`BACKEND_INTERNAL_KEY`) and the user's `session` cookie. ESLint forbids importing
   `@/lib/api/generated*` outside `src/lib/api/**` and tests, and forbids `firebase-admin` and `stripe` in the
   frontend. The frontend has no database.

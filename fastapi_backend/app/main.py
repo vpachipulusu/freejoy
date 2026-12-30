@@ -19,8 +19,9 @@ def create_app() -> FastAPI:
     # Before the app is built so the SDK can instrument Starlette. No-op without a DSN.
     init_sentry(settings)
 
-    # Only /webhooks/stripe and /partner/v1/... are rewritten to the backend (ADR-011, ADR-013), but a
-    # request may still reach it another way (unverified), so production serves no schema or docs UI
+    # Only /webhooks/stripe, /ops/job-schedules and /partner/v1/... are rewritten to the backend
+    # (ADR-011, ADR-013), but a request may still reach it another way (unverified), so production
+    # serves no schema or docs UI
     # (ADR-003). `app.openapi()` still works for the schema generation command.
     # Testing-phase exception: API_DOCS_ENABLED serves them in production too.
     docs_enabled = settings.relaxed_environment or settings.API_DOCS_ENABLED
@@ -39,8 +40,8 @@ def create_app() -> FastAPI:
         responses=ERROR_RESPONSES,
     )
 
-    # No CORSMiddleware on purpose (ADR-003): only the Next.js server calls this
-    # API, so no browser origin is ever allowed.
+    # No CORSMiddleware on purpose (ADR-003): the Next.js server and the authenticated
+    # GitHub schedule check call this API; no browser origin is ever allowed.
     application.add_middleware(RequestIdMiddleware)
     register_error_handlers(application)
     application.include_router(api_router)

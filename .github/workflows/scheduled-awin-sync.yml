@@ -28,8 +28,33 @@ jobs:
     environment: awin-sync
     timeout-minutes: 25
     steps:
+      - name: Read automatic schedule setting
+        id: schedule
+        if: github.event_name == 'schedule'
+        env:
+          JOB_SCHEDULES_API_URL: ${{ vars.JOB_SCHEDULES_API_URL }}
+          JOB_SCHEDULES_API_KEY: ${{ secrets.JOB_SCHEDULES_API_KEY }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$JOB_SCHEDULES_API_URL" || -z "$JOB_SCHEDULES_API_KEY" ]]; then
+            echo "::error::Configure JOB_SCHEDULES_API_URL and JOB_SCHEDULES_API_KEY in the 'awin-sync' environment."
+            exit 1
+          fi
+          response="$(curl --fail --silent --show-error --proto '=https' --max-time 15 \
+            --header "X-Job-Schedule-Key: ${JOB_SCHEDULES_API_KEY}" \
+            --url "${JOB_SCHEDULES_API_URL%/}/ops/job-schedules")"
+          enabled="$(jq -r '.awin_sync_auto_enabled | select(type == "boolean")' <<< "$response")"
+          if [[ "$enabled" != true && "$enabled" != false ]]; then
+            echo "::error::Backend returned an invalid Awin schedule setting."
+            exit 1
+          fi
+          echo "enabled=$enabled" >> "$GITHUB_OUTPUT"
+          if [[ "$enabled" != true ]]; then
+            echo "::notice::Awin automatic schedule is disabled in backend settings."
+          fi
       - name: Check rollout and required settings
         id: guard
+        if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || steps.schedule.outputs.enabled == 'true') }}
         env:
           ENABLED: ${{ vars.AWIN_SYNC_ENABLED }}
           MODE: ${{ inputs.mode || 'daily' }}
@@ -48,21 +73,21 @@ jobs:
             exit 1
           fi
           echo 'enabled=true' >> "$GITHUB_OUTPUT"
-      - if: steps.guard.outputs.enabled == 'true'
+      - if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || steps.schedule.outputs.enabled == 'true') && steps.guard.outputs.enabled == 'true' }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - if: steps.guard.outputs.enabled == 'true'
+      - if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || steps.schedule.outputs.enabled == 'true') && steps.guard.outputs.enabled == 'true' }}
         uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
         with:
           version: '0.8.12'
           enable-cache: false
       - name: Install worker dependencies
-        if: steps.guard.outputs.enabled == 'true'
+        if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || steps.schedule.outputs.enabled == 'true') && steps.guard.outputs.enabled == 'true' }}
         working-directory: fastapi_backend
         run: uv sync --frozen --no-dev
       - name: Run Awin worker
-        if: steps.guard.outputs.enabled == 'true'
+        if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || steps.schedule.outputs.enabled == 'true') && steps.guard.outputs.enabled == 'true' }}
         working-directory: fastapi_backend
         env:
           MODE: ${{ inputs.mode || 'daily' }}

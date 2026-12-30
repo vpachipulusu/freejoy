@@ -37,6 +37,56 @@ def test_settings_load_from_environment(monkeypatch: pytest.MonkeyPatch) -> None
     assert Settings(_env_file=None).DATABASE_URL.endswith("/db")  # type: ignore[call-arg]
 
 
+def test_automatic_job_schedules_default_to_manual_only(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("HOUSEKEEPING_AUTO_ENABLED", raising=False)
+    monkeypatch.delenv("AWIN_SYNC_AUTO_ENABLED", raising=False)
+
+    loaded = Settings(_env_file=None)  # type: ignore[call-arg]
+
+    assert loaded.HOUSEKEEPING_AUTO_ENABLED is False
+    assert loaded.AWIN_SYNC_AUTO_ENABLED is False
+
+
+@pytest.mark.parametrize(
+    ("name", "raw", "expected"),
+    [
+        ("HOUSEKEEPING_AUTO_ENABLED", "true", True),
+        ("HOUSEKEEPING_AUTO_ENABLED", "false", False),
+        ("AWIN_SYNC_AUTO_ENABLED", "true", True),
+        ("AWIN_SYNC_AUTO_ENABLED", "false", False),
+    ],
+)
+def test_automatic_job_schedule_switches_parse_booleans(
+    monkeypatch: pytest.MonkeyPatch, name: str, raw: str, expected: bool
+) -> None:
+    monkeypatch.setenv(name, raw)
+
+    assert getattr(Settings(_env_file=None), name) is expected  # type: ignore[call-arg]
+
+
+@pytest.mark.parametrize(
+    "name", ["HOUSEKEEPING_AUTO_ENABLED", "AWIN_SYNC_AUTO_ENABLED"]
+)
+def test_automatic_job_schedule_switch_rejects_invalid_values(
+    monkeypatch: pytest.MonkeyPatch, name: str
+) -> None:
+    monkeypatch.setenv(name, "sometimes")
+
+    with pytest.raises(ValidationError, match=name):
+        Settings(_env_file=None)  # type: ignore[call-arg]
+
+
+def test_short_job_schedules_api_key_is_rejected(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("JOB_SCHEDULES_API_KEY", "short")
+
+    with pytest.raises(ValidationError, match="JOB_SCHEDULES_API_KEY"):
+        Settings(_env_file=None)  # type: ignore[call-arg]
+
+
 @pytest.mark.parametrize("environment", ["production", "preview", "staging"])
 def test_deployed_environment_without_upstash_fails_startup(
     monkeypatch: pytest.MonkeyPatch, environment: str
