@@ -71,9 +71,15 @@ answers 503 `migrations_pending` until then. Details: [platform-models.md](platf
 
 ## Owner setup: scheduled housekeeping
 
-`.github/workflows/scheduled-housekeeping.yml` runs three backend commands every day at 03:17 UTC
+`.github/workflows/scheduled-housekeeping.yml` can run three backend commands every day at 03:17 UTC
 (`check_offer_health`, `prune_click_events`, `purge_subscribers`; details in
 [backend-offer-health.md](backend-offer-health.md#scheduling)). It is outside the `CI gate`.
+
+Automatic execution is **off by default**. In the FastAPI/Vercel production environment, set
+`HOUSEKEEPING_AUTO_ENABLED=true` to allow the GitHub Actions schedule to run. Leave it `false` (or unset) for
+manual-only operation. Manual dispatch on `main` remains available regardless of this setting. Scheduled runs query
+the backend before doing work and fail closed if the backend cannot be reached or authenticated. Vercel loads changed
+environment variables on deployment, so redeploy the backend after changing the flag or its API key.
 
 **Create a GitHub Environment named `housekeeping`** (Settings, Environments, New environment) and keep the
 credentials there, not in repository secrets. A repository secret can be read by any workflow on any branch, and
@@ -83,6 +89,10 @@ branches may do that:
 
 - **Deployment branches and tags:** "Selected branches and tags", with one rule, `main`.
 - **Environment secrets:**
+  - `JOB_SCHEDULES_API_KEY` (required for automatic runs): generate a dedicated random key of at least 32 characters
+    and set the same value as a secret in the FastAPI/Vercel production environment. The backend's
+    `GET /ops/job-schedules` endpoint accepts this key in `X-Job-Schedule-Key` and returns only the two schedule
+    booleans; do not reuse `BACKEND_INTERNAL_KEY`.
   - `HOUSEKEEPING_DATABASE_URL` (required): the production database URL for a **dedicated role** with only the
     rights these commands use (do not reuse the application's owner role, and never the migration role). End it with
     `?sslmode=verify-full`. `sslmode=require` encrypts but checks neither the certificate nor the host name, and this
@@ -104,12 +114,15 @@ branches may do that:
     "permission denied" failure names the missing right, so widen by exactly that one.
   - `SENTRY_DSN` (optional): the same DSN as the deployed backend. Without it nothing is sent to Sentry; the commands
     and their logs work as before.
-- **Environment variable** (not a secret): `PUBLIC_SITE_URL` (required), the website's https origin, for example
-  `https://example.com`. `check_offer_health` puts it in the User-Agent it sends to merchants
+- **Environment variables** (not secrets): `JOB_SCHEDULES_API_URL` (required for automatic runs), the public
+  production site origin; Vercel routes `/ops/job-schedules` directly to FastAPI. Set the same value for both
+  GitHub Environments. `PUBLIC_SITE_URL` (required) is the website's https origin, for example `https://example.com`.
+  `check_offer_health` puts it in the User-Agent it sends to merchants
   (`<Brand>-LinkCheck/1.0 (+<PUBLIC_SITE_URL>)`); unset, merchants would see `http://localhost:3000`. Use the same value
   as the deployed backend.
 
-The first step of every run is a guard: it fails with a clear message when `HOUSEKEEPING_DATABASE_URL` is empty or
+For a scheduled run, the backend setting is checked first; it skips the maintenance job when automatic mode is off.
+The guard then fails with a clear message when `HOUSEKEEPING_DATABASE_URL` is empty or
 `PUBLIC_SITE_URL` is empty or is not an `https://` origin, before anything is installed. **A manual dispatch from any
 branch other than `main` fails by design**: the environment's branch rule refuses the job (and a copy of the workflow
 that somehow started would find no secret and stop at the guard). To test a change to the workflow, merge it first, or
@@ -117,8 +130,18 @@ temporarily add that branch to the environment's rule and remove it afterwards.
 
 The database must accept TLS connections from GitHub-hosted runners, whose addresses are not fixed: a hosted
 Postgres with an IP allow-list needs to allow them (or use a provider that does not filter by address). Check with
-"Run workflow" on `main` (tick `skip_reachability` for a first run that makes no outbound request). Nothing is
-introduced in the apps' environment; the workflow's placeholder settings are explained in its comments.
+"Run workflow" on `main` (tick `skip_reachability` for a first run that makes no outbound request). The maintenance
+commands do not add app credentials; the schedule flags and query credential are configured in the backend itself.
+
+## Owner setup: scheduled Awin sync
+
+`.github/workflows/scheduled-awin-sync.yml` checks `AWIN_SYNC_AUTO_ENABLED` in the FastAPI/Vercel production
+environment before automatic runs (03:43 UTC). Automatic mode is off by default; manual dispatch remains available
+on `main` and is not controlled by this setting. Redeploy the backend after changing the flag or API key. To enable
+automatic runs, set the flag to `true`, then configure
+the `awin-sync` GitHub Environment with `JOB_SCHEDULES_API_URL` and the same dedicated `JOB_SCHEDULES_API_KEY` secret
+described above. Keep `AWIN_SYNC_ENABLED` as the separate master opt-in for queue processing: enabling the schedule
+alone does not activate Awin processing. The existing read-only `probe` remains available by manual dispatch.
 
 ## Keeping the template's structure
 

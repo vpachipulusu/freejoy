@@ -35,6 +35,9 @@ Platform Postgres
 ```
 
 - The browser calls only the Next.js server. The backend allows no browser origins ([ADR-003](../adr/0003-nextjs-to-fastapi-authentication.md)).
+- GitHub Actions scheduled jobs also call one exact Vercel-rewritten route, `GET /ops/job-schedules`, using the dedicated
+  `X-Job-Schedule-Key`; it returns only the two backend-controlled schedule flags ([ADR-015](../adr/0015-backend-controlled-maintenance-schedules.md)).
+  The maintenance commands themselves stay on GitHub-hosted runners.
 - The frontend holds no database credentials and no server secrets beyond the Firebase Admin credentials and the internal key.
 - Responses use the envelope `{ success, data?, error? }` ([ADR-008](../adr/0008-api-client-generation.md)).
 

@@ -19,6 +19,7 @@ from app.api.v1 import (
     catalogue_launches,
     catalogue_products,
     health,
+    job_schedules,
     me,
     me_export,
     notifications,
@@ -32,6 +33,7 @@ from app.api.v1 import (
 
 api_router = APIRouter()
 api_router.include_router(health.router)
+api_router.include_router(job_schedules.router)
 api_router.include_router(auth.router)
 api_router.include_router(me.router)
 api_router.include_router(me_export.router)

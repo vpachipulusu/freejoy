@@ -14,6 +14,7 @@ import json
 
 import pytest
 
+from tests.confinement_walker import JOB_SCHEDULES_PATH
 from tests.vercel_rewrites import (
     BACKEND_SERVICE,
     BACKEND_VERCEL_JSON,
@@ -44,6 +45,9 @@ def test_everything_else_still_reaches_the_frontend() -> None:
     ("path", "service"),
     [
         (STRIPE_WEBHOOK_PATH, BACKEND_SERVICE),
+        (JOB_SCHEDULES_PATH, BACKEND_SERVICE),
+        ("/ops/job-schedules/", FRONTEND_SERVICE),
+        ("/ops/job-schedules-extra", FRONTEND_SERVICE),
         ("/webhooks/stripe/", FRONTEND_SERVICE),
         ("/webhooks/stripe/x", FRONTEND_SERVICE),
         ("/webhooks/stripe-other", FRONTEND_SERVICE),
@@ -89,14 +93,21 @@ def test_the_partner_prefix_reaches_the_backend(path: str) -> None:
         "/docs",
         "/redoc",
         "/health",
+        "/ops",
+        "/ops/job-schedules-extra",
+        "/ops/job-schedules/x",
     ],
 )
 def test_everything_outside_the_partner_prefix_reaches_the_frontend(path: str) -> None:
     assert _service(path) == FRONTEND_SERVICE
 
 
-def test_the_backend_sources_are_exactly_stripe_and_the_partner_prefix() -> None:
-    assert backend_sources(load_rewrites()) == [STRIPE_WEBHOOK_PATH, PARTNER_SOURCE]
+def test_the_backend_sources_are_exactly_stripe_schedule_and_partner_prefix() -> None:
+    assert backend_sources(load_rewrites()) == [
+        STRIPE_WEBHOOK_PATH,
+        JOB_SCHEDULES_PATH,
+        PARTNER_SOURCE,
+    ]
 
 
 def test_the_catch_all_is_last_so_it_cannot_shadow_a_backend_rewrite() -> None:

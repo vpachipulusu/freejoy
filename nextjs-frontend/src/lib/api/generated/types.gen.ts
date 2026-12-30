@@ -2127,6 +2127,20 @@ export type IssuedPartnerKeyResponse = {
 };
 
 /**
+ * JobSchedulesResponse
+ */
+export type JobSchedulesResponse = {
+    /**
+     * Housekeeping Auto Enabled
+     */
+    housekeeping_auto_enabled: boolean;
+    /**
+     * Awin Sync Auto Enabled
+     */
+    awin_sync_auto_enabled: boolean;
+};
+
+/**
  * LaunchAdminData
  */
 export type LaunchAdminData = {
@@ -5860,6 +5874,41 @@ export type ReadinessCheckResponses = {
 };
 
 export type ReadinessCheckResponse = ReadinessCheckResponses[keyof ReadinessCheckResponses];
+
+export type GetJobSchedulesData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Job-Schedule-Key
+         */
+        'X-Job-Schedule-Key'?: string | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/ops/job-schedules';
+};
+
+export type GetJobSchedulesErrors = {
+    /**
+     * Invalid request
+     */
+    422: ErrorResponse;
+    /**
+     * Internal server error
+     */
+    500: ErrorResponse;
+};
+
+export type GetJobSchedulesError = GetJobSchedulesErrors[keyof GetJobSchedulesErrors];
+
+export type GetJobSchedulesResponses = {
+    /**
+     * Successful Response
+     */
+    200: JobSchedulesResponse;
+};
+
+export type GetJobSchedulesResponse = GetJobSchedulesResponses[keyof GetJobSchedulesResponses];
 
 export type DeleteSessionData = {
     body?: never;

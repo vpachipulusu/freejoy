@@ -77,6 +77,11 @@ class Settings(BaseSettings):
     # ADR-003: separate server-only keys per environment; never NEXT_PUBLIC_*.
     BACKEND_INTERNAL_KEY: SecretStr | None = None
     BACKEND_INTERNAL_KEY_NEXT: SecretStr | None = None
+    # GitHub Actions schedule controls. Manual workflow dispatches are independent of these flags.
+    HOUSEKEEPING_AUTO_ENABLED: bool = False
+    AWIN_SYNC_AUTO_ENABLED: bool = False
+    # Dedicated read-only credential for GitHub Actions to query the schedule flags.
+    JOB_SCHEDULES_API_KEY: SecretStr | None = None
     RATE_LIMIT_EMAIL_KEY: SecretStr | None = None
     FIREBASE_ADMIN_PROJECT_ID: str | None = None
     FIREBASE_ADMIN_CLIENT_EMAIL: str | None = None
@@ -166,6 +171,7 @@ class Settings(BaseSettings):
         "SUBSCRIBER_TOKEN_SECRET",
         "EMAIL_PROVIDER_API_KEY",
         "BRAVE_SEARCH_API_KEY",
+        "JOB_SCHEDULES_API_KEY",
         mode="before",
     )
     @classmethod
@@ -302,6 +308,7 @@ class Settings(BaseSettings):
         for name in (
             "BACKEND_INTERNAL_KEY",
             "BACKEND_INTERNAL_KEY_NEXT",
+            "JOB_SCHEDULES_API_KEY",
             "RATE_LIMIT_EMAIL_KEY",
         ):
             key = getattr(self, name)

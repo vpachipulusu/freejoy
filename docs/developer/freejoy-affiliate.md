@@ -278,7 +278,8 @@ the total. If a batch fails it prints the error type and **how many rows were al
 1; the earlier batches stay deleted and a rerun carries on. It is safe to repeat. The period is
 stated on the privacy page ("If you use an offer button"): change both together.
 
-**Schedule.** `.github/workflows/scheduled-housekeeping.yml` runs it daily at 03:17 UTC (with the default `--days`;
+**Schedule.** `.github/workflows/scheduled-housekeeping.yml` runs it daily at 03:17 UTC when
+`HOUSEKEEPING_AUTO_ENABLED=true` in backend settings (with the default `--days`;
 after the offer health check, as its own step), using the `HOUSEKEEPING_DATABASE_URL` secret of the `housekeeping` GitHub Environment. A day with
 nothing older than the period prints `deleted 0 click events`. It needs `SELECT` and `DELETE` on `click_events`
 only. Setup, running it by hand and what a failure looks like:

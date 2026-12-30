@@ -24,6 +24,8 @@ from app.partner.mount import PartnerMount
 from app.partner.surface import PARTNER_PREFIX, PartnerSurface
 from tests.api.partner.support import allow_all, call_raw
 from tests.confinement_walker import (
+    DEDICATED_AUTH_ROUTES,
+    JOB_SCHEDULES_PATH,
     OPEN_ROUTES,
     PATH_PARAMETER,
     STRIPE_WEBHOOK_PATH,
@@ -89,7 +91,13 @@ def test_the_real_application_keeps_the_vercel_rule_too() -> None:
 def test_the_walker_really_sees_the_included_routers() -> None:
     paths = {context_path(context) for context in main_app_contexts(app)}
 
-    assert {"/health", "/health/ready", STRIPE_WEBHOOK_PATH, "/v1/me"} <= paths
+    assert {
+        "/health",
+        "/health/ready",
+        STRIPE_WEBHOOK_PATH,
+        JOB_SCHEDULES_PATH,
+        "/v1/me",
+    } <= paths
     assert len(paths) > 30
 
 
@@ -126,7 +134,7 @@ def test_there_is_exactly_one_mount_a_partner_mount_around_a_surface() -> None:
 def test_every_allowlisted_route_still_exists() -> None:
     served = {context_path(context) for context in main_app_contexts(app)}
 
-    assert OPEN_ROUTES <= served
+    assert OPEN_ROUTES | DEDICATED_AUTH_ROUTES <= served
 
 
 def test_the_application_has_no_dependency_overrides() -> None:
@@ -135,7 +143,7 @@ def test_the_application_has_no_dependency_overrides() -> None:
 
 
 @SKIP_WITHOUT_VERCEL_JSON
-def test_the_only_main_app_route_a_backend_rewrite_reaches_is_stripe() -> None:
+def test_only_the_stripe_and_schedule_routes_are_reached_by_backend_rewrites() -> None:
     rewrites = load_rewrites()
 
     reached = {
@@ -144,12 +152,12 @@ def test_the_only_main_app_route_a_backend_rewrite_reaches_is_stripe() -> None:
         if reaches_backend(context_path(context) or "", rewrites)
     }
 
-    assert reached == {STRIPE_WEBHOOK_PATH}
+    assert reached == {STRIPE_WEBHOOK_PATH, JOB_SCHEDULES_PATH}
 
 
 async def test_every_main_app_route_without_a_key_answers_401() -> None:
     """Behaviour, not structure: each route that is not allowlisted refuses a request with no key."""
-    open_paths = OPEN_ROUTES | docs_paths(app)
+    open_paths = OPEN_ROUTES | DEDICATED_AUTH_ROUTES | docs_paths(app)
     not_refused: list[tuple[str, str, int]] = []
     checked = 0
 
@@ -202,6 +210,12 @@ def test_a_route_whose_pattern_can_match_the_stripe_path_is_a_violation() -> Non
     problems = confinement_violations(_throwaway(("/webhooks/{provider}", True)))
 
     assert problems == ["/webhooks/{provider} can match /webhooks/stripe"]
+
+
+def test_a_route_whose_pattern_can_match_the_schedule_path_is_a_violation() -> None:
+    problems = confinement_violations(_throwaway(("/ops/{route}", True)))
+
+    assert problems == ["/ops/{route} can match /ops/job-schedules"]
 
 
 def test_the_stripe_route_itself_may_match_the_stripe_path() -> None:

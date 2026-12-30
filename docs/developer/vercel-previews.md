@@ -1,7 +1,8 @@
 # Vercel deployments: only `main` deploys, previews are manual
 
 The root `vercel.json` deploys one Vercel project with two services (ADR-011): `nextjs-frontend` (public) and
-`fastapi_backend` (internal, reached through the `BACKEND_API_URL` service binding). Only `main` deploys
+`fastapi_backend` (internal, reached through the `BACKEND_API_URL` service binding, plus the exact public rewrites for
+`/webhooks/stripe`, `/partner/v1/...` and the authenticated `/ops/job-schedules` settings query). Only `main` deploys
 automatically; branch pushes and pull requests create no deployment at all, so the `CI gate` check is the only
 thing a merge waits for and the Hobby plan's limit of 100 deployments per day is not spent on previews.
 

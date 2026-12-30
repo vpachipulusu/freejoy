@@ -107,6 +107,66 @@
         }
       }
     },
+    "/ops/job-schedules": {
+      "get": {
+        "tags": [
+          "operations"
+        ],
+        "summary": "Get Job Schedules",
+        "description": "Expose only automatic schedule flags to the dedicated GitHub Actions credential.",
+        "operationId": "get_job_schedules",
+        "parameters": [
+          {
+            "name": "X-Job-Schedule-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Job-Schedule-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobSchedulesResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/auth/session": {
       "post": {
         "tags": [
@@ -21532,6 +21592,24 @@
           "data"
         ],
         "title": "IssuedPartnerKeyResponse"
+      },
+      "JobSchedulesResponse": {
+        "properties": {
+          "housekeeping_auto_enabled": {
+            "type": "boolean",
+            "title": "Housekeeping Auto Enabled"
+          },
+          "awin_sync_auto_enabled": {
+            "type": "boolean",
+            "title": "Awin Sync Auto Enabled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "housekeeping_auto_enabled",
+          "awin_sync_auto_enabled"
+        ],
+        "title": "JobSchedulesResponse"
       },
       "LaunchAdminData": {
         "properties": {

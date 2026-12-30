@@ -166,7 +166,8 @@ expired certificate is `tls_error`.
 ## Scheduling
 
 `.github/workflows/scheduled-housekeeping.yml` ("Scheduled housekeeping", FREEJ-50) runs this command every day at
-**03:17 UTC**, followed by `commands.prune_click_events` and `commands.purge_subscribers` (one job, three separate
+**03:17 UTC when `HOUSEKEEPING_AUTO_ENABLED=true` in backend settings**, followed by
+`commands.prune_click_events` and `commands.purge_subscribers` (one job, three separate
 steps, in that order; each runs even when an earlier one failed). It is outside the `CI gate`: it does not run on
 pull requests and nothing requires it.
 

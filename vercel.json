@@ -35,6 +35,12 @@
       }
     },
     {
+      "source": "/ops/job-schedules",
+      "destination": {
+        "service": "fastapi_backend"
+      }
+    },
+    {
       "source": "/partner/v1/(.*)",
       "destination": {
         "service": "fastapi_backend"
